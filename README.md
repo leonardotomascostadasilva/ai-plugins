@@ -1,3 +1,138 @@
 # AI Plugins
 
-Reusable AI agents and skills for software engineering.
+Lean, composable agents and skills for software engineering with Claude Code. Start with one agent, load context on demand, delegate only when useful, and verify changes with real evidence.
+
+## Quick start
+
+Prerequisites: Git, Claude Code, and access to this private repository.
+
+### Try the development stack now
+
+Clone the plugin repository separately from the application you want to work on. Until the stacked PRs are merged, use the development branch:
+
+```sh
+git clone https://github.com/leonardotomascostadasilva/ai-plugins.git
+cd ai-plugins
+git checkout feat/context-evals
+PLUGIN_DIR="$(pwd)/plugins/engineering"
+cd /path/to/your/application
+claude --plugin-dir "$PLUGIN_DIR"
+```
+
+On Windows PowerShell, use:
+
+```powershell
+git clone https://github.com/leonardotomascostadasilva/ai-plugins.git
+Set-Location ai-plugins
+git checkout feat/context-evals
+$PluginDir = Join-Path (Get-Location).Path 'plugins/engineering'
+Set-Location C:/path/to/your/application
+claude --plugin-dir "$PluginDir"
+```
+
+### Install from the marketplace after merging
+
+Inside Claude Code, run:
+
+```text
+/plugin marketplace add leonardotomascostadasilva/ai-plugins
+/plugin install engineering@ai-plugins
+```
+
+Private repository access is required. Reload plugins or restart Claude Code if the commands are not yet visible. See [Claude Code plugin marketplaces](https://code.claude.com/docs/en/plugin-marketplaces) for installation and authentication details.
+
+## Daily usage
+
+Use one entry point for nontrivial engineering work:
+
+```text
+/engineering:engineering-mode Add distributed cache invalidation for merchant updates. Preserve existing API contracts and verify the behavior.
+```
+
+Claude chooses the relevant skill and delegates only when useful. For a small question or change, simply ask Claude directly.
+
+### Typical flow
+
+```mermaid
+flowchart TD
+    A[Engineer: goal and constraints] --> B[Engineering mode]
+    B --> C[How: investigate]
+    B --> D[Grill: resolve ambiguity]
+    B --> E[Feature or debug]
+    D --> E
+    E --> F[Verify]
+    F -->|Failure| E
+    F -->|Evidence or blocker| G[Report]
+    C --> G
+    G --> H[Reflect when useful]
+```
+
+## Skills
+
+| Command | Use when |
+| --- | --- |
+| `/engineering:engineering-mode <request>` | Let Claude choose the workflow. |
+| `/engineering:how <question>` | Understand or critique existing code. |
+| `/engineering:grill <goal>` | Clarify consequential requirements and acceptance criteria. |
+| `/engineering:feature <goal>` | Plan and implement a scoped feature or refactor. |
+| `/engineering:debug <symptom>` | Diagnose and fix a reproducible bug. |
+| `/engineering:verify <change>` | Verify a change against acceptance criteria. |
+| `/engineering:reflect <lesson>` | Propose a durable improvement to rules, skills or tools. |
+
+### Examples
+
+```text
+/engineering:how How does the MongoDB outbox preserve ordering per merchant?
+```
+
+```text
+/engineering:grill Design an atomic outbox claim with concurrent workers and expired-lock recovery.
+```
+
+```text
+/engineering:feature Add outbox lock recovery. Preserve ordering and add integration tests.
+```
+
+```text
+/engineering:debug Events are sometimes published twice. Reproduce and investigate before changing code.
+```
+
+```text
+/engineering:verify Check the current diff for concurrency failures and run relevant tests.
+```
+
+```text
+/engineering:reflect Avoid creating interfaces for single-use abstractions without a concrete benefit.
+```
+
+## Agents
+
+The native Claude session coordinates the work. There is no mandatory agent hierarchy.
+
+| Agent | Responsibility |
+| --- | --- |
+| Explorer | Trace code and return source references. Read, Grep and Glob only. |
+| Reviewer | Independently review correctness, regressions and complexity. |
+| Verifier | Independently execute relevant local checks and report evidence. |
+
+Use the agents indirectly through skills, or ask Claude explicitly to delegate a bounded task. Reviewer and Verifier have Bash access; review command permissions and use an isolated development environment. Their prompt restrictions are not a sandbox.
+
+## Project context
+
+Keep project-specific conventions in the target application's concise `CLAUDE.md`. Link to existing architecture docs, ADRs, domain terminology and test commands instead of copying everything into the prompt. Never store secrets in these files.
+
+The plugin provides general engineering workflows; the application supplies its own architecture and acceptance criteria.
+
+## Verification and autonomy
+
+Feature and debug workflows request verification. Failed or unavailable checks must be reported, not treated as passing. Review changes and grant only necessary tool permissions. Commit, push, merge and deploy only with appropriate authorization.
+
+Skills are instructions for the native agent loop, not a deterministic workflow engine. There are no mandatory hooks or automatic deployment steps in this version.
+
+## Development
+
+- [Engineering plugin](plugins/engineering/README.md)
+- [Engineering principles](plugins/engineering/docs/principles.md)
+- [Evaluation cases](plugins/engineering/evals/README.md)
+
+Runtime compatibility and token savings are not yet benchmarked. Compare against stock Claude Code using the same task, model and repository revision before claiming improvements.
