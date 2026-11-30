@@ -13,7 +13,7 @@ Clone the plugin repository separately from the application you want to work on.
 ```sh
 git clone https://github.com/leonardotomascostadasilva/ai-plugins.git
 cd ai-plugins
-git checkout feat/context-evals
+git checkout fix/validation
 PLUGIN_DIR="$(pwd)/plugins/engineering"
 cd /path/to/your/application
 claude --plugin-dir "$PLUGIN_DIR"
@@ -24,7 +24,7 @@ On Windows PowerShell, use:
 ```powershell
 git clone https://github.com/leonardotomascostadasilva/ai-plugins.git
 Set-Location ai-plugins
-git checkout feat/context-evals
+git checkout fix/validation
 $PluginDir = Join-Path (Get-Location).Path 'plugins/engineering'
 Set-Location C:/path/to/your/application
 claude --plugin-dir "$PluginDir"
@@ -135,4 +135,4 @@ Skills are instructions for the native agent loop, not a deterministic workflow 
 - [Engineering principles](plugins/engineering/docs/principles.md)
 - [Evaluation cases](plugins/engineering/evals/README.md)
 
-Runtime compatibility and token savings are not yet benchmarked. Compare against stock Claude Code using the same task, model and repository revision before claiming improvements.
+Run the [validation guide](plugins/engineering/evals/README.md) before release. Runtime compatibility and token savings are not yet benchmarked. Compare against stock Claude Code using the same task, model and repository revision before claiming improvements.
