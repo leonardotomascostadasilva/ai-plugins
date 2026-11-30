@@ -1,0 +1,13 @@
+{
+  "name": "ai-plugins",
+  "owner": {
+    "name": "Leonardo Tomas"
+  },
+  "plugins": [
+    {
+      "name": "engineering",
+      "source": "./plugins/engineering",
+      "description": "Pragmatic software engineering agents and skills"
+    }
+  ]
+}
