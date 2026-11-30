@@ -105,6 +105,33 @@ flowchart TD
 /engineering:reflect Avoid creating interfaces for single-use abstractions without a concrete benefit.
 ```
 
+## Extended workflow (development stack)
+
+To try these additions before merge, check out `docs/harness-guide` instead of `main` in the local installation instructions. After merge, use `main`.
+
+| Command (prefix `/engineering:`) | Purpose |
+| --- | --- |
+| `create-verification-skill` | Bootstrap project-specific verification |
+| `spec`, `plan`, `architect` | Agree on requirements, design and slices |
+| `tdd`, `build-auto` | Execute approved work with checks |
+| `checkpoint`, `resume`, `recall` | Preserve and recover relevant context |
+| `simplify`, `gardening` | Reduce complexity and identify maintenance work |
+| `ship` | Prepare an explicitly authorized delivery |
+| `feedback`, `reflect`, `automate-me`, `constrain`, `triage` | Improve the harness using evidence |
+
+For a substantial feature, use spec and plan, approve the plan, then invoke build-auto. Use ship separately when ready. Simple tasks should bypass unnecessary stages.
+
+### Local checks
+
+```sh
+python scripts/validate.py
+python -m unittest discover -s scripts -p "test_*.py"
+claude plugin validate .
+claude plugin validate ./plugins/engineering --strict
+```
+
+See [verification harness](docs/verification-harness.md), [risk policy](docs/risk-policy.md), [feedback](docs/feedback.md), [trust ladder](docs/trust-ladder.md) and [opt-in routines](docs/automation.md). Scripts require Python 3.10+. The verification runner executes reviewed commands only on explicit invocation; it is not a sandbox. No automatic transcript mining, hooks, scheduler or merge/deploy permissions are installed. Native Claude evaluations and token benchmarks remain pending.
+
 ## Agents
 
 The native Claude session coordinates the work. There is no mandatory agent hierarchy.
