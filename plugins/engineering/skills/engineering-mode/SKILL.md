@@ -5,12 +5,6 @@ disable-model-invocation: true
 argument-hint: "[request]"
 ---
 
-Handle $ARGUMENTS (ask for the goal if empty) using the smallest sufficient path:
+Handle $ARGUMENTS (ask for the goal if empty). Use how for discovery, debug for bugs, feature for scoped changes, architect for design, verify for evidence, and grill for material ambiguity. Prefix these skill names with engineering:. For substantial changes, agree on spec and plan before execution; use checkpoint for long work. Explicitly requested build-auto, resume or ship follow their own boundaries.
 
-- Explain or critique existing code: engineering:how.
-- Feature or refactor: engineering:feature.
-- Bug: engineering:debug.
-- Ambiguous requirements: engineering:grill, then the appropriate workflow.
-- Verify or review a change: engineering:verify; use engineering:reviewer for independent code review when warranted.
-
-Invoke only relevant skills. Delegate bounded work when isolation or parallelism pays off; pass the objective, constraints, evidence and expected result, not the full conversation. Use the current agent for simple work. Keep the user informed of decisions and blockers, not routine steps. Never merge or deploy without authorization.
+Delegate only when isolation, parallelism or independent judgment pays off. Pass objective, constraints and evidence, not the conversation. Report decisions and blockers; never merge or deploy without authorization.
