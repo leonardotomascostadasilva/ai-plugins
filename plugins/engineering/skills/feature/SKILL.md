@@ -1,6 +1,6 @@
 ---
 name: feature
-description: Plan and implement a feature with proportionate discovery and verification.
+description: Plan and implement a feature with proportionate verification.
 ---
 
-Inspect relevant code. Clarify consequential ambiguity; agree on acceptance criteria before broad or risky changes. For substantial work invoke engineering:spec and engineering:plan, obtain approval, then implement vertical slices using engineering:tdd where suitable. Invoke engineering:verify, fix evidenced failures and reverify. Stop on blockers or repeated failure. Report changes, evidence and risks. Do not commit, push or deploy without authorization.
+Inspect relevant code. For material ambiguity use engineering:grill; for substantial work agree on engineering:spec and engineering:plan first. Implement minimal vertical slices with engineering:tdd where practical and engineering:verify. Stop on blockers or repeated failures. Require approval for consequential contract, data, security or external changes. Report evidence and risks. No commit, push or deploy without authorization.
