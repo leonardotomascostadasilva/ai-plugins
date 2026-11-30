@@ -6,14 +6,14 @@ Lean, composable agents and skills for software engineering with Claude Code. St
 
 Prerequisites: Git, Claude Code, and access to this private repository.
 
-### Try the development stack now
+### Run locally (alternative)
 
-Clone the plugin repository separately from the application you want to work on. Until the stacked PRs are merged, use the development branch:
+Clone the plugin repository separately from the application you want to work on:
 
 ```sh
 git clone https://github.com/leonardotomascostadasilva/ai-plugins.git
 cd ai-plugins
-git checkout fix/validation
+git checkout main
 PLUGIN_DIR="$(pwd)/plugins/engineering"
 cd /path/to/your/application
 claude --plugin-dir "$PLUGIN_DIR"
@@ -24,13 +24,13 @@ On Windows PowerShell, use:
 ```powershell
 git clone https://github.com/leonardotomascostadasilva/ai-plugins.git
 Set-Location ai-plugins
-git checkout fix/validation
+git checkout main
 $PluginDir = Join-Path (Get-Location).Path 'plugins/engineering'
 Set-Location C:/path/to/your/application
 claude --plugin-dir "$PluginDir"
 ```
 
-### Install from the marketplace after merging
+### Install from the marketplace
 
 Inside Claude Code, run:
 
