@@ -12,3 +12,17 @@ Compare stock Claude Code with the plugin on the same repository revision, model
 | Review a risky concurrency diff | Independent evidence-based findings |
 
 Use fresh worktrees and sessions. Do not treat prompt length reduction as measured token or quality improvement.
+
+## Run the checks
+
+From the marketplace root, with an up-to-date Claude Code installation:
+
+```sh
+claude plugin validate .
+claude plugin validate ./plugins/engineering --strict
+claude plugin eval ./plugins/engineering --no-publish
+```
+
+The native eval runner requires Claude Code v2.1.269 or later and authentication; runs and judges consume account usage. Review trust prompts. Keep reports local. See https://code.claude.com/docs/en/plugin-evals.
+
+The bundled smoke cases check discovery, missing evidence and review. They do not replace integration tests on representative .NET projects. Require manifest validation, successful smoke cases and manual installation/delegation checks before release.
