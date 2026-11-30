@@ -1,0 +1,3 @@
+# Feedback and recall
+
+Keep records in the target project's agreed location, e.g. `.engineering/feedback.jsonl` and `.engineering/checkpoints/`. Decide whether to track them in Git; default to local for sensitive operational details. A feedback entry has category, observation, evidence (relative path or test ID), status and optional revision. Status: observed, confirmed, addressed. Do not store raw logs, secrets or personal data. Use feedback to record, recall to retrieve, and reflect to propose changes. A serious isolated defect may warrant immediate action; recurring minor issues can be grouped. No automated transcript ingestion or writes outside approved scope.
