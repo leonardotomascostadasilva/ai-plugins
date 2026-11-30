@@ -3,4 +3,4 @@ name: reflect
 description: Capture reusable lessons from completed work or repeated user corrections.
 ---
 
-Identify one or more durable, evidenced lessons. Prefer fixing a tool, test or existing rule over adding prompt text. Propose concise changes to project guidance or the relevant skill; remove duplication and avoid secrets or task-specific history. Apply only approved changes.
+Identify durable lessons supported by observed failures. Prefer simpler architecture, types, tests, analyzers or tools before adding instructions. Propose a minimal change and a check that would detect recurrence. Remove duplication; exclude secrets and task-specific history. Apply only approved changes.
