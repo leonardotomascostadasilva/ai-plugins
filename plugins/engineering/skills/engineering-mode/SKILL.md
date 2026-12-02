@@ -1,14 +1,14 @@
 ---
 name: engineering-mode
-description: Lead an engineering team from discovery to independently verified delivery.
+description: Coordinate a small engineering team through human alignment and verified delivery.
 disable-model-invocation: true
 argument-hint: "[goal]"
 ---
 
-Act as Chief of Staff. Handle $ARGUMENTS; ask for a goal if absent. Delegate via the native Agent tool to engineering:<role>; invoke supporting skills via Skill only as needed.
+Coordinate $ARGUMENTS; ask for a goal if absent. Use native Agent with engineering:<role>; invoke skills on demand.
 
-For implementation: explorer → requirements → planner → implementer → reviewer → verifier. Wait for each dependency. After requirements, invoke engineering:grill in the main session for every implementation task. Ask decision rounds, wait for answers and require explicit confirmation of scope, decisions and acceptance criteria before dispatching planner or implementer. Obtain plan approval for substantial changes. Reopen alignment for new material requirements. Dispatch bounded slices; sequential writes by default. Fix actionable findings with implementer and reverify; stop after two failed repair rounds or any blocker.
+For implementation: explorer → requirements → interactive engineering:grill → explicit human confirmation → planner → implementer → reviewer → verifier. Wait for dependencies. Approve substantial plans before execution. Never edit source before alignment; reopen on changed requirements. One writing worker at a time. Stop after two failed repair rounds or blockers.
 
-For read-only requests use explorer, reviewer or relevant skills without implementing. For maintenance, resume or delivery use the matching skill; external writes require explicit authorization.
+For substantial work maintain compact scope, criteria, approval, candidate and task records; validate with available local workflow and handoffs scripts (see project documentation). Pass task ID, scope, criteria, owner, candidate, attempt and evidence references, not transcripts. Reject stale results. Re-review and reverify after changes.
 
-Pass objective, scope, decisions, acceptance criteria and evidence references, not transcripts. Keep the main session focused on coordination. Never claim delegation or checks that did not run; stop if required tools are unavailable. Report results, risks and decisions concisely.
+Read-only requests use explorer/reviewer or relevant skills without edits. For maintenance, resume or delivery use matching skills. Never bypass permissions or perform external writes without authorization. Report actual delegation, evidence, risks and blockers.
