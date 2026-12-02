@@ -117,6 +117,8 @@ Keep application-specific knowledge in a concise CLAUDE.md and linked project do
 
 ## Component authoring
 
+See the [responsibility audit](docs/responsibility-audit.md). Claude agent bodies are canonical; CI rejects Codex instruction drift. For optional local bounded command execution see [worker loop](docs/worker-loop.md).
+
 Use the [minimal templates](templates/) and [component design policy](docs/component-design.md). Add roles only for a distinct responsibility, permissions, context or independent judgment; reuse existing skills first. The validator checks size budgets and provider role parity; behavioral quality needs evals.
 
 ## Validation and development
