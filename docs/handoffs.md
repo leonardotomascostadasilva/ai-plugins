@@ -1,0 +1,3 @@
+# Task handoff
+
+One task has id, scope, criteria, owner (agent instance), candidate (revision/diff identifier), depends_on, attempt (0 initial, 1–2 repairs), status (pending/running/passed/failed/blocked). A passed task also has result: owner, candidate, attempt, evidence. Keep the ledger in dependency order; run scripts/handoffs.py against its JSON array. One running task at a time; do not parallelize writes. A new candidate or attempt invalidates prior results. Recheck dependencies on resume. This validates a cooperative record, not actual process ownership, locks, Git isolation or tool permissions. No transcripts or secrets.
