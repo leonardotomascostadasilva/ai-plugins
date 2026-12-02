@@ -21,6 +21,8 @@ The marketplace is private; your GitHub credentials must have access. Reload plu
 
 You do not need to select individual skills. Engineering Mode uses Claude's native Skill tool to invoke the appropriate workflow, and delegates to specialist agents only when useful. It continues in the same conversation after any required approvals.
 
+Before implementation, Engineering Mode investigates existing code/docs and runs an interactive requirements interview. It asks independent decisions in rounds with recommended answers, waits for your responses, then requires explicit confirmation of scope and acceptance criteria before editing source. New material requirements reopen alignment. Read-only questions do not require this gate.
+
 ### Examples
 
 ```text
@@ -44,7 +46,7 @@ You do not need to select individual skills. Engineering Mode uses Claude's nati
 | Understand code | How, Explorer if needed |
 | Bug | Debug → regression test → Verify |
 | Small feature | Feature → Verify |
-| Substantial feature | Grill if needed → Spec → Architect if needed → Plan → approval → Build Auto → Verify → Review |
+| Substantial feature | Grill → Spec → Architect if needed → Plan → approval → Build Auto → Verify → Review |
 | Review | Verify and independent Reviewer when useful |
 | Maintenance | Triage or Gardening |
 | Improve the harness | Reflect, Automate Me or Constrain |
