@@ -54,6 +54,25 @@ class TeamTests(unittest.TestCase):
             call("verification", "--candidate", "diff1", "--evidence", "fixture verification")
             self.assertTrue(call("status")["ready_for_review"])
 
+    def test_upgrade_owned_file_but_preserve_user_changes(self):
+        import hashlib
+        with tempfile.TemporaryDirectory() as tmp:
+            target = Path(tmp)
+            install(target)
+            skill = target / ".agents/skills/engineering-mode/SKILL.md"
+            manifest = skill.parent / ".installed.json"
+            old = b"previous release"
+            skill.write_bytes(old)
+            data = json.loads(manifest.read_text(encoding="utf-8"))
+            data[skill.relative_to(target).as_posix()] = hashlib.sha256(old).hexdigest()
+            manifest.write_text(json.dumps(data), encoding="utf-8")
+            install(target)
+            self.assertNotEqual(skill.read_bytes(), old)
+            skill.write_text("user change", encoding="utf-8")
+            with self.assertRaises(FileExistsError):
+                install(target)
+            self.assertEqual(skill.read_text(encoding="utf-8"), "user change")
+
     def test_refuses_existing_config(self):
         with tempfile.TemporaryDirectory() as tmp:
             target = Path(tmp)
