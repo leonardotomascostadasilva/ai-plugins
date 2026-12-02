@@ -30,7 +30,7 @@ python scripts/validate_components.py
 python -m unittest discover -s scripts -p "test_*.py"
 ```
 
-Live provider tests require installed, authenticated CLIs. A successful fixture repair alone does not prove delegation; inspect native agent events.
+See [provider acceptance and benchmark protocol](docs/provider-acceptance.md). Live provider tests require installed, authenticated CLIs. A successful fixture repair alone does not prove delegation; inspect native agent events.
 
 ## Install
 
