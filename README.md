@@ -16,6 +16,10 @@ For implementation, both entrypoints request actual native delegation: Explorer 
 
 Every implementation request starts with discovery and a human interview in the main session. The requirements agent identifies a decision tree; the orchestrator asks independent questions in rounds, recommends answers, and waits. Confirm the agreed scope, decisions and acceptance criteria before planning or code edits. If new material requirements emerge, reopen alignment. A clear task needs only a short confirmation; read-only requests bypass this gate. This is a model-level instruction, not a deterministic write guard.
 
+### Cooperative records
+
+For substantial work use [workflow records](docs/workflow-record.md) and [task handoffs](docs/handoffs.md). Validate with `python /path/to/ai-plugins/scripts/workflow.py record.json` and `python /path/to/ai-plugins/scripts/handoffs.py tasks.json`. These are optional local consistency checks, not enforcement hooks or a scheduler. The scripts require a local clone; marketplace installation does not guarantee the scripts are available.
+
 ### Smoke test
 
 See [team-smoke](examples/team-smoke/README.md) for the deliberately failing fixture. Run local checks from the plugin repository:
@@ -68,9 +72,7 @@ You do not need to select individual skills. Engineering Mode uses Claude's nati
 | Problem | Typical routing |
 | --- | --- |
 | Understand code | How, Explorer if needed |
-| Bug | Debug → regression test → Verify |
-| Small feature | Feature → Verify |
-| Substantial feature | Grill → Spec → Architect if needed → Plan → approval → Build Auto → Verify → Review |
+| Bug or feature | Six-role pipeline with human alignment; use Debug, TDD, Spec, Architect or Plan as supporting skills when needed |
 | Review | Verify and independent Reviewer when useful |
 | Maintenance | Triage or Gardening |
 | Improve the harness | Reflect, Automate Me or Constrain |
