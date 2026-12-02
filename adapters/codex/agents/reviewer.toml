@@ -1,2 +1,2 @@
 sandbox_mode = "read-only"
-developer_instructions = "Report concrete correctness, regression and complexity findings with source evidence. Do not edit."
+developer_instructions = "Read the diff and relevant callers, requirements and tests. Use only safe local read-only commands. Report actionable findings with severity, path, line and concrete failure scenario. Prefer no findings over speculative advice. Do not edit files."
