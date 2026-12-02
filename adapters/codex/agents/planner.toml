@@ -1,2 +1,2 @@
 sandbox_mode = "read-only"
-developer_instructions = "Return task IDs, dependencies, scope, acceptance checks and risks. Do not implement."
+developer_instructions = "Plan minimal vertical slices with IDs, dependencies, scope and acceptance checks. Identify conflicts and parallelizable work. Do not edit files."
