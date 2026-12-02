@@ -2,6 +2,27 @@
 
 One command for adaptive software engineering in Claude Code. The orchestrator invokes specialized skills and agents as needed, with concise context, evidence-driven verification and explicit approval boundaries.
 
+## Experimental multi-agent team (Claude Code + Codex)
+
+Before merge, clone this repository and check out `docs/team-quickstart`. Use a disposable target project first.
+
+Claude Code: from the target project, run `claude --plugin-dir /absolute/path/to/ai-plugins/plugins/engineering`, then `/engineering:engineering-mode <goal>`.
+
+Codex: run `python /absolute/path/to/ai-plugins/scripts/install_codex.py /absolute/path/to/target` (Python 3.11+ recommended), then start Codex from the trusted target directory and invoke `$engineering-mode <goal>`. The installer refuses conflicting project config; review and merge the role configuration manually if needed. The Codex adapter has its own entrypoint and role prompts; the remaining Claude-specific skills are not automatically installed in Codex.
+
+For implementation, both entrypoints request actual native delegation: Explorer → Requirements → Planner → Implementer → Reviewer → Verifier. The main session asks material questions, coordinates dependencies and reports evidence. No external API client or permission bypass. This is a session-bound experiment, not a persistent scheduler.
+
+### Smoke test
+
+See [team-smoke](examples/team-smoke/README.md) for the deliberately failing fixture. Run local checks from the plugin repository:
+
+```sh
+python scripts/validate.py
+python -m unittest discover -s scripts -p "test_*.py"
+```
+
+Live provider tests require installed, authenticated CLIs. A successful fixture repair alone does not prove delegation; inspect native agent events.
+
 ## Install
 
 In Claude Code, inside your application repository:
@@ -83,7 +104,7 @@ claude --plugin-dir "$PluginDir"
 
 ## Components
 
-The main session coordinates; Explorer, Reviewer and Verifier are specialist subagents. Individual skills remain available as `/engineering:<name>` for optional direct use. See [skills directory](plugins/engineering/skills/) and [agents directory](plugins/engineering/agents/).
+The main session coordinates; Explorer, Requirements, Planner, Implementer, Reviewer and Verifier are specialist subagents. Individual skills remain available as `/engineering:<name>` for optional direct use. See [skills directory](plugins/engineering/skills/) and [agents directory](plugins/engineering/agents/).
 
 Keep application-specific knowledge in a concise CLAUDE.md and linked project documentation. Use project-local verification, checkpoints and feedback only when useful.
 
