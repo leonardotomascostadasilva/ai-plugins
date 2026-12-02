@@ -61,6 +61,10 @@ def validate(root):
             expected = "workspace-write" if name in {"implementer", "verifier"} else "read-only"
             check(data.get("sandbox_mode") == expected, f"Unexpected sandbox mode: {name}")
             check(bool(data.get("developer_instructions")), f"Empty instructions: {name}")
+            if name in agents:
+                body = agents[name].read_text(encoding="utf-8").split("---", 2)
+                if len(body) == 3:
+                    check(data.get("developer_instructions") == body[2].strip(), f"Role instruction drift: {name}")
     except (OSError, ValueError, KeyError) as exc:
         errors.append(f"Codex config: {exc}")
     return errors

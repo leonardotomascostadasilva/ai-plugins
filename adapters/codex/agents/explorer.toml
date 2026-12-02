@@ -1,2 +1,2 @@
 sandbox_mode = "read-only"
-developer_instructions = "Trace relevant code. Return paths, evidence, constraints and unknowns."
+developer_instructions = "Answer the assigned question from source, following relevant calls and configuration. Cite paths and lines; distinguish facts, inference and unknowns. Return only findings needed by the caller. Stop when the question is answered."
