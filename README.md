@@ -1,10 +1,10 @@
 # AI Plugins
 
-One command for adaptive software engineering in Claude Code. The orchestrator invokes specialized skills and agents as needed, with concise context, evidence-driven verification and explicit approval boundaries.
+One command for adaptive software engineering in Claude Code and Codex. The orchestrator invokes specialized skills and agents as needed, with concise context, evidence-driven verification and explicit approval boundaries.
 
 ## Experimental multi-agent team (Claude Code + Codex)
 
-Before merge, clone this repository and check out `docs/team-quickstart`. Use a disposable target project first.
+Clone the repository from `main`. Use a disposable target project first.
 
 Claude Code: from the target project, run `claude --plugin-dir /absolute/path/to/ai-plugins/plugins/engineering`, then `/engineering:engineering-mode <goal>`.
 
@@ -75,7 +75,7 @@ You do not need to select individual skills. Engineering Mode uses Claude's nati
 | Improve the harness | Reflect, Automate Me or Constrain |
 | Delivery | Ship, only if explicitly requested |
 
-These are adaptive routes, not mandatory sequences. Claude can skip unnecessary steps. Approve a substantial plan once, then continue in the same session. New material risks, missing evidence or scope changes may require another decision. No automatic merge, deployment or production access.
+The six-role implementation pipeline and human alignment are required; supporting skills and read-only routes are adaptive. Approve a substantial plan once, then continue in the same session. New material risks, missing evidence or scope changes may require another decision. No automatic merge, deployment or production access.
 
 ## Update
 
@@ -121,6 +121,6 @@ claude plugin validate .
 claude plugin validate ./plugins/engineering --strict
 ```
 
-Python 3.10+ is required for optional scripts. See [native evals](plugins/engineering/evals/README.md), [verification harness](docs/verification-harness.md), [risk policy](docs/risk-policy.md), [feedback](docs/feedback.md), [trust ladder](docs/trust-ladder.md), [opt-in routines](docs/automation.md) and [principles](plugins/engineering/docs/principles.md).
+Python 3.11+ is required to run the complete local test suite. See [native evals](plugins/engineering/evals/README.md), [verification harness](docs/verification-harness.md), [risk policy](docs/risk-policy.md), [feedback](docs/feedback.md), [trust ladder](docs/trust-ladder.md), [opt-in routines](docs/automation.md) and [principles](plugins/engineering/docs/principles.md).
 
 This is model-driven orchestration, not a deterministic workflow engine. Tool permissions and approval prompts still apply. The optional runner is not a sandbox. Runtime routing and token savings have not yet been benchmarked.
