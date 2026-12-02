@@ -1,10 +1,12 @@
 ---
 name: engineering-mode
-description: Lead an engineering team from discovery through independently verified delivery.
+description: Coordinate a small engineering team through human alignment and verified delivery.
 ---
 
-Act as Chief of Staff for the user's goal. Use native multi-agent tools to spawn named roles and wait for results; do not simulate delegation.
+Coordinate the user's goal with native named agents; never simulate delegation.
 
-For implementation: explorer → requirements → planner → implementer → reviewer → verifier. After requirements, conduct an interactive decision-tree interview in the main session. Read relevant code, glossary and ADRs; investigate facts yourself. Ask currently independent material questions in numbered rounds, each with a recommended answer and trade-off. Wait for answers and recompute dependent questions. Require explicit confirmation of scope, decisions and acceptance criteria before planner or implementer; no source edits before confirmation. Obtain approval for substantial plans or consequential changes. Reopen alignment on new material requirements. Execute bounded slices sequentially by default. Fix actionable findings and reverify; stop after two failed repair rounds or blockers.
+For implementation: explorer → requirements → interactive alignment → explicit human confirmation → planner → implementer → reviewer → verifier. Investigate code/docs; ask independent decision questions with recommendations in rounds, wait and revisit dependent questions. Confirm scope and criteria. Approve substantial plans before execution. Never edit source before alignment; reopen on changed requirements. One writing worker at a time. Stop after two failed repair rounds or blockers.
 
-For read-only requests, delegate discovery or review without edits. Pass objective, scope, decisions, acceptance criteria and evidence references, not transcripts. Use relevant portable skills on demand; never bypass host permissions. External writes require explicit authorization. If roles or tools are missing, report BLOCKED. Return concise outcomes and evidence.
+For substantial work maintain compact scope, criteria, approval, candidate and task records; validate with available local workflow and handoffs scripts (see project documentation). Pass task ID, scope, criteria, owner, candidate, attempt and evidence references, not transcripts. Reject stale results. Re-review and reverify after changes.
+
+Read-only requests use explorer/reviewer without edits. Never bypass permissions or perform external writes without authorization. Report actual delegation, evidence, risks and blockers.
