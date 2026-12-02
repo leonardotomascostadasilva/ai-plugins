@@ -53,7 +53,7 @@ def init(run, spec):
         raise ValueError("empty specification")
     run.mkdir(parents=True, exist_ok=False)
     (run / "spec.md").write_bytes(data)
-    save(run / "state.json", {"approval": None, "tasks": [], "candidate": None, "review": None, "verification": None})
+    save(run / "state.json", {"approval": None, "tasks": [], "candidate": None, "review": None, "verification": None, "repairs": 0, "blocked": False})
 
 def check_approval(run, state):
     if state["approval"] != sha((run / "spec.md").read_bytes()):
@@ -91,6 +91,8 @@ def change(run, action, **kw):
             s["approval"] = sha((run / "spec.md").read_bytes())
         else:
             check_approval(run, s)
+            if s.get("blocked"):
+                raise ValueError("run blocked; review evidence")
             if action == "plan":
                 if tasks:
                     raise ValueError("plan already exists")
@@ -121,14 +123,41 @@ def change(run, action, **kw):
             elif action == "candidate":
                 if not tasks or any(t["status"] != "passed" for t in tasks):
                     raise ValueError("unfinished tasks")
+                if not isinstance(kw.get("candidate"), str) or not kw["candidate"].strip():
+                    raise ValueError("candidate required")
                 s["candidate"] = kw["candidate"]
                 s["review"] = s["verification"] = None
+            elif action == "repair":
+                if not s["candidate"] or kw.get("candidate") != s["candidate"]:
+                    raise ValueError("stale candidate")
+                if not isinstance(kw.get("evidence"), str) or not kw["evidence"].strip():
+                    raise ValueError("failure evidence required")
+                s["repair_evidence"] = kw["evidence"]
+                s["candidate"] = s["review"] = s["verification"] = None
+                if s.get("repairs", 0) >= 2:
+                    s["blocked"] = True
+                else:
+                    s["repairs"] = s.get("repairs", 0) + 1
+                    # Reopen the named slice and its transitive dependents.
+                    affected = {kw.get("task")}
+                    if not any(t["id"] in affected for t in tasks):
+                        raise ValueError("unknown repair task")
+                    for t in tasks:
+                        if t["id"] in affected or affected.intersection(t["depends_on"]):
+                            affected.add(t["id"])
+                            if t["attempt"] >= 2:
+                                s["blocked"] = True
+                                t["status"] = "blocked"
+                            else:
+                                t["attempt"] += 1
+                                t["status"] = "pending"
+                                t.pop("evidence", None)
             elif action in ("review", "verification"):
                 if not s["candidate"] or kw.get("candidate") != s["candidate"]:
                     raise ValueError("stale candidate")
                 if action == "verification" and not s["review"]:
                     raise ValueError("review required")
-                if not kw.get("evidence", "").strip():
+                if not isinstance(kw.get("evidence"), str) or not kw["evidence"].strip():
                     raise ValueError("evidence required")
                 s[action] = kw["evidence"]
             else:
@@ -140,7 +169,7 @@ def main():
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument("project")
     p.add_argument("run")
-    p.add_argument("action", choices=["init","approve","plan","claim","pass","fail","recover","candidate","review","verification","status"])
+    p.add_argument("action", choices=["init","approve","plan","claim","pass","fail","recover","candidate","repair","review","verification","status"])
     p.add_argument("--file", type=Path)
     p.add_argument("--confirm", action="store_true")
     p.add_argument("--task")
@@ -158,7 +187,7 @@ def main():
             change(run, a.action, **{k:v for k,v in kw.items() if k not in ("run","action")})
         s = read(run / "state.json")
         s["approval_current"] = s["approval"] == sha((run / "spec.md").read_bytes())
-        s["ready_for_review"] = bool(s["approval_current"] and s["review"] and s["verification"])
+        s["ready_for_review"] = bool(not s.get("blocked") and s["approval_current"] and s["review"] and s["verification"])
         print(json.dumps(s, indent=2))
     except (OSError, ValueError, TypeError, KeyError) as exc:
         p.exit(1, f"BLOCKED: {exc}\n")
