@@ -1,4 +1,7 @@
 import tempfile
+import subprocess
+import sys
+import json
 import tomllib
 import unittest
 from pathlib import Path
@@ -25,6 +28,31 @@ class TeamTests(unittest.TestCase):
             skill = (target / ".agents/skills/engineering-mode/SKILL.md").read_text()
             for role in ROLES:
                 self.assertIn(role, skill)
+
+    def test_installed_scheduler_cli(self):
+        with tempfile.TemporaryDirectory(prefix="project with spaces ") as tmp:
+            target = Path(tmp)
+            install(target)
+            runner = target / ".agents/skills/engineering-mode/local_run.py"
+            spec = target / "draft.md"
+            spec.write_text("Correct increment", encoding="utf-8")
+            plan = target / "plan.json"
+            plan.write_text(json.dumps([{"id":"fix","scope":"Correct increment","criteria":["test passes"]}]), encoding="utf-8")
+            def call(action, *args, ok=True):
+                result = subprocess.run([sys.executable, str(runner), str(target), "smoke", action, *args], capture_output=True, text=True, encoding="utf-8")
+                self.assertEqual(result.returncode == 0, ok, result.stderr)
+                return json.loads(result.stdout) if ok else None
+            call("init", "--file", str(spec))
+            call("plan", "--file", str(plan), ok=False)
+            call("approve", "--confirm")
+            call("plan", "--file", str(plan))
+            call("claim")
+            call("claim", ok=False)
+            call("pass", "--task", "fix", "--attempt", "0", "--evidence", "fixture test")
+            call("candidate", "--candidate", "diff1")
+            call("review", "--candidate", "diff1", "--evidence", "fixture review")
+            call("verification", "--candidate", "diff1", "--evidence", "fixture verification")
+            self.assertTrue(call("status")["ready_for_review"])
 
     def test_refuses_existing_config(self):
         with tempfile.TemporaryDirectory() as tmp:
