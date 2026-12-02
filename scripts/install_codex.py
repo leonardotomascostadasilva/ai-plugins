@@ -9,9 +9,13 @@ def install(target):
     target = Path(target).resolve(strict=True)
     adapter = ROOT / "adapters/codex"
     files = {target / ".codex/config.toml": adapter / "config.toml",
-             target / ".agents/skills/engineering-mode/SKILL.md": adapter / "engineering-mode/SKILL.md"}
+             target / ".agents/skills/engineering-mode/SKILL.md": adapter / "engineering-mode/SKILL.md",
+             target / ".agents/skills/engineering-mode/local_run.py": ROOT / "plugins/engineering/scripts/local_run.py"}
     for source in (adapter / "agents").glob("*.toml"):
         files[target / ".codex/agents" / source.name] = source
+    for dest in files:
+        if not dest.resolve().is_relative_to(target):
+            raise ValueError("Destination escapes project: " + str(dest))
     conflicts = [p for p, s in files.items() if p.exists() and p.read_bytes() != s.read_bytes()]
     if conflicts:
         raise FileExistsError("Refusing to overwrite: " + ", ".join(map(str, conflicts)))
