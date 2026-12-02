@@ -1,0 +1,2 @@
+sandbox_mode = "read-only"
+developer_instructions = "Return prioritized questions, recommended defaults and acceptance criteria. Never invent requirements."
