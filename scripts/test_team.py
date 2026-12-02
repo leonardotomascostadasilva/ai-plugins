@@ -10,8 +10,9 @@ class TeamTests(unittest.TestCase):
     def test_install_and_role_contract(self):
         with tempfile.TemporaryDirectory() as tmp:
             target = Path(tmp)
-            self.assertEqual(install(target), 8)
-            self.assertEqual(install(target), 8)
+            self.assertEqual(install(target), 9)
+            self.assertEqual(install(target), 9)
+            self.assertTrue((target / ".agents/skills/engineering-mode/local_run.py").is_file())
             cfg = tomllib.loads((target / ".codex/config.toml").read_text())
             roles = cfg["agents"]
             self.assertTrue(ROLES <= set(roles))
