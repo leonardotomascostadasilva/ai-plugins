@@ -56,3 +56,25 @@ class LocalTests(unittest.TestCase):
         (self.run/"spec.md").write_text("different scope")
         with self.assertRaises(ValueError):
             change(self.run, "claim")
+
+    def test_final_repair_reopens_dependents(self):
+        self.approve()
+        for key in ("a", "b"):
+            change(self.run, "claim")
+            change(self.run, "pass", task=key, attempt=0, evidence="test")
+        change(self.run, "candidate", candidate="diff1")
+        change(self.run, "review", candidate="diff1", evidence="review")
+        s = change(self.run, "repair", task="a", candidate="diff1", evidence="integration failure")
+        self.assertEqual([t["status"] for t in s["tasks"]], ["pending", "pending"])
+        self.assertIsNone(s["review"])
+        self.assertEqual(s["repairs"], 1)
+        with self.assertRaises(ValueError):
+            change(self.run, "verification", candidate="diff1", evidence="stale")
+
+    def test_empty_candidate(self):
+        self.approve()
+        for key in ("a", "b"):
+            change(self.run, "claim")
+            change(self.run, "pass", task=key, attempt=0, evidence="test")
+        with self.assertRaises(ValueError):
+            change(self.run, "candidate", candidate="")
