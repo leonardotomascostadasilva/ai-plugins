@@ -22,6 +22,7 @@ See [team-smoke](examples/team-smoke/README.md) for the deliberately failing fix
 
 ```sh
 python scripts/validate.py
+python scripts/validate_components.py
 python -m unittest discover -s scripts -p "test_*.py"
 ```
 
@@ -111,6 +112,10 @@ claude --plugin-dir "$PluginDir"
 The main session coordinates; Explorer, Requirements, Planner, Implementer, Reviewer and Verifier are specialist subagents. Individual skills remain available as `/engineering:<name>` for optional direct use. See [skills directory](plugins/engineering/skills/) and [agents directory](plugins/engineering/agents/).
 
 Keep application-specific knowledge in a concise CLAUDE.md and linked project documentation. Use project-local verification, checkpoints and feedback only when useful.
+
+## Component authoring
+
+Use the [minimal templates](templates/) and [component design policy](docs/component-design.md). Add roles only for a distinct responsibility, permissions, context or independent judgment; reuse existing skills first. The validator checks size budgets and provider role parity; behavioral quality needs evals.
 
 ## Validation and development
 
