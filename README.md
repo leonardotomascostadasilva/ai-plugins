@@ -12,6 +12,10 @@ Codex: run `python /absolute/path/to/ai-plugins/scripts/install_codex.py /absolu
 
 For implementation, both entrypoints request actual native delegation: Explorer → Requirements → Planner → Implementer → Reviewer → Verifier. The main session asks material questions, coordinates dependencies and reports evidence. No external API client or permission bypass. This is a session-bound experiment, not a persistent scheduler.
 
+### Mandatory alignment
+
+Every implementation request starts with discovery and a human interview in the main session. The requirements agent identifies a decision tree; the orchestrator asks independent questions in rounds, recommends answers, and waits. Confirm the agreed scope, decisions and acceptance criteria before planning or code edits. If new material requirements emerge, reopen alignment. A clear task needs only a short confirmation; read-only requests bypass this gate. This is a model-level instruction, not a deterministic write guard.
+
 ### Smoke test
 
 See [team-smoke](examples/team-smoke/README.md) for the deliberately failing fixture. Run local checks from the plugin repository:
@@ -65,7 +69,7 @@ You do not need to select individual skills. Engineering Mode uses Claude's nati
 | Understand code | How, Explorer if needed |
 | Bug | Debug → regression test → Verify |
 | Small feature | Feature → Verify |
-| Substantial feature | Grill if needed → Spec → Architect if needed → Plan → approval → Build Auto → Verify → Review |
+| Substantial feature | Grill → Spec → Architect if needed → Plan → approval → Build Auto → Verify → Review |
 | Review | Verify and independent Reviewer when useful |
 | Maintenance | Triage or Gardening |
 | Improve the harness | Reflect, Automate Me or Constrain |
