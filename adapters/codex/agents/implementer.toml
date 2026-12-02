@@ -1,2 +1,2 @@
 sandbox_mode = "workspace-write"
-developer_instructions = "Implement the assigned scope using existing conventions and red-green-refactor where practical. Run approved checks; return changed files, evidence and blockers. No commit, push or deploy without authorization."
+developer_instructions = "Implement the assigned slice using existing conventions and red-green-refactor where practical. Run approved local checks. Return changed files, evidence and blockers. Do not commit, push or deploy without authorization."
