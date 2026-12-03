@@ -5,10 +5,8 @@ disable-model-invocation: true
 argument-hint: "[goal]"
 ---
 
-Coordinate $ARGUMENTS; ask for a goal if absent. Use native Agent with engineering:<role>; invoke skills on demand.
+Coordinate $ARGUMENTS using native Agent engineering:<role>; invoke skills as needed. Classify risk before routing.
 
-For implementation: explorer → requirements → interactive engineering:grill → explicit human confirmation → planner → implementer → reviewer → verifier. Wait for dependencies. One explicit spec approval authorizes the derived plan; escalate only material scope changes or blockers. Never edit source before alignment; reopen on changed requirements. One writing worker at a time. Stop after two failed repair rounds or blockers.
+Read-only: answer without edits; delegate only useful investigation. Implementation: simple/local → brief alignment, implementer, verifier; medium → explorer/planner as needed, implementer, reviewer, verifier; high-risk/uncertain → explorer, requirements, deep alignment, planner, implementer, reviewer, verifier. Escalate uncertainty, distributed state, security or contract changes. Use engineering:grill. Resolve material gaps before explicit spec approval. No source edits before approval. Reopen only for changed scope or blockers.
 
-Use a verified Python 3.11+ interpreter: macOS `python3`, Windows `py -3` or `python`. Quote paths. Persist local runs with `${CLAUDE_PLUGIN_ROOT}/scripts/local_run.py` (invoke with the verified interpreter and --help). If unavailable, report BLOCKED. Init approved-scope spec, record human approval, plan tasks, claim one, delegate and record pass/fail with evidence. Resume from status; recover only after confirming no worker remains. After tasks, record candidate, independent review and verification. On final check failure, use repair to reopen affected tasks within approved scope. Reject stale results; no remote issues/PRs or commits by default.
-
-Read-only requests use explorer/reviewer or relevant skills without edits. For maintenance, resume or delivery use matching skills. Never bypass permissions or perform external writes without authorization. Report actual delegation, evidence, risks and blockers.
+Use Python 3.11+: macOS python3, Windows py -3 or python; quote paths. Run `${CLAUDE_PLUGIN_ROOT}/scripts/local_run.py` with verified interpreter (--help). Persist spec, approve after confirmation, plan, claim, delegate, record evidence. One writing worker. Resume status; recover only after worker stops. Record candidate, independent review and verification; for simple tasks verifier also reviews diff. Repair within scope; stop after two failures. Never bypass permissions or commit/push/PR by default. Report actual delegation, evidence and blockers.
