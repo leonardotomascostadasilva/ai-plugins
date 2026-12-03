@@ -11,10 +11,10 @@ const maxRepairAttempts = 2
 type TaskStatus string
 
 const (
-	TaskPending TaskStatus = TaskPending
-	TaskRunning TaskStatus = TaskRunning
-	TaskPassed  TaskStatus = TaskPassed
-	TaskBlocked TaskStatus = TaskBlocked
+	TaskPending TaskStatus = "pending"
+	TaskRunning TaskStatus = "running"
+	TaskPassed  TaskStatus = "passed"
+	TaskBlocked TaskStatus = "blocked"
 )
 
 var taskIDPattern = regexp.MustCompile(`^[a-zA-Z0-9_-]+$`)
