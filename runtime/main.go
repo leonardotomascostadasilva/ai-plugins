@@ -25,6 +25,8 @@ func run(args []string) error {
 		case "--version":
 			fmt.Println(version)
 			return nil
+		case "verify":
+			return verifyCommand(args[1:])
 		case "validate":
 			if len(args) != 2 {
 				return errors.New("usage: engineering validate REPOSITORY")
@@ -44,6 +46,7 @@ func run(args []string) error {
 		fmt.Println("engineering run PROJECT RUN ACTION [--file PATH --confirm --task ID --attempt N --evidence TEXT --candidate ID]")
 		fmt.Println("engineering validate REPOSITORY")
 		fmt.Println("engineering install codex REPOSITORY PROJECT")
+		fmt.Println("engineering verify CONFIG --cwd PROJECT --execute [--timeout SECONDS]")
 		fmt.Println("engineering --version")
 		return nil
 	}
