@@ -8,6 +8,8 @@ import (
 	"os"
 )
 
+var version = "dev"
+
 type Options struct {
 	File      string
 	Task      string
@@ -20,6 +22,9 @@ type Options struct {
 func run(args []string) error {
 	if len(args) > 0 {
 		switch args[0] {
+		case "--version":
+			fmt.Println(version)
+			return nil
 		case "validate":
 			if len(args) != 2 {
 				return errors.New("usage: engineering validate REPOSITORY")
@@ -36,7 +41,10 @@ func run(args []string) error {
 	}
 
 	if len(args) == 1 && (args[0] == "--help" || args[0] == "-h") {
-		fmt.Println("engineering PROJECT RUN ACTION [--file PATH --confirm --task ID --attempt N --evidence TEXT --candidate ID]")
+		fmt.Println("engineering run PROJECT RUN ACTION [--file PATH --confirm --task ID --attempt N --evidence TEXT --candidate ID]")
+		fmt.Println("engineering validate REPOSITORY")
+		fmt.Println("engineering install codex REPOSITORY PROJECT")
+		fmt.Println("engineering --version")
 		return nil
 	}
 
