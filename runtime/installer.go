@@ -1,0 +1,146 @@
+package main
+
+import (
+	"bytes"
+	"errors"
+	"fmt"
+	"os"
+	"path/filepath"
+	"runtime"
+	"sort"
+	"strings"
+)
+
+type installFile struct {
+	path string
+	data []byte
+	mode os.FileMode
+}
+
+func confined(root, relative string) (string, error) {
+	path := root
+	for _, part := range strings.Split(filepath.ToSlash(relative), "/") {
+		if part == "" || part == "." || part == ".." {
+			return "", errors.New("invalid installation path")
+		}
+		path = filepath.Join(path, part)
+		info, err := os.Lstat(path)
+		if os.IsNotExist(err) {
+			continue
+		}
+		if err != nil {
+			return "", err
+		}
+		if info.Mode()&os.ModeSymlink != 0 {
+			return "", errors.New("installation path contains a symlink")
+		}
+		resolved, err := filepath.EvalSymlinks(path)
+		if err != nil {
+			return "", err
+		}
+		rel, err := filepath.Rel(root, resolved)
+		if err != nil || rel == ".." || strings.HasPrefix(rel, ".."+string(os.PathSeparator)) {
+			return "", errors.New("installation path escapes project")
+		}
+	}
+	return path, nil
+}
+
+func installCodex(repository, project string) error {
+	executable, err := os.Executable()
+	if err != nil {
+		return err
+	}
+	return installFrom(repository, project, executable)
+}
+
+func installFrom(repository, project, executable string) error {
+	root, err := filepath.Abs(project)
+	if err != nil {
+		return err
+	}
+	root, err = filepath.EvalSymlinks(root)
+	if err != nil {
+		return err
+	}
+
+	const skill = ".agents/skills/engineering-mode/"
+	manifestPath, err := confined(root, skill+".installed.json")
+	if err != nil {
+		return err
+	}
+	previous := map[string]string{}
+	if err := readJSON(manifestPath, &previous); err != nil && !os.IsNotExist(err) {
+		return err
+	}
+
+	adapter := filepath.Join(repository, "adapters", "codex")
+	sources := map[string]string{
+		".codex/config.toml": filepath.Join(adapter, "config.toml"),
+		skill + "SKILL.md":  filepath.Join(adapter, "engineering-mode", "SKILL.md"),
+	}
+	roles, err := filepath.Glob(filepath.Join(adapter, "agents", "*.toml"))
+	if err != nil {
+		return err
+	}
+	if len(roles) != 6 {
+		return errors.New("expected six Codex role files")
+	}
+	for _, role := range roles {
+		sources[".codex/agents/"+filepath.Base(role)] = role
+	}
+	binary := "engineering"
+	if runtime.GOOS == "windows" {
+		binary += ".exe"
+	}
+	sources[skill+binary] = executable
+
+	keys := make([]string, 0, len(sources))
+	for key := range sources {
+		keys = append(keys, key)
+	}
+	sort.Strings(keys)
+
+	var files []installFile
+	next := map[string]string{}
+	for _, key := range keys {
+		path, err := confined(root, key)
+		if err != nil {
+			return err
+		}
+		data, err := os.ReadFile(sources[key])
+		if err != nil {
+			return err
+		}
+		current, err := os.ReadFile(path)
+		if err != nil && !os.IsNotExist(err) {
+			return err
+		}
+		if err == nil && !bytes.Equal(current, data) && previous[key] != hash(current) {
+			return fmt.Errorf("refusing to overwrite: %s", path)
+		}
+		mode := os.FileMode(0644)
+		if key == skill+binary {
+			mode = 0755
+		}
+		files = append(files, installFile{path: path, data: data, mode: mode})
+		next[key] = hash(data)
+	}
+	for _, file := range files {
+		if err := os.MkdirAll(filepath.Dir(file.path), 0755); err != nil {
+			return err
+		}
+		current, err := os.ReadFile(file.path)
+		if err == nil && bytes.Equal(current, file.data) {
+			continue
+		}
+		if err := os.WriteFile(file.path, file.data, file.mode); err != nil {
+			return err
+		}
+	}
+	if err := save(manifestPath, next); err != nil {
+		return err
+	}
+	fmt.Printf("%d files installed or already present\n", len(files))
+	return nil
+}
