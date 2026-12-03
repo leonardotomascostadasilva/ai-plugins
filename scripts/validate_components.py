@@ -35,11 +35,15 @@ def validate(root):
             continue
         for err in budget_errors(path.read_text(encoding="utf-8"), words, chars):
             errors.append(f"{path.relative_to(root)}: {err}")
+    models = dict(explorer='haiku', requirements='opus', planner='sonnet', implementer='sonnet', reviewer='sonnet', verifier='haiku')
+    efforts = dict(explorer='low', requirements='high', planner='medium', implementer='medium', reviewer='medium', verifier='low')
     for name, path in agents.items():
         body = path.read_text(encoding="utf-8").split("---", 2)
         if len(body) != 3:
             errors.append(f"Malformed agent: {name}")
             continue
+        if name in models:
+            check(bool(re.search(r"(?m)^model: " + models[name] + r"$", body[1])), f"Unexpected Claude model: {name}")
         tools = re.search(r"(?m)^tools:[ \t]*(.+)$", body[1])
         if not tools:
             errors.append(f"Missing explicit tools: {name}")
@@ -58,6 +62,8 @@ def validate(root):
             entry = registered.get(name, {})
             check(entry.get("config_file") == f"agents/{name}.toml", f"Unregistered role: {name}")
             data = tomllib.loads(path.read_text(encoding="utf-8"))
+            if name in efforts:
+                check(data.get("model_reasoning_effort") == efforts[name], f"Unexpected Codex effort: {name}")
             expected = "workspace-write" if name in {"implementer", "verifier"} else "read-only"
             check(data.get("sandbox_mode") == expected, f"Unexpected sandbox mode: {name}")
             check(bool(data.get("developer_instructions")), f"Empty instructions: {name}")
