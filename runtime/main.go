@@ -18,6 +18,23 @@ type Options struct {
 }
 
 func run(args []string) error {
+	if len(args) > 0 {
+		switch args[0] {
+		case "validate":
+			if len(args) != 2 {
+				return errors.New("usage: engineering validate REPOSITORY")
+			}
+			return validateRepository(args[1])
+		case "install":
+			if len(args) != 4 || args[1] != "codex" {
+				return errors.New("usage: engineering install codex REPOSITORY PROJECT")
+			}
+			return installCodex(args[2], args[3])
+		case "run":
+			args = args[1:]
+		}
+	}
+
 	if len(args) == 1 && (args[0] == "--help" || args[0] == "-h") {
 		fmt.Println("engineering PROJECT RUN ACTION [--file PATH --confirm --task ID --attempt N --evidence TEXT --candidate ID]")
 		return nil
