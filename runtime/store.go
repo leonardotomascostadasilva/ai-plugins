@@ -129,14 +129,21 @@ func initialize(run, specFile string) error {
 		return err
 	}
 	if err := os.WriteFile(filepath.Join(run, "spec.md"), data, 0600); err != nil {
-		return err
+		return errors.Join(err, os.RemoveAll(run))
 	}
 
-	return save(filepath.Join(run, "state.json"), State{Tasks: []Task{}})
+	if err := save(filepath.Join(run, "state.json"), State{Tasks: []Task{}}); err != nil {
+		return errors.Join(err, os.RemoveAll(run))
+	}
+	return nil
 }
 
 func acquireLock(run string) (func(), error) {
-	path := filepath.Join(run, ".lock")
+	return acquireNamedLock(run, ".lock")
+}
+
+func acquireNamedLock(directory, name string) (func(), error) {
+	path := filepath.Join(directory, name)
 	file, err := os.OpenFile(path, os.O_CREATE|os.O_EXCL|os.O_WRONLY, 0600)
 	if err != nil {
 		return nil, err
