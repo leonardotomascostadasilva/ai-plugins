@@ -8,16 +8,25 @@ import (
 
 const maxRepairAttempts = 2
 
+type TaskStatus string
+
+const (
+	TaskPending TaskStatus = TaskPending
+	TaskRunning TaskStatus = TaskRunning
+	TaskPassed  TaskStatus = TaskPassed
+	TaskBlocked TaskStatus = TaskBlocked
+)
+
 var taskIDPattern = regexp.MustCompile(`^[a-zA-Z0-9_-]+$`)
 
 type Task struct {
-	ID       string   `json:"id"`
-	Scope    string   `json:"scope"`
-	Criteria []string `json:"criteria"`
-	Depends  []string `json:"depends_on"`
-	Status   string   `json:"status"`
-	Attempt  int      `json:"attempt"`
-	Evidence string   `json:"evidence,omitempty"`
+	ID       string     `json:"id"`
+	Scope    string     `json:"scope"`
+	Criteria []string   `json:"criteria"`
+	Depends  []string   `json:"depends_on"`
+	Status   TaskStatus `json:"status"`
+	Attempt  int        `json:"attempt"`
+	Evidence string     `json:"evidence,omitempty"`
 }
 
 type State struct {
@@ -69,7 +78,7 @@ func validatePlan(tasks []Task) error {
 		}
 
 		seen[task.ID] = true
-		task.Status = "pending"
+		task.Status = TaskPending
 		task.Attempt = 0
 		task.Evidence = ""
 		if task.Depends == nil {
@@ -137,15 +146,15 @@ func plan(state *State, file string) error {
 func claim(state *State) error {
 	done := make(map[string]bool)
 	for _, task := range state.Tasks {
-		if task.Status == "running" || task.Status == "blocked" {
+		if task.Status == TaskRunning || task.Status == TaskBlocked {
 			return errors.New("active or blocked task exists")
 		}
-		done[task.ID] = task.Status == "passed"
+		done[task.ID] = task.Status == TaskPassed
 	}
 
 	for i := range state.Tasks {
 		task := &state.Tasks[i]
-		if task.Status != "pending" {
+		if task.Status != TaskPending {
 			continue
 		}
 
@@ -157,7 +166,7 @@ func claim(state *State) error {
 			}
 		}
 		if ready {
-			task.Status = "running"
+			task.Status = TaskRunning
 			return nil
 		}
 	}
@@ -168,7 +177,7 @@ func claim(state *State) error {
 func recordAttempt(state *State, action string, options Options) error {
 	for i := range state.Tasks {
 		task := &state.Tasks[i]
-		if task.ID != options.Task || task.Status != "running" || task.Attempt != options.Attempt {
+		if task.ID != options.Task || task.Status != TaskRunning || task.Attempt != options.Attempt {
 			continue
 		}
 		if !nonempty(options.Evidence) {
@@ -178,12 +187,12 @@ func recordAttempt(state *State, action string, options Options) error {
 		task.Evidence = options.Evidence
 		switch {
 		case action == "pass":
-			task.Status = "passed"
+			task.Status = TaskPassed
 		case task.Attempt >= maxRepairAttempts:
-			task.Status = "blocked"
+			task.Status = TaskBlocked
 		default:
 			task.Attempt++
-			task.Status = "pending"
+			task.Status = TaskPending
 		}
 		return nil
 	}
@@ -196,7 +205,7 @@ func recordCandidate(state *State, candidate string) error {
 		return errors.New("unfinished tasks")
 	}
 	for _, task := range state.Tasks {
-		if task.Status != "passed" {
+		if task.Status != TaskPassed {
 			return errors.New("unfinished tasks")
 		}
 	}
@@ -254,10 +263,10 @@ func repair(state *State, options Options) error {
 
 		if task.Attempt >= maxRepairAttempts {
 			state.Blocked = true
-			task.Status = "blocked"
+			task.Status = TaskBlocked
 		} else {
 			task.Attempt++
-			task.Status = "pending"
+			task.Status = TaskPending
 			task.Evidence = ""
 		}
 	}
@@ -283,5 +292,65 @@ func recordCheck(state *State, action string, options Options) error {
 		state.Verification = ptr(options.Evidence)
 	}
 
+	return nil
+}
+
+func validateState(state State) error {
+	if state.Repairs < 0 || state.Repairs > maxRepairAttempts {
+		return errors.New("invalid repair count")
+	}
+	if state.Tasks == nil {
+		return errors.New("missing task list")
+	}
+	tasks := append([]Task(nil), state.Tasks...)
+	if len(tasks) > 0 {
+		if state.Approval == nil {
+			return errors.New("tasks without approval")
+		}
+		if err := validatePlan(tasks); err != nil {
+			return err
+		}
+	}
+
+	running := 0
+	allPassed := len(state.Tasks) > 0
+	passed := make(map[string]bool)
+	for _, task := range state.Tasks {
+		if task.Attempt < 0 || task.Attempt > maxRepairAttempts {
+			return errors.New("invalid task attempt")
+		}
+		switch task.Status {
+		case TaskPending, TaskBlocked:
+		case TaskRunning:
+			running++
+		case TaskPassed:
+			if !nonempty(task.Evidence) {
+				return errors.New("passed task without evidence")
+			}
+		default:
+			return errors.New("invalid task status")
+		}
+		if task.Status == TaskRunning || task.Status == TaskPassed {
+			for _, dependency := range task.Depends {
+				if !passed[dependency] {
+					return errors.New("unfinished dependency")
+				}
+			}
+		}
+		passed[task.ID] = task.Status == TaskPassed
+		allPassed = allPassed && passed[task.ID]
+	}
+	if running > 1 {
+		return errors.New("multiple running tasks")
+	}
+	if state.Candidate != nil && (!allPassed || !nonempty(*state.Candidate)) {
+		return errors.New("invalid candidate")
+	}
+	if state.Review != nil && (state.Candidate == nil || !nonempty(*state.Review)) {
+		return errors.New("invalid review")
+	}
+	if state.Verification != nil && (state.Review == nil || !nonempty(*state.Verification)) {
+		return errors.New("invalid verification")
+	}
 	return nil
 }
