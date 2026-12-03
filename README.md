@@ -13,7 +13,7 @@ A trusted platform-specific engineering executable and an authenticated Claude C
 
 Local files: `.engineering/runs/<name>/spec.md` and `state.json` (including plan and results), and optional compact `context.md`. Resume by invoking engineering-mode with the existing run name and asking to resume from its state. A running task requires confirmation that the old worker has stopped before recovery. A stale lock requires manual inspection; never delete an active lock.
 
-The scheduler is a deterministic local state machine, not a native process launcher or security boundary. One task at a time per run; use one active run per project. Worktree isolation and parallel dispatch are not implemented. Candidate IDs and evidence are supplied by the orchestrator; initial Claude user feedback is positive; full traced provider acceptance remains incomplete. See [local CLI reference](docs/local-first.md).
+The scheduler is a deterministic local state machine, not a native process launcher or security boundary. One task at a time per run; use one active run per project. Worktree isolation and parallel dispatch are not implemented. Candidate IDs and evidence are supplied by the orchestrator; the runtime fingerprints project files and rejects stale evidence; initial Claude user feedback is positive; full traced provider acceptance remains incomplete. See [local CLI reference](docs/local-first.md).
 
 ## Experimental multi-agent team (Claude Code + Codex)
 
