@@ -30,14 +30,15 @@ type Task struct {
 }
 
 type State struct {
-	Approval       *string `json:"approval"`
-	Tasks          []Task  `json:"tasks"`
-	Candidate      *string `json:"candidate"`
-	Review         *string `json:"review"`
-	Verification   *string `json:"verification"`
-	Repairs        int     `json:"repairs"`
-	Blocked        bool    `json:"blocked"`
-	RepairEvidence string  `json:"repair_evidence,omitempty"`
+	Approval             *string `json:"approval"`
+	Tasks                []Task  `json:"tasks"`
+	Candidate            *string `json:"candidate"`
+	CandidateFingerprint string  `json:"candidate_fingerprint,omitempty"`
+	Review               *string `json:"review"`
+	Verification         *string `json:"verification"`
+	Repairs              int     `json:"repairs"`
+	Blocked              bool    `json:"blocked"`
+	RepairEvidence       string  `json:"repair_evidence,omitempty"`
 }
 
 func nonempty(value string) bool {
@@ -240,6 +241,7 @@ func repair(state *State, options Options) error {
 
 	state.RepairEvidence = options.Evidence
 	state.Candidate = nil
+	state.CandidateFingerprint = ""
 	state.Review = nil
 	state.Verification = nil
 	if state.Repairs >= maxRepairAttempts {
