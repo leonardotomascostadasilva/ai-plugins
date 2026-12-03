@@ -77,7 +77,7 @@ func installFrom(repository, project, executable string) error {
 	adapter := filepath.Join(repository, "adapters", "codex")
 	sources := map[string]string{
 		".codex/config.toml": filepath.Join(adapter, "config.toml"),
-		skill + "SKILL.md":  filepath.Join(adapter, "engineering-mode", "SKILL.md"),
+		skill + "SKILL.md":   filepath.Join(adapter, "engineering-mode", "SKILL.md"),
 	}
 	roles, err := filepath.Glob(filepath.Join(adapter, "agents", "*.toml"))
 	if err != nil {
