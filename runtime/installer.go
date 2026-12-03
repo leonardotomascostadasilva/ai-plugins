@@ -12,9 +12,11 @@ import (
 )
 
 type installFile struct {
-	path string
-	data []byte
-	mode os.FileMode
+	path     string
+	data     []byte
+	mode     os.FileMode
+	original []byte
+	existed  bool
 }
 
 func confined(root, relative string) (string, error) {
@@ -123,24 +125,65 @@ func installFrom(repository, project, executable string) error {
 		if key == skill+binary {
 			mode = 0755
 		}
-		files = append(files, installFile{path: path, data: data, mode: mode})
+		files = append(files, installFile{path: path, data: data, mode: mode, original: current, existed: err == nil})
 		next[key] = hash(data)
+	}
+	var applied []installFile
+	rollback := func(cause error) error {
+		for i := len(applied) - 1; i >= 0; i-- {
+			file := applied[i]
+			var err error
+			if file.existed {
+				err = writeAtomic(file.path, file.original, file.mode)
+			} else {
+				err = os.Remove(file.path)
+			}
+			if err != nil {
+				cause = errors.Join(cause, fmt.Errorf("rollback %s: %w", file.path, err))
+			}
+		}
+		return cause
 	}
 	for _, file := range files {
 		if err := os.MkdirAll(filepath.Dir(file.path), 0755); err != nil {
-			return err
+			return rollback(err)
 		}
-		current, err := os.ReadFile(file.path)
-		if err == nil && bytes.Equal(current, file.data) {
+		if file.existed && bytes.Equal(file.original, file.data) {
 			continue
 		}
-		if err := os.WriteFile(file.path, file.data, file.mode); err != nil {
-			return err
+		if err := writeAtomic(file.path, file.data, file.mode); err != nil {
+			return rollback(err)
 		}
+		applied = append(applied, file)
 	}
 	if err := save(manifestPath, next); err != nil {
-		return err
+		return rollback(err)
 	}
 	fmt.Printf("%d files installed or already present\n", len(files))
 	return nil
+}
+
+func writeAtomic(path string, data []byte, mode os.FileMode) error {
+	file, err := os.CreateTemp(filepath.Dir(path), ".install-*")
+	if err != nil {
+		return err
+	}
+	defer os.Remove(file.Name())
+
+	if err := file.Chmod(mode); err != nil {
+		_ = file.Close()
+		return err
+	}
+	if _, err := file.Write(data); err != nil {
+		_ = file.Close()
+		return err
+	}
+	if err := file.Sync(); err != nil {
+		_ = file.Close()
+		return err
+	}
+	if err := file.Close(); err != nil {
+		return err
+	}
+	return replaceFile(file.Name(), path)
 }
