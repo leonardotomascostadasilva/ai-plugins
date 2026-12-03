@@ -1,6 +1,7 @@
 package main
 
 import (
+	"fmt"
 	"os"
 	"strings"
 	"testing"
@@ -67,5 +68,25 @@ func TestComponentBudgets(t *testing.T) {
 	}
 	if err := checkBudget("Return evidence.", 90, 800); err != nil {
 		t.Fatal(err)
+	}
+}
+
+func TestCheckOutputBounded(t *testing.T) {
+	output := newCheckOutput()
+	chunks := []string{strings.Repeat("a", 100000), strings.Repeat("b", 3999), "xyz"}
+	for _, chunk := range chunks {
+		if n, err := output.Write([]byte(chunk)); err != nil || n != len(chunk) {
+			t.Fatalf("write: %d %v", n, err)
+		}
+		if cap(output.tail) > outputTailLimit {
+			t.Fatal("output buffer exceeded limit")
+		}
+	}
+	full := strings.Join(chunks, "")
+	if string(output.tail) != full[len(full)-outputTailLimit:] {
+		t.Fatal("incorrect output tail")
+	}
+	if fmt.Sprintf("%x", output.digest.Sum(nil)) != hash([]byte(full)) {
+		t.Fatal("incorrect full output hash")
 	}
 }
