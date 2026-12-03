@@ -6,6 +6,7 @@ import (
 	"os"
 	"path/filepath"
 	"regexp"
+	"strconv"
 	"strings"
 	"unicode/utf8"
 )
@@ -113,7 +114,10 @@ func validateRepository(root string) error {
 		}
 	}
 
-	fmt.Println("Marketplace structure and Claude component checks passed")
+	if err := validateCodex(root); err != nil {
+		return err
+	}
+	fmt.Println("Marketplace and provider component checks passed")
 	return nil
 }
 
@@ -211,4 +215,88 @@ func validateAgent(name string, item component) error {
 		}
 	}
 	return nil
+}
+
+func validateCodex(root string) error {
+	adapter := filepath.Join(root, "adapters", "codex")
+	claude, err := collect(filepath.Join(root, "plugins", "engineering", "agents", "*.md"), stem)
+	if err != nil {
+		return err
+	}
+	codex, err := collect(filepath.Join(adapter, "agents", "*.toml"), stem)
+	if err != nil {
+		return err
+	}
+	efforts := map[string]string{
+		"explorer": "low", "requirements": "high", "planner": "medium",
+		"implementer": "medium", "reviewer": "medium", "verifier": "low",
+	}
+	if len(claude) != len(codex) || len(codex) != len(efforts) {
+		return errors.New("provider role mismatch")
+	}
+	config, err := os.ReadFile(filepath.Join(adapter, "config.toml"))
+	if err != nil {
+		return err
+	}
+	for name, effort := range efforts {
+		if claude[name] == "" || codex[name] == "" {
+			return fmt.Errorf("missing provider role: %s", name)
+		}
+		item, err := readComponent(claude[name])
+		if err != nil {
+			return err
+		}
+		data, err := os.ReadFile(codex[name])
+		if err != nil {
+			return err
+		}
+		if err := checkBudget(string(data), 90, 800); err != nil {
+			return fmt.Errorf("%s: %w", name, err)
+		}
+		// Validate the deliberately restricted canonical role format:
+		// one double-quoted string per field, without arbitrary TOML syntax.
+		fields := make(map[string]string)
+		for _, line := range strings.Split(string(data), "\n") {
+			line = strings.TrimSpace(line)
+			if line == "" {
+				continue
+			}
+			key, value, ok := strings.Cut(line, "=")
+			key = strings.TrimSpace(key)
+			value = strings.TrimSpace(value)
+			decoded, err := strconv.Unquote(value)
+			if !ok || err != nil || !strings.HasPrefix(value, "\"") {
+				return fmt.Errorf("invalid canonical role field: %s", name)
+			}
+			if _, exists := fields[key]; exists {
+				return fmt.Errorf("duplicate role field: %s", key)
+			}
+			fields[key] = decoded
+		}
+		sandbox := "read-only"
+		if name == "implementer" || name == "verifier" {
+			sandbox = "workspace-write"
+		}
+		if len(fields) != 3 || fields["model_reasoning_effort"] != effort || fields["sandbox_mode"] != sandbox || fields["developer_instructions"] != item.body {
+			return fmt.Errorf("role configuration or instruction drift: %s", name)
+		}
+		section := regexp.MustCompile("(?m)^\\[agents\\." + name + "\\]\\s*$")
+		loc := section.FindStringIndex(string(config))
+		if loc == nil {
+			return fmt.Errorf("unregistered role: %s", name)
+		}
+		remainder := strings.TrimSpace(string(config)[loc[1]:])
+		if next := strings.Index(remainder, "\n["); next >= 0 {
+			remainder = remainder[:next]
+		}
+		expected := regexp.MustCompile("(?m)^config_file[ \\t]*=[ \\t]*\"agents/" + name + "\\.toml\"[ \\t]*\\r?$")
+		if !expected.MatchString(remainder) {
+			return fmt.Errorf("invalid role config path: %s", name)
+		}
+	}
+	skill, err := readComponent(filepath.Join(adapter, "engineering-mode", "SKILL.md"))
+	if err != nil {
+		return err
+	}
+	return checkBudget(skill.text, 230, 1900)
 }
