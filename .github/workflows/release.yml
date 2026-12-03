@@ -42,7 +42,9 @@ jobs:
           CGO_ENABLED: '0'
         run: |
           mkdir -p ../dist
-          go build -trimpath -o "../dist/engineering-${GOOS}-${GOARCH}${{ matrix.suffix }}" .
+          version=dev
+          if [[ "$GITHUB_REF" == refs/tags/v* ]]; then version="$GITHUB_REF_NAME"; fi
+          go build -trimpath -ldflags "-X main.version=$version" -o "../dist/engineering-${GOOS}-${GOARCH}${{ matrix.suffix }}" .
       - name: Generate checksum
         working-directory: dist
         run: shasum -a 256 engineering-* > SHA256SUMS
