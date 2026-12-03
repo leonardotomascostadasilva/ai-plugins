@@ -71,6 +71,31 @@ jobs:
         run: go test -count=1 -cover ./...
       - name: Build
         run: go build -trimpath ./...
+      - name: Native installed executable smoke test
+        shell: bash
+        run: |
+          set -euo pipefail
+          binary=engineering
+          if [ "$RUNNER_OS" = Windows ]; then binary=engineering.exe; fi
+          go build -trimpath -o "$binary" .
+          target=$(mktemp -d)
+          trap 'rm -rf "$target"' EXIT
+          if [ "$RUNNER_OS" = Windows ]; then target=$(cygpath -w "$target"); fi
+          "./$binary" --version
+          "./$binary" install codex .. "$target"
+          runner="$target/.agents/skills/engineering-mode/$binary"
+          "$runner" --help
+          printf 'Fix counter\n' > "$target/spec.md"
+          printf '[{"id":"fix","scope":"counter","criteria":["test passes"]}]\n' > "$target/plan.json"
+          "$runner" run "$target" smoke init --file "$target/spec.md"
+          "$runner" run "$target" smoke approve --confirm
+          "$runner" run "$target" smoke plan --file "$target/plan.json"
+          "$runner" run "$target" smoke claim
+          "$runner" run "$target" smoke pass --task fix --attempt 0 --evidence test
+          "$runner" run "$target" smoke candidate --candidate smoke-diff
+          "$runner" run "$target" smoke review --candidate smoke-diff --evidence review
+          "$runner" run "$target" smoke verification --candidate smoke-diff --evidence test
+          "$runner" run "$target" smoke status
 
   cross-build:
     name: Go cross-build (${{ matrix.target }})

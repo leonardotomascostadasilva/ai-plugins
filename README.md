@@ -4,7 +4,7 @@ One command for adaptive software engineering in Claude Code and Codex. The orch
 
 ## Local-first quickstart
 
-Python 3.11+ and an authenticated Claude Code or Codex CLI are required. No remote repository, GitHub issue, PR, extra API key or server is needed for application work.
+A trusted platform-specific engineering executable and an authenticated Claude Code or Codex CLI are required. See [binary distribution](docs/distribution.md). Python remains necessary only for legacy optional tools and the transitional test suite. No remote repository, GitHub issue, PR, extra API key or server is needed for application work.
 
 1. Open the application directory with the installed plugin (Claude) or project adapter (Codex).
 2. Invoke engineering-mode with your goal. Refine requirements with the main session and explicitly approve the final specification. This approval covers the derived plan; material scope changes require new alignment.
@@ -19,9 +19,9 @@ The scheduler is a deterministic local state machine, not a native process launc
 
 Clone the repository from `main`. Use a disposable target project first.
 
-Claude Code: from the target project, run `claude --plugin-dir /absolute/path/to/ai-plugins/plugins/engineering`, then `/engineering:engineering-mode <goal>`.
+Claude Code: place the verified binary on PATH as engineering (engineering.exe on Windows), confirm engineering --version, then from the target project run `claude --plugin-dir /absolute/path/to/ai-plugins/plugins/engineering`, then `/engineering:engineering-mode <goal>`.
 
-Codex: run `python /absolute/path/to/ai-plugins/scripts/install_codex.py /absolute/path/to/target` (Python 3.11+ recommended), then start Codex from the trusted target directory and invoke `$engineering-mode <goal>`. The installer refuses conflicting project config; review and merge the role configuration manually if needed. The Codex adapter has its own entrypoint and role prompts; the remaining Claude-specific skills are not automatically installed in Codex.
+Codex: run `engineering install codex /absolute/path/to/ai-plugins /absolute/path/to/target` using the verified binary, then start Codex from the trusted target directory and invoke `$engineering-mode <goal>`. The installer refuses conflicting project config; review and merge the role configuration manually if needed. The Codex adapter has its own entrypoint and role prompts; the remaining Claude-specific skills are not automatically installed in Codex.
 
 For implementation, both entrypoints select native agents by risk. Simple: alignment, implementer, independent verifier (including diff review). Medium: add planner/explorer when useful and separate reviewer. High: use all six roles and deep refinement. The main session asks material questions, coordinates dependencies and reports evidence. No external API client or permission bypass. Task state persists locally; native agent dispatch remains session-bound.
 
