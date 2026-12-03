@@ -20,3 +20,13 @@ jobs:
       - run: python scripts/validate.py
       - run: python scripts/validate_components.py
       - run: python -m unittest discover -s scripts -p "test_*.py"
+      - uses: actions/setup-go@v5
+        with:
+          go-version: '1.23.x'
+          cache: false
+      - run: go test ./...
+        working-directory: runtime
+      - run: go vet ./...
+        working-directory: runtime
+      - run: go build ./...
+        working-directory: runtime
