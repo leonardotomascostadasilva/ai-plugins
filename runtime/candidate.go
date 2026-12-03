@@ -11,9 +11,8 @@ import (
 	"strings"
 )
 
-// fingerprint covers the project tree, excluding Git metadata, runtime state
-//. It is a cooperative snapshot,
-// not isolation against concurrent edits.
+// fingerprint covers the project tree, excluding Git metadata and runtime state.
+// It is a cooperative snapshot, not isolation against concurrent edits.
 func fingerprint(project string) (string, error) {
 	root, err := filepath.Abs(project)
 	if err != nil {
