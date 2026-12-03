@@ -1,12 +1,13 @@
 package main
 
 import (
-	"bytes"
 	"context"
+	"crypto/sha256"
 	"encoding/json"
 	"errors"
 	"flag"
 	"fmt"
+	stdhash "hash"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -59,9 +60,9 @@ func runCheck(check Check, cwd string, timeout time.Duration) CheckResult {
 	cmd := exec.CommandContext(ctx, check.Argv[0], check.Argv[1:]...)
 	cmd.Dir = cwd
 	cmd.WaitDelay = 2 * time.Second
-	var stdout, stderr bytes.Buffer
-	cmd.Stdout = &stdout
-	cmd.Stderr = &stderr
+	output := newCheckOutput()
+	cmd.Stdout = output
+	cmd.Stderr = output
 
 	err := cmd.Run()
 	result := CheckResult{Name: check.Name, Argv: check.Argv, Seconds: time.Since(start).Seconds()}
@@ -86,12 +87,8 @@ func runCheck(check Check, cwd string, timeout time.Duration) CheckResult {
 		return result
 	}
 
-	output := append(stdout.Bytes(), stderr.Bytes()...)
-	result.OutputHash = hash(output)
-	if len(output) > 4000 {
-		output = output[len(output)-4000:]
-	}
-	result.OutputTail = strings.ToValidUTF8(string(output), "\uFFFD")
+	result.OutputHash = fmt.Sprintf("%x", output.digest.Sum(nil))
+	result.OutputTail = strings.ToValidUTF8(string(output.tail), "\uFFFD")
 	return result
 }
 
@@ -159,4 +156,32 @@ func verifyCommand(args []string) error {
 		}
 	}
 	return nil
+}
+
+const outputTailLimit = 4000
+
+// The same writer receives both streams. os/exec serializes writes to it.
+type checkOutput struct {
+	digest stdhash.Hash
+	tail   []byte
+}
+
+func newCheckOutput() *checkOutput {
+	return &checkOutput{digest: sha256.New(), tail: make([]byte, 0, outputTailLimit)}
+}
+
+func (output *checkOutput) Write(data []byte) (int, error) {
+	size := len(data)
+	_, _ = output.digest.Write(data)
+	if size >= outputTailLimit {
+		output.tail = append(output.tail[:0], data[size-outputTailLimit:]...)
+		return size, nil
+	}
+	overflow := len(output.tail) + size - outputTailLimit
+	if overflow > 0 {
+		copy(output.tail, output.tail[overflow:])
+		output.tail = output.tail[:len(output.tail)-overflow]
+	}
+	output.tail = append(output.tail, data...)
+	return size, nil
 }
