@@ -180,6 +180,9 @@ func execute(project, name, action string, options Options) (RunStatus, error) {
 	if err := readJSON(path, &state); err != nil {
 		return RunStatus{}, err
 	}
+	if err := validateState(state); err != nil {
+		return RunStatus{}, fmt.Errorf("invalid persisted state: %w", err)
+	}
 
 	digest, err := specHash(run)
 	if err != nil {
@@ -188,6 +191,9 @@ func execute(project, name, action string, options Options) (RunStatus, error) {
 
 	if mutating {
 		if err := mutate(&state, action, options, digest); err != nil {
+			return RunStatus{}, err
+		}
+		if err := validateState(state); err != nil {
 			return RunStatus{}, err
 		}
 		if err := save(path, state); err != nil {
