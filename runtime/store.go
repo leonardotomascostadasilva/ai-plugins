@@ -15,8 +15,9 @@ var runNamePattern = regexp.MustCompile(`^[a-z0-9][a-z0-9-]{0,63}$`)
 
 type RunStatus struct {
 	State
-	ApprovalCurrent bool `json:"approval_current"`
-	ReadyForReview  bool `json:"ready_for_review"`
+	ApprovalCurrent  bool `json:"approval_current"`
+	CandidateCurrent bool `json:"candidate_current"`
+	ReadyForReview   bool `json:"ready_for_review"`
 }
 
 func hash(data []byte) string {
@@ -190,8 +191,23 @@ func execute(project, name, action string, options Options) (RunStatus, error) {
 	}
 
 	if mutating {
+		if action == "review" || action == "verification" {
+			current, err := candidateCurrent(project, state)
+			if err != nil {
+				return RunStatus{}, err
+			}
+			if !current {
+				return RunStatus{}, errors.New("candidate changed or missing fingerprint; register a new candidate")
+			}
+		}
 		if err := mutate(&state, action, options, digest); err != nil {
 			return RunStatus{}, err
+		}
+		if action == "candidate" {
+			state.CandidateFingerprint, err = fingerprint(project)
+			if err != nil {
+				return RunStatus{}, err
+			}
 		}
 		if err := validateState(state); err != nil {
 			return RunStatus{}, err
@@ -202,9 +218,14 @@ func execute(project, name, action string, options Options) (RunStatus, error) {
 	}
 
 	current := equals(state.Approval, digest)
+	candidateMatches, err := candidateCurrent(project, state)
+	if err != nil {
+		return RunStatus{}, err
+	}
 	return RunStatus{
-		State:           state,
-		ApprovalCurrent: current,
-		ReadyForReview:  current && !state.Blocked && state.Review != nil && state.Verification != nil,
+		State:            state,
+		ApprovalCurrent:  current,
+		CandidateCurrent: candidateMatches,
+		ReadyForReview:   current && candidateMatches && !state.Blocked && state.Review != nil && state.Verification != nil,
 	}, nil
 }
