@@ -65,6 +65,8 @@ jobs:
           fi
       - name: Static analysis
         run: go vet ./...
+      - name: Component validation in Go
+        run: go run . validate ..
       - name: Tests
         run: go test -count=1 -cover ./...
       - name: Build
