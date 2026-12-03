@@ -1,0 +1,63 @@
+package main
+
+import (
+	"encoding/json"
+	"errors"
+	"flag"
+	"fmt"
+	"os"
+)
+
+type Options struct {
+	File      string
+	Task      string
+	Evidence  string
+	Candidate string
+	Attempt   int
+	Confirm   bool
+}
+
+func run(args []string) error {
+	if len(args) == 1 && (args[0] == "--help" || args[0] == "-h") {
+		fmt.Println("engineering PROJECT RUN ACTION [--file PATH --confirm --task ID --attempt N --evidence TEXT --candidate ID]")
+		return nil
+	}
+
+	if len(args) < 3 {
+		return errors.New("usage: engineering PROJECT RUN ACTION [options]; use --help")
+	}
+
+	flags := flag.NewFlagSet(args[2], flag.ContinueOnError)
+	flags.SetOutput(os.Stderr)
+
+	var options Options
+	flags.StringVar(&options.File, "file", "", "input file")
+	flags.BoolVar(&options.Confirm, "confirm", false, "human confirmed")
+	flags.StringVar(&options.Task, "task", "", "task ID")
+	flags.IntVar(&options.Attempt, "attempt", -1, "attempt number")
+	flags.StringVar(&options.Evidence, "evidence", "", "evidence")
+	flags.StringVar(&options.Candidate, "candidate", "", "candidate ID")
+
+	if err := flags.Parse(args[3:]); err != nil {
+		return err
+	}
+	if flags.NArg() != 0 {
+		return errors.New("unexpected arguments")
+	}
+
+	result, err := execute(args[0], args[1], args[2], options)
+	if err != nil {
+		return err
+	}
+
+	encoder := json.NewEncoder(os.Stdout)
+	encoder.SetIndent("", "  ")
+	return encoder.Encode(result)
+}
+
+func main() {
+	if err := run(os.Args[1:]); err != nil {
+		fmt.Fprintln(os.Stderr, "BLOCKED:", err)
+		os.Exit(1)
+	}
+}

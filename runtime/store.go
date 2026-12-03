@@ -1,0 +1,204 @@
+package main
+
+import (
+	"crypto/sha256"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"os"
+	"path/filepath"
+	"regexp"
+	"strings"
+)
+
+var runNamePattern = regexp.MustCompile(`^[a-z0-9][a-z0-9-]{0,63}$`)
+
+type RunStatus struct {
+	State
+	ApprovalCurrent bool `json:"approval_current"`
+	ReadyForReview  bool `json:"ready_for_review"`
+}
+
+func hash(data []byte) string {
+	return fmt.Sprintf("%x", sha256.Sum256(data))
+}
+
+func readJSON(path string, value any) error {
+	data, err := os.ReadFile(path)
+	if err != nil {
+		return err
+	}
+	return json.Unmarshal(data, value)
+}
+
+func save(path string, value any) error {
+	file, err := os.CreateTemp(filepath.Dir(path), ".state-*")
+	if err != nil {
+		return err
+	}
+	defer os.Remove(file.Name())
+
+	encoder := json.NewEncoder(file)
+	encoder.SetIndent("", "  ")
+
+	if err := encoder.Encode(value); err != nil {
+		_ = file.Close()
+		return err
+	}
+	if err := file.Sync(); err != nil {
+		_ = file.Close()
+		return err
+	}
+	if err := file.Close(); err != nil {
+		return err
+	}
+	return replaceFile(file.Name(), path)
+}
+
+func location(project, name string) (string, error) {
+	if !runNamePattern.MatchString(name) {
+		return "", errors.New("invalid run name")
+	}
+
+	root, err := filepath.Abs(project)
+	if err != nil {
+		return "", err
+	}
+	root, err = filepath.EvalSymlinks(root)
+	if err != nil {
+		return "", err
+	}
+
+	info, err := os.Stat(root)
+	if err != nil {
+		return "", err
+	}
+	if !info.IsDir() {
+		return "", errors.New("project must be a directory")
+	}
+
+	path := root
+	for _, part := range []string{".engineering", "runs", name} {
+		path = filepath.Join(path, part)
+		info, err := os.Lstat(path)
+		if os.IsNotExist(err) {
+			continue
+		}
+		if err != nil {
+			return "", err
+		}
+		if info.Mode()&os.ModeSymlink != 0 || !info.IsDir() {
+			return "", errors.New("run path must not contain symlinks or non-directories")
+		}
+
+		resolved, err := filepath.EvalSymlinks(path)
+		if err != nil {
+			return "", err
+		}
+		relative, err := filepath.Rel(root, resolved)
+		if err != nil || relative == ".." || strings.HasPrefix(relative, ".."+string(os.PathSeparator)) {
+			return "", errors.New("run escapes project")
+		}
+	}
+
+	return path, nil
+}
+
+func specHash(run string) (string, error) {
+	data, err := os.ReadFile(filepath.Join(run, "spec.md"))
+	if err != nil {
+		return "", err
+	}
+	return hash(data), nil
+}
+
+func initialize(run, specFile string) error {
+	data, err := os.ReadFile(specFile)
+	if err != nil {
+		return err
+	}
+	if !nonempty(string(data)) {
+		return errors.New("empty specification")
+	}
+
+	if err := os.MkdirAll(filepath.Dir(run), 0700); err != nil {
+		return err
+	}
+	if err := os.Mkdir(run, 0700); err != nil {
+		return err
+	}
+	if err := os.WriteFile(filepath.Join(run, "spec.md"), data, 0600); err != nil {
+		return err
+	}
+
+	return save(filepath.Join(run, "state.json"), State{Tasks: []Task{}})
+}
+
+func acquireLock(run string) (func(), error) {
+	path := filepath.Join(run, ".lock")
+	file, err := os.OpenFile(path, os.O_CREATE|os.O_EXCL|os.O_WRONLY, 0600)
+	if err != nil {
+		return nil, err
+	}
+
+	if _, err := fmt.Fprint(file, os.Getpid()); err != nil {
+		_ = file.Close()
+		_ = os.Remove(path)
+		return nil, err
+	}
+	if err := file.Close(); err != nil {
+		_ = os.Remove(path)
+		return nil, err
+	}
+
+	return func() { _ = os.Remove(path) }, nil
+}
+
+func execute(project, name, action string, options Options) (RunStatus, error) {
+	run, err := location(project, name)
+	if err != nil {
+		return RunStatus{}, err
+	}
+
+	if action == "init" {
+		if err := initialize(run, options.File); err != nil {
+			return RunStatus{}, err
+		}
+	}
+
+	mutating := action != "init" && action != "status"
+	if mutating {
+		release, err := acquireLock(run)
+		if err != nil {
+			return RunStatus{}, err
+		}
+		defer release()
+	}
+
+	path := filepath.Join(run, "state.json")
+	var state State
+	if err := readJSON(path, &state); err != nil {
+		return RunStatus{}, err
+	}
+
+	digest, err := specHash(run)
+	if err != nil {
+		return RunStatus{}, err
+	}
+
+	if mutating {
+		if err := mutate(&state, action, options, digest); err != nil {
+			return RunStatus{}, err
+		}
+		if err := save(path, state); err != nil {
+			return RunStatus{}, err
+		}
+	}
+
+	current := equals(state.Approval, digest)
+	return RunStatus{
+		State:           state,
+		ApprovalCurrent: current,
+		ReadyForReview:  current && !state.Blocked && state.Review != nil && state.Verification != nil,
+	}, nil
+}
