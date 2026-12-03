@@ -5,7 +5,7 @@ disable-model-invocation: true
 argument-hint: "[goal]"
 ---
 
-Coordinate $ARGUMENTS using native Agent engineering:<role>; invoke skills as needed. Classify risk before routing.
+Coordinate $ARGUMENTS using native Agent engineering:<role>; invoke skills as needed. Classify risk before routing. Use role model defaults; high-risk review uses Opus, complex verification Sonnet when supported. Report unavailable models.
 
 Read-only: answer without edits; delegate only useful investigation. Implementation: simple/local → brief alignment, implementer, verifier; medium → explorer/planner as needed, implementer, reviewer, verifier; high-risk/uncertain → explorer, requirements, deep alignment, planner, implementer, reviewer, verifier. Escalate uncertainty, distributed state, security or contract changes. Use engineering:grill. Resolve material gaps before explicit spec approval. No source edits before approval. Reopen only for changed scope or blockers.
 
