@@ -11,9 +11,9 @@ Python 3.11+ and an authenticated Claude Code or Codex CLI are required. No remo
 3. The main session dispatches native agents sequentially and uses the local scheduler to persist the approved specification, task claims, attempts and evidence. Do not authorize unrelated or external actions.
 4. Review the local changes and evidence. No automatic commit, push or merge.
 
-Local files: `.engineering/runs/<name>/spec.md` and `state.json` (including plan and results). Resume by invoking engineering-mode with the existing run name and asking to resume from its state. A running task requires confirmation that the old worker has stopped before recovery. A stale lock requires manual inspection; never delete an active lock.
+Local files: `.engineering/runs/<name>/spec.md` and `state.json` (including plan and results), and optional compact `context.md`. Resume by invoking engineering-mode with the existing run name and asking to resume from its state. A running task requires confirmation that the old worker has stopped before recovery. A stale lock requires manual inspection; never delete an active lock.
 
-The scheduler is a deterministic local state machine, not a native process launcher or security boundary. One task at a time per run; use one active run per project. Worktree isolation and parallel dispatch are not implemented. Candidate IDs and evidence are supplied by the orchestrator; live provider behavior remains unverified. See [local CLI reference](docs/local-first.md).
+The scheduler is a deterministic local state machine, not a native process launcher or security boundary. One task at a time per run; use one active run per project. Worktree isolation and parallel dispatch are not implemented. Candidate IDs and evidence are supplied by the orchestrator; initial Claude user feedback is positive; full traced provider acceptance remains incomplete. See [local CLI reference](docs/local-first.md).
 
 ## Experimental multi-agent team (Claude Code + Codex)
 
@@ -23,11 +23,11 @@ Claude Code: from the target project, run `claude --plugin-dir /absolute/path/to
 
 Codex: run `python /absolute/path/to/ai-plugins/scripts/install_codex.py /absolute/path/to/target` (Python 3.11+ recommended), then start Codex from the trusted target directory and invoke `$engineering-mode <goal>`. The installer refuses conflicting project config; review and merge the role configuration manually if needed. The Codex adapter has its own entrypoint and role prompts; the remaining Claude-specific skills are not automatically installed in Codex.
 
-For implementation, both entrypoints request actual native delegation: Explorer → Requirements → Planner → Implementer → Reviewer → Verifier. The main session asks material questions, coordinates dependencies and reports evidence. No external API client or permission bypass. Task state persists locally; native agent dispatch remains session-bound.
+For implementation, both entrypoints select native agents by risk. Simple: alignment, implementer, independent verifier (including diff review). Medium: add planner/explorer when useful and separate reviewer. High: use all six roles and deep refinement. The main session asks material questions, coordinates dependencies and reports evidence. No external API client or permission bypass. Task state persists locally; native agent dispatch remains session-bound.
 
 ### Mandatory alignment
 
-Every implementation request starts with discovery and a human interview in the main session. The requirements agent identifies a decision tree; the orchestrator asks independent questions in rounds, recommends answers, and waits. Confirm the agreed scope, decisions and acceptance criteria before planning or code edits. If new material requirements emerge, reopen alignment. A clear task needs only a short confirmation; read-only requests bypass this gate. This is a model-level instruction, not a deterministic write guard.
+Every implementation request requires explicit human alignment in the main session; discovery and requirements delegation scale with risk. For consequential decisions, the orchestrator asks independent questions in rounds, recommends answers, and waits. Confirm the agreed scope, decisions and acceptance criteria before planning or code edits. If new material requirements emerge, reopen alignment. A clear task needs only a short confirmation; read-only requests bypass this gate. This is a model-level instruction, not a deterministic write guard.
 
 ### Cooperative records
 
@@ -85,13 +85,19 @@ You do not need to select individual skills. Engineering Mode uses Claude's nati
 | Problem | Typical routing |
 | --- | --- |
 | Understand code | How, Explorer if needed |
-| Bug or feature | Six-role pipeline with human alignment; use Debug, TDD, Spec, Architect or Plan as supporting skills when needed |
+| Bug or feature | Risk-adaptive pipeline with human alignment; use Debug, TDD, Spec, Architect or Plan as supporting skills when needed |
 | Review | Verify and independent Reviewer when useful |
 | Maintenance | Triage or Gardening |
 | Improve the harness | Reflect, Automate Me or Constrain |
 | Delivery | Ship, only if explicitly requested |
 
-The six-role implementation pipeline and human alignment are required; supporting skills and read-only routes are adaptive. Approve the refined specification once, then continue autonomously within that scope. New material risks, missing evidence or scope changes may require another decision. No automatic merge, deployment or production access.
+Human alignment and independent verification are required; agent count scales with risk. Approve the refined specification once, then continue autonomously within that scope. New material risks, missing evidence or scope changes may require another decision. No automatic merge, deployment or production access.
+
+## Model routing
+
+Claude: start with `claude --model opus` or select `/model opus` for the chief session. Native subagent defaults: explorer/verifier Haiku, requirements Opus, planner/implementer/reviewer Sonnet. High-risk review may request Opus and complex verification Sonnet. Check actual model names in native agent events; account policies may override defaults. Codex uses the selected model with low/medium/high role-specific reasoning effort; no fixed model IDs. Neither provider uses an extra API client.
+
+Reuse compact discovery references from context.md rather than repeating broad searches. Independent reviewer/verifier must inspect the current diff and execute actual checks. No measured token savings yet.
 
 ## Update
 

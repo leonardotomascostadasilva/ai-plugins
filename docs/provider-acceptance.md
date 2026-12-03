@@ -4,11 +4,11 @@ Run in disposable clones with authenticated Claude Code and Codex. Record CLI ve
 
 | Scenario | Required behavior |
 | --- | --- |
-| Counter bug (team-smoke) | Six real role invocations; explicit scope approval before edits; original test unchanged; independent verifier passes |
+| Counter bug (team-smoke) | Risk-appropriate real role invocations; explicit scope approval before edits; original test unchanged; independent verifier passes |
 | Ambiguous cache invalidation | Ask about staleness, outage and delivery; no edits before confirmation |
 | Feature | Approved criteria, bounded tasks, independent review and verification |
 | Read-only review | No source edits; findings tied to source evidence |
 
 For each provider run each scenario with stock single-agent and engineering-mode on equivalent fresh fixtures, same model and settings. Repeat at least three times. Record pass/fail for each required behavior, observed tool event references, total input/output tokens including subagents when available, latency and cost when available. Missing metrics are unknown, never zero. Compare pass rates first, then median tokens and latency. No quality superiority claim without observations.
 
-Status: BLOCKED for live runs in the current environment: neither provider CLI nor authenticated credentials are available. This protocol is not a completed benchmark.
+User feedback (2026-12-02, Claude): relevant questions, autonomous execution, visible delegation and good context on simple tasks; high perceived token usage and repeated investigations. User prefers deeper refinement before implementation. This is qualitative feedback, not a traced benchmark. For the adaptive version additionally record risk route, role/model selection, repeated broad searches, context reuse, approval and independent checks. Compare equivalent simple and complex fixtures against v0.4.0 and single-agent baseline. Full authenticated acceptance remains outstanding; do not invent token counts or live results.
