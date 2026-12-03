@@ -1,5 +1,5 @@
-# Bounded local command loop
+# Bounded execution
 
-For reviewed, explicitly authorized local commands, use `python scripts/worker_loop.py /path/to/project commands.json --execute`. The JSON contains one to three argv arrays, in attempt order. It stops on success, after two repairs, or on a timeout/launch failure. A project-local exclusive lock prevents simultaneous cooperating runner instances. After a crash inspect the owner and confirm no worker or child process remains before manually removing a stale lock.
+Use the scheduler to claim one task, delegate to a native agent, and record pass, fail or recover with evidence. The scheduler limits attempts and repairs. Use [verification](verification-harness.md) for reviewed local commands. A timeout or blocked result requires inspection before recovery; never assume child processes have stopped.
 
-This runs commands, not native Claude or Codex agents. It does not sandbox executables, kill descendant processes, authenticate approvals, or stop direct editor writes. Use only trusted commands in a disposable workspace. Do not enable parallel writes; native worktree integration requires separate validation. The lock is cooperative and not a security boundary.
+The legacy standalone command retry loop is retired. The scheduler does not launch agents, hold a project-wide command lock, sandbox processes or enforce editor permissions. Use one active run per project and do not parallelize writes.

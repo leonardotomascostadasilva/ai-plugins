@@ -1,0 +1,9 @@
+package counter
+
+import "testing"
+
+func TestNextVersion(t *testing.T) {
+	if got := nextVersion(41); got != 42 {
+		t.Fatalf("nextVersion(41) = %d, want 42", got)
+	}
+}

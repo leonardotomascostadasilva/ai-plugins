@@ -65,6 +65,13 @@ jobs:
           fi
       - name: Static analysis
         run: go vet ./...
+      - name: Reject legacy Python source
+        shell: bash
+        run: |
+          if git ls-files -- '*.py' | grep -q .; then
+            git ls-files -- '*.py'
+            exit 1
+          fi
       - name: Component validation in Go
         run: go run . validate ..
       - name: Tests

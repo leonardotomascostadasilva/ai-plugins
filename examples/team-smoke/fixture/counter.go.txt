@@ -1,0 +1,5 @@
+package counter
+
+func nextVersion(current int) int {
+	return current + 2
+}

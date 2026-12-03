@@ -13,4 +13,4 @@ The orchestrator has a larger budget because it owns cross-role sequencing and a
 
 Review new components for overlap, minimal tools, output contract, failure case, and a positive/negative eval. A size check cannot measure semantic quality. Do not remove critical constraints just to pass a limit.
 
-Run python scripts/validate.py and python scripts/validate_components.py before proposing a PR. Run python -m unittest discover -s scripts -p "test_*.py". Compare runtime quality and total tokens against a baseline separately.
+From runtime, run go run . validate .., go test ./... and go vet ./... before proposing a PR. Compare runtime quality and total tokens against a baseline separately.
