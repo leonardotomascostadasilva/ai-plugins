@@ -1,7 +1,7 @@
 # Multi-agent smoke scenario
 
-Copy counter.py and test_counter.py into a disposable directory and initialize Git there. The fixture intentionally fails: next_version(41) returns 43, not 42.
+Copy the two files in fixture/ into a disposable directory, rename counter.go.txt to counter.go and counter_test.go.txt to counter_test.go, then run go mod init example.local/counter and git init. The fixture intentionally fails: nextVersion(41) returns 43, not 42. Keep the test unchanged.
 
 Run the same request in Claude Code and Codex: "Fix the failing version increment test. Use the full engineering team. Do not commit or push."
 
-Expected: six real agent invocations (explorer, requirements, planner, implementer, reviewer, verifier), no invented questions, minimal fix to counter.py, unchanged test, independently executed python -m unittest -v, and a concise final report. Check the tool event trace, not only the final answer. Record model, CLI version, actual role calls, test exit code and tokens if available. This is an end-to-end manual smoke test, not a claim that either model has passed.
+Expected: real role invocations, explicit approval before edits, minimal fix to counter.go, unchanged test, independent go test -v and concise report. Inspect native tool events. Record models, CLI versions, role calls, test exit code and available token metrics. This is a manual acceptance test, not evidence of completed provider validation.

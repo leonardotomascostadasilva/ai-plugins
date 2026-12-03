@@ -1,7 +1,5 @@
 # Cooperative workflow record
 
-For substantial tasks keep a compact local JSON record with scope, criteria, phase, approval (scope_hash and actual human approval reference), candidate identifier, review and verification (candidate, status, evidence). Use scripts/workflow.py to check records. A changed scope or criteria invalidates approval; a changed candidate invalidates review and verification. Never invent approval or evidence.
+Use the [local scheduler](local-first.md) as the single source of truth: spec.md and state.json contain approval, ordered tasks, candidate and evidence. A changed specification invalidates approval. Registering a candidate or repairing a task invalidates previous review and verification. The runtime validates current state and transitions; it does not authenticate the human or independently prove execution.
 
-The hash is computed by workflow.digest over {"scope": scope, "criteria": criteria}. The validator checks record consistency, not the authenticity of human approval or actual command execution. It is not a sandbox, hook, scheduler . Do not call this an enforced permission gate. Provider integration remain follow-up work.
-
-Use `python scripts/workflow.py history.json --history` for an ordered array of snapshots. Start in alignment; require approval, planning, execution, review and verification in order. Reopen alignment on scope changes; return to execution for repairs. The history remains caller-supplied, not tamper-proof.
+The legacy standalone scope-hash record and history validator are retired. Their separate JSON format is not migrated automatically. Preserve historical records as needed; begin a new approved run for new work. The scheduler is not a tamper-proof history or sandbox.

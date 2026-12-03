@@ -4,7 +4,7 @@ One command for adaptive software engineering in Claude Code and Codex. The orch
 
 ## Local-first quickstart
 
-A trusted platform-specific engineering executable and an authenticated Claude Code or Codex CLI are required. See [binary distribution](docs/distribution.md). Python remains necessary only for legacy optional tools and the transitional test suite. No remote repository, GitHub issue, PR, extra API key or server is needed for application work.
+A trusted platform-specific engineering executable and an authenticated Claude Code or Codex CLI are required. See [binary distribution](docs/distribution.md). No remote repository, GitHub issue, PR, extra API key or server is needed for application work.
 
 1. Open the application directory with the installed plugin (Claude) or project adapter (Codex).
 2. Invoke engineering-mode with your goal. Refine requirements with the main session and explicitly approve the final specification. This approval covers the derived plan; material scope changes require new alignment.
@@ -31,16 +31,17 @@ Every implementation request requires explicit human alignment in the main sessi
 
 ### Cooperative records
 
-For substantial work use [workflow records](docs/workflow-record.md) and [task handoffs](docs/handoffs.md). Validate with `python /path/to/ai-plugins/scripts/workflow.py record.json` and `python /path/to/ai-plugins/scripts/handoffs.py tasks.json`. These are optional local consistency checks, not enforcement hooks or a scheduler. The scripts require a local clone; marketplace installation does not guarantee the scripts are available.
+For substantial work use the persisted [workflow record](docs/workflow-record.md) and [task handoffs](docs/handoffs.md) through `engineering run`. The legacy standalone record validators have been retired.
 
 ### Smoke test
 
 See [team-smoke](examples/team-smoke/README.md) for the deliberately failing fixture. Run local checks from the plugin repository:
 
 ```sh
-python scripts/validate.py
-python scripts/validate_components.py
-python -m unittest discover -s scripts -p "test_*.py"
+cd runtime
+go run . validate ..
+go test ./...
+go vet ./...
 ```
 
 See [provider acceptance and benchmark protocol](docs/provider-acceptance.md). Live provider tests require installed, authenticated CLIs. A successful fixture repair alone does not prove delegation; inspect native agent events.
@@ -108,7 +109,7 @@ Reuse compact discovery references from context.md rather than repeating broad s
 
 ## Run from a local clone
 
-macOS/Linux:
+macOS:
 
 ```sh
 git clone https://github.com/leonardotomascostadasilva/ai-plugins.git
@@ -143,12 +144,14 @@ Use the [minimal templates](templates/) and [component design policy](docs/compo
 ## Validation and development
 
 ```sh
-python scripts/validate.py
-python -m unittest discover -s scripts -p "test_*.py"
+cd runtime
+go run . validate ..
+go test ./...
+go vet ./...
 claude plugin validate .
 claude plugin validate ./plugins/engineering --strict
 ```
 
-Python 3.11+ is required to run the complete local test suite. See [native evals](plugins/engineering/evals/README.md), [verification harness](docs/verification-harness.md), [risk policy](docs/risk-policy.md), [feedback](docs/feedback.md), [trust ladder](docs/trust-ladder.md), [opt-in routines](docs/automation.md) and [principles](plugins/engineering/docs/principles.md).
+Go is required only to build the runtime and run development tests. See [native evals](plugins/engineering/evals/README.md), [verification harness](docs/verification-harness.md), [risk policy](docs/risk-policy.md), [feedback](docs/feedback.md), [trust ladder](docs/trust-ladder.md), [opt-in routines](docs/automation.md) and [principles](plugins/engineering/docs/principles.md).
 
 This is model-driven orchestration, not a deterministic workflow engine. Tool permissions and approval prompts still apply. The optional runner is not a sandbox. Runtime routing and token savings have not yet been benchmarked.
