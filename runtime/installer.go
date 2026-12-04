@@ -12,11 +12,12 @@ import (
 )
 
 type installFile struct {
-	path     string
-	data     []byte
-	mode     os.FileMode
-	original []byte
-	existed  bool
+	path         string
+	data         []byte
+	mode         os.FileMode
+	original     []byte
+	originalMode os.FileMode
+	existed      bool
 }
 
 func confined(root, relative string) (string, error) {
@@ -65,6 +66,12 @@ func installFrom(repository, project, executable string) error {
 	if err != nil {
 		return err
 	}
+
+	lock, err := acquireNamedLock(root, ".engineering-install.lock")
+	if err != nil {
+		return err
+	}
+	defer lock()
 
 	const skill = ".agents/skills/engineering-mode/"
 	manifestPath, err := confined(root, skill+".installed.json")
@@ -125,7 +132,15 @@ func installFrom(repository, project, executable string) error {
 		if key == skill+binary {
 			mode = 0755
 		}
-		files = append(files, installFile{path: path, data: data, mode: mode, original: current, existed: err == nil})
+		originalMode := mode
+		if err == nil {
+			info, statErr := os.Stat(path)
+			if statErr != nil {
+				return statErr
+			}
+			originalMode = info.Mode().Perm()
+		}
+		files = append(files, installFile{path: path, data: data, mode: mode, original: current, originalMode: originalMode, existed: err == nil})
 		next[key] = hash(data)
 	}
 	var applied []installFile
@@ -134,7 +149,7 @@ func installFrom(repository, project, executable string) error {
 			file := applied[i]
 			var err error
 			if file.existed {
-				err = writeAtomic(file.path, file.original, file.mode)
+				err = writeAtomic(file.path, file.original, file.originalMode)
 			} else {
 				err = os.Remove(file.path)
 			}

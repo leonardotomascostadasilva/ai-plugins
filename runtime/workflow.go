@@ -191,6 +191,7 @@ func recordAttempt(state *State, action string, options Options) error {
 			task.Status = TaskPassed
 		case task.Attempt >= maxRepairAttempts:
 			task.Status = TaskBlocked
+			state.Blocked = true
 		default:
 			task.Attempt++
 			task.Status = TaskPending
