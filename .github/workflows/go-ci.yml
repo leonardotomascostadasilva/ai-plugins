@@ -76,6 +76,9 @@ jobs:
         run: go run . validate ..
       - name: Tests
         run: go test -count=1 -cover ./...
+      - name: Race detection
+        if: runner.os == 'macOS'
+        run: go test -race -count=1 ./...
       - name: Build
         run: go build -trimpath ./...
       - name: Native installed executable smoke test
