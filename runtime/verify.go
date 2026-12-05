@@ -8,6 +8,7 @@ import (
 	"flag"
 	"fmt"
 	stdhash "hash"
+	"io"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -53,6 +54,10 @@ func validateChecks(config CheckConfig) error {
 }
 
 func runCheck(check Check, cwd string, timeout time.Duration) CheckResult {
+	return runCheckWithOutput(check, cwd, timeout, newCheckOutput(), nil)
+}
+
+func runCheckWithOutput(check Check, cwd string, timeout time.Duration, output *checkOutput, extra io.Writer) CheckResult {
 	start := time.Now()
 	ctx, cancel := context.WithTimeout(context.Background(), timeout)
 	defer cancel()
@@ -60,12 +65,17 @@ func runCheck(check Check, cwd string, timeout time.Duration) CheckResult {
 	cmd := exec.CommandContext(ctx, check.Argv[0], check.Argv[1:]...)
 	cmd.Dir = cwd
 	cmd.WaitDelay = 2 * time.Second
-	output := newCheckOutput()
-	cmd.Stdout = output
-	cmd.Stderr = output
+	var writer io.Writer = output
+	if extra != nil {
+		writer = io.MultiWriter(output, extra)
+	}
+	cmd.Stdout = writer
+	cmd.Stderr = writer
 
 	err := cmd.Run()
 	result := CheckResult{Name: check.Name, Argv: check.Argv, Seconds: time.Since(start).Seconds()}
+	result.OutputHash = fmt.Sprintf("%x", output.digest.Sum(nil))
+	result.OutputTail = strings.ToValidUTF8(string(output.tail), "\uFFFD")
 	if ctx.Err() != nil {
 		result.Status = "BLOCKED"
 		result.Reason = "timeout"
@@ -87,8 +97,6 @@ func runCheck(check Check, cwd string, timeout time.Duration) CheckResult {
 		return result
 	}
 
-	result.OutputHash = fmt.Sprintf("%x", output.digest.Sum(nil))
-	result.OutputTail = strings.ToValidUTF8(string(output.tail), "\uFFFD")
 	return result
 }
 
@@ -108,12 +116,14 @@ func runChecks(config CheckConfig, cwd string, timeout time.Duration) ([]CheckRe
 
 func verifyCommand(args []string) error {
 	if len(args) == 0 {
-		return errors.New("usage: engineering verify CONFIG --cwd PROJECT --execute [--timeout SECONDS]")
+		return errors.New("usage: engineering verify CONFIG --cwd PROJECT --execute [--timeout SECONDS] [--compact [--fail-fast]]")
 	}
 	flags := flag.NewFlagSet("verify", flag.ContinueOnError)
 	cwd := flags.String("cwd", "", "trusted project directory")
 	timeout := flags.Int("timeout", 120, "timeout in seconds")
 	execute := flags.Bool("execute", false, "confirm reviewed local commands")
+	compact := flags.Bool("compact", false, "return compact diagnostics and local evidence")
+	failFast := flags.Bool("fail-fast", false, "skip remaining checks after failure (compact only)")
 	if err := flags.Parse(args[1:]); err != nil {
 		return err
 	}
@@ -140,6 +150,12 @@ func verifyCommand(args []string) error {
 	}
 	if !info.IsDir() {
 		return errors.New("project must be a directory")
+	}
+	if *failFast && !*compact {
+		return errors.New("--fail-fast requires --compact")
+	}
+	if *compact {
+		return verifyCompact(config, root, time.Duration(*timeout)*time.Second, *failFast)
 	}
 	results, err := runChecks(config, root, time.Duration(*timeout)*time.Second)
 	if err != nil {
