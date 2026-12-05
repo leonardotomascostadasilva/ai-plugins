@@ -25,6 +25,8 @@ func run(args []string) error {
 		case "--version":
 			fmt.Println(version)
 			return nil
+		case "evidence":
+			return evidenceCommand(args[1:])
 		case "delivery":
 			return deliveryCommand(args[1:])
 		case "fix":
@@ -63,6 +65,7 @@ func run(args []string) error {
 		fmt.Println("engineering validate REPOSITORY")
 		fmt.Println("engineering install codex REPOSITORY PROJECT")
 		fmt.Println("engineering verify CONFIG --cwd PROJECT --execute [--timeout SECONDS] [--compact [--fail-fast]]")
+		fmt.Println("engineering evidence PROJECT RUN")
 		fmt.Println("engineering delivery PROJECT RUN prepare|publish|status [--confirm]")
 		fmt.Println("engineering fix PROJECT RUN --language go|csharp --file PATH --confirm")
 		fmt.Println("engineering index PROJECT [PREFIX]")
