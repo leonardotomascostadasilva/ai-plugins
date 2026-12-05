@@ -116,7 +116,7 @@ func runChecks(config CheckConfig, cwd string, timeout time.Duration) ([]CheckRe
 
 func verifyCommand(args []string) error {
 	if len(args) == 0 {
-		return errors.New("usage: engineering verify CONFIG --cwd PROJECT --execute [--timeout SECONDS]")
+		return errors.New("usage: engineering verify CONFIG --cwd PROJECT --execute [--timeout SECONDS] [--compact [--fail-fast]]")
 	}
 	flags := flag.NewFlagSet("verify", flag.ContinueOnError)
 	cwd := flags.String("cwd", "", "trusted project directory")

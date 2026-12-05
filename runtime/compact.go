@@ -21,10 +21,10 @@ var projectSuffix = regexp.MustCompile(`\s+\[[^\[\]]+\.csproj\]$`)
 
 // diagnosticSink scans the complete stream, not only its tail. Memory is bounded.
 type diagnosticSink struct {
-	line []byte
-	overflow bool
-	lines []string
-	seen map[string]bool
+	line      []byte
+	overflow  bool
+	lines     []string
+	seen      map[string]bool
 	truncated bool
 }
 
@@ -72,23 +72,27 @@ func (s *diagnosticSink) finishLine() {
 }
 
 type compactResult struct {
-	Name string `json:"name"`
-	Status string `json:"status"`
+	Name        string   `json:"name"`
+	Status      string   `json:"status"`
 	Diagnostics []string `json:"diagnostics,omitempty"`
-	Truncated bool `json:"truncated,omitempty"`
-	Fallback string `json:"fallback,omitempty"`
-	Reason string `json:"reason,omitempty"`
-	Log string `json:"log,omitempty"`
+	Truncated   bool     `json:"truncated,omitempty"`
+	Fallback    string   `json:"fallback,omitempty"`
+	Reason      string   `json:"reason,omitempty"`
+	Log         string   `json:"log,omitempty"`
 }
 
 type compactReport struct {
-	Evidence string `json:"evidence"`
-	Checks []compactResult `json:"checks"`
+	Evidence string          `json:"evidence"`
+	Checks   []compactResult `json:"checks"`
 }
 
 // Logs live in an OS-created private temporary directory, outside the candidate
 // tree. The caller owns retention; no log is silently deleted.
 func verifyCompact(config CheckConfig, root string, timeout time.Duration, failFast bool) error {
+	return verifyCompactTo(config, root, timeout, failFast, os.Stdout)
+}
+
+func verifyCompactTo(config CheckConfig, root string, timeout time.Duration, failFast bool, stdout io.Writer) error {
 	dir, err := os.MkdirTemp("", "engineering-verify-")
 	if err != nil {
 		return err
@@ -139,7 +143,7 @@ func verifyCompact(config CheckConfig, root string, timeout time.Duration, failF
 	if err := os.WriteFile(filepath.Join(dir, "results.json"), data, 0600); err != nil {
 		return fmt.Errorf("evidence %s: %w", dir, err)
 	}
-	if err := json.NewEncoder(os.Stdout).Encode(report); err != nil {
+	if err := json.NewEncoder(stdout).Encode(report); err != nil {
 		return err
 	}
 	if failed {
