@@ -1,0 +1,53 @@
+name: Card delivery
+on:
+  # Validate PR metadata with the trusted base workflow. Never check out the PR.
+  pull_request_target:
+    branches: [main]
+    types: [opened, reopened, synchronize, edited, ready_for_review]
+permissions:
+  contents: read
+  issues: read
+  pull-requests: read
+jobs:
+  card-policy:
+    name: Card quality gate
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Validate card and evidence metadata
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          body=$(jq -er '.pull_request.body' "$GITHUB_EVENT_PATH")
+          branch=$(jq -er '.pull_request.head.ref' "$GITHUB_EVENT_PATH")
+          pr=$(jq -er '.pull_request.number' "$GITHUB_EVENT_PATH")
+          body=$(printf '%s' "$body" | tr -d '\r')
+          card_lines=$(printf '%s\n' "$body" | grep -E '^Card:' || true)
+          if [[ ! "$card_lines" =~ ^Card:\ #([1-9][0-9]*)$ ]]; then
+            echo "Exactly one Card: #NUMBER line is required"
+            exit 1
+          fi
+          card=${BASH_REMATCH[1]}
+          if [[ ! "$branch" =~ ^card-${card}-[a-z0-9]+(-[a-z0-9]+)*$ ]]; then
+            echo "Branch must be card-NUMBER-short-description"
+            exit 1
+          fi
+          for field in Acceptance Tests Review Risks; do
+            value=$(printf '%s\n' "$body" | grep -E "^${field}: " || true)
+            if [[ -z "$value" || "$value" == *$'\n'* || ! "$value" =~ ^${field}:\ [^[:space:]] ]]; then
+              echo "Exactly one nonempty $field line is required"
+              exit 1
+            fi
+            if [[ "$value" =~ ^${field}:\ (REPLACE|TODO|TBD)([[:space:]]|$) ]]; then
+              echo "$field still contains a placeholder"
+              exit 1
+            fi
+          done
+          gh api "repos/$GITHUB_REPOSITORY/issues/$card" --jq 'if (has("pull_request") or .state != "open") then error("Card must be an open issue") else .number end'
+          duplicates=$(gh pr list --repo "$GITHUB_REPOSITORY" --state open --limit 1000 --json number,headRefName | jq --arg prefix "card-$card-" --argjson pr "$pr" '[.[] | select(.number != $pr and (.headRefName | startswith($prefix)))] | length')
+          if [[ "$duplicates" != 0 ]]; then
+            echo "An open PR already exists for this card"
+            exit 1
+          fi
