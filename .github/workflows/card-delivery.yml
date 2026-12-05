@@ -1,6 +1,8 @@
 name: Card delivery
 on:
-  pull_request:
+  # Validate PR metadata with the trusted base workflow. Never check out the PR.
+  pull_request_target:
+    branches: [main]
     types: [opened, reopened, synchronize, edited, ready_for_review]
 permissions:
   contents: read
