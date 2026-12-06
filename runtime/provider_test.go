@@ -51,7 +51,7 @@ func TestProviderOutputLimit(t *testing.T) {
 	var out providerOutput
 	p := make([]byte, providerOutputLimit+1)
 	n, err := out.Write(p)
-	if err != nil || n != len(p) || !out.overflow || out.Len() > providerOutputLimit {
+	if err != nil || n != len(p) || !out.overflow || out.buffer.Len() > providerOutputLimit {
 		t.Fatal("output limit not enforced")
 	}
 }

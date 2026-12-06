@@ -58,8 +58,12 @@ func runCheck(check Check, cwd string, timeout time.Duration) CheckResult {
 }
 
 func runCheckWithOutput(check Check, cwd string, timeout time.Duration, output *checkOutput, extra io.Writer) CheckResult {
+	return runCheckContextWithOutput(context.Background(), check, cwd, timeout, output, extra)
+}
+
+func runCheckContextWithOutput(parent context.Context, check Check, cwd string, timeout time.Duration, output *checkOutput, extra io.Writer) CheckResult {
 	start := time.Now()
-	ctx, cancel := context.WithTimeout(context.Background(), timeout)
+	ctx, cancel := context.WithTimeout(parent, timeout)
 	defer cancel()
 
 	cmd := exec.CommandContext(ctx, check.Argv[0], check.Argv[1:]...)
@@ -101,6 +105,10 @@ func runCheckWithOutput(check Check, cwd string, timeout time.Duration, output *
 }
 
 func runChecks(config CheckConfig, cwd string, timeout time.Duration) ([]CheckResult, error) {
+	return runChecksContext(context.Background(), config, cwd, timeout)
+}
+
+func runChecksContext(ctx context.Context, config CheckConfig, cwd string, timeout time.Duration) ([]CheckResult, error) {
 	if err := validateChecks(config); err != nil {
 		return nil, err
 	}
@@ -109,7 +117,7 @@ func runChecks(config CheckConfig, cwd string, timeout time.Duration) ([]CheckRe
 	}
 	results := make([]CheckResult, 0, len(config.Checks))
 	for _, check := range config.Checks {
-		results = append(results, runCheck(check, cwd, timeout))
+		results = append(results, runCheckContextWithOutput(ctx, check, cwd, timeout, newCheckOutput(), nil))
 	}
 	return results, nil
 }
