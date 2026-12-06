@@ -18,6 +18,7 @@ type installFile struct {
 	original     []byte
 	originalMode os.FileMode
 	existed      bool
+	remove       bool
 }
 
 func confined(root, relative string) (string, error) {
@@ -83,39 +84,11 @@ func installFrom(repository, project, executable string) error {
 		return err
 	}
 
-	adapter := filepath.Join(repository, "adapters", "codex")
-	sources := map[string]string{
-		".codex/config.toml": filepath.Join(adapter, "config.toml"),
-		skill + "SKILL.md":   filepath.Join(adapter, "engineering-mode", "SKILL.md"),
-	}
-	// Install the canonical router and its on-demand references, not a second prompt tree.
-	pstack := filepath.Join(repository, "plugins", "engineering", "skills", "pstack")
-	for _, pattern := range []string{"SKILL.md", "references/*.md", "playbooks/*.md"} {
-		paths, err := filepath.Glob(filepath.Join(pstack, filepath.FromSlash(pattern)))
-		if err != nil {
-			return err
-		}
-		if len(paths) == 0 {
-			return fmt.Errorf("missing pstack components: %s", pattern)
-		}
-		for _, path := range paths {
-			rel, err := filepath.Rel(pstack, path)
-			if err != nil {
-				return err
-			}
-			sources[".agents/skills/pstack/"+filepath.ToSlash(rel)] = path
-		}
-	}
-	roles, err := filepath.Glob(filepath.Join(adapter, "agents", "*.toml"))
+	sources, err := pstackInstallSources(repository)
 	if err != nil {
 		return err
 	}
-	if len(roles) != 6 {
-		return errors.New("expected six Codex role files")
-	}
-	for _, role := range roles {
-		sources[".codex/agents/"+filepath.Base(role)] = role
-	}
+
 	binary := "engineering"
 	if runtime.GOOS == "windows" {
 		binary += ".exe"
@@ -147,7 +120,7 @@ func installFrom(repository, project, executable string) error {
 			return fmt.Errorf("refusing to overwrite: %s", path)
 		}
 		mode := os.FileMode(0644)
-		if key == skill+binary {
+		if key == skill+binary || strings.HasSuffix(key, ".sh") {
 			mode = 0755
 		}
 		originalMode := mode
@@ -161,6 +134,39 @@ func installFrom(repository, project, executable string) error {
 		files = append(files, installFile{path: path, data: data, mode: mode, original: current, originalMode: originalMode, existed: err == nil})
 		next[key] = hash(data)
 	}
+	// Retire only unchanged files owned by the previous installer.
+	var retired []string
+	for key := range previous {
+		if _, present := next[key]; !present {
+			retired = append(retired, key)
+		}
+	}
+	sort.Strings(retired)
+	for _, key := range retired {
+		if !legacyInstallPath(key) {
+			return fmt.Errorf("unknown retired managed path: %s", key)
+		}
+		path, err := confined(root, key)
+		if err != nil {
+			return err
+		}
+		data, err := os.ReadFile(path)
+		if os.IsNotExist(err) {
+			continue
+		}
+		if err != nil {
+			return err
+		}
+		if previous[key] != hash(data) {
+			return fmt.Errorf("refusing to remove modified legacy file: %s", path)
+		}
+		info, err := os.Stat(path)
+		if err != nil {
+			return err
+		}
+		files = append(files, installFile{path: path, original: data, originalMode: info.Mode().Perm(), existed: true, remove: true})
+	}
+
 	var applied []installFile
 	rollback := func(cause error) error {
 		for i := len(applied) - 1; i >= 0; i-- {
@@ -178,10 +184,17 @@ func installFrom(repository, project, executable string) error {
 		return cause
 	}
 	for _, file := range files {
+		if file.remove {
+			if err := os.Remove(file.path); err != nil {
+				return rollback(err)
+			}
+			applied = append(applied, file)
+			continue
+		}
 		if err := os.MkdirAll(filepath.Dir(file.path), 0755); err != nil {
 			return rollback(err)
 		}
-		if file.existed && bytes.Equal(file.original, file.data) {
+		if file.existed && bytes.Equal(file.original, file.data) && (runtime.GOOS == "windows" || file.originalMode == file.mode) {
 			continue
 		}
 		if err := writeAtomic(file.path, file.data, file.mode); err != nil {
