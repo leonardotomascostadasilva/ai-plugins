@@ -31,6 +31,7 @@ type evalAttempt struct {
 }
 
 type evalResult struct {
+	Revision string         `json:"revision,omitempty"`
 	Scenario string         `json:"scenario"`
 	Variant  string         `json:"variant"`
 	Provider string         `json:"provider"`
@@ -171,11 +172,12 @@ func evaluate(parent context.Context, root string, config evalConfig, runner pro
 
 func evalCommand(args []string) error {
 	if len(args) == 0 {
-		return errors.New("usage: engineering eval CONFIG --cwd WORKSPACE --execute")
+		return errors.New("usage: engineering eval CONFIG --cwd WORKSPACE --execute [--isolated]")
 	}
 	flags := flag.NewFlagSet("eval", flag.ContinueOnError)
 	root := flags.String("cwd", "", "fresh trusted disposable workspace")
 	confirmed := flags.Bool("execute", false, "authorize provider and verification commands")
+	isolated := flags.Bool("isolated", false, "use and discard a detached worktree at source HEAD")
 	if err := flags.Parse(args[1:]); err != nil {
 		return err
 	}
@@ -194,7 +196,13 @@ func evalCommand(args []string) error {
 	if err := readJSON(args[0], &config); err != nil {
 		return err
 	}
-	result, runErr := evaluate(context.Background(), path, config, runProvider)
+	var result evalResult
+	var runErr error
+	if *isolated {
+		result, runErr = evaluateIsolated(context.Background(), path, config, runProvider)
+	} else {
+		result, runErr = evaluate(context.Background(), path, config, runProvider)
+	}
 	if err := json.NewEncoder(os.Stdout).Encode(result); err != nil {
 		return err
 	}
