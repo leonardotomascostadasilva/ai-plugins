@@ -104,3 +104,41 @@ func TestAutopilotBudgetOverrunBlocksDelivery(t *testing.T) {
 		t.Fatal("budget overrun did not block resume")
 	}
 }
+
+func TestAutopilotCancellationRecovery(t *testing.T) {
+	root, data := autopilotFixture(t, "pass", 100)
+	ctx, cancel := context.WithCancel(context.Background())
+	defer cancel()
+	input, output := int64(10), int64(5)
+	calls := 0
+	runner := func(context.Context, providerRequest) (providerResult, error) {
+		calls++
+		cancel()
+		return providerResult{Usage: providerUsage{Input: &input, Output: &output}}, nil
+	}
+	if _, err := runApprovedAutopilot(ctx, root, "test", data, runner); err == nil {
+		t.Fatal("cancelled task accepted")
+	}
+	status, err := execute(root, "test", "status", Options{})
+	if err != nil || status.Tasks[0].Status != TaskRunning || calls != 1 {
+		t.Fatalf("interrupted state lost: %+v %v", status, err)
+	}
+	if _, err := execute(root, "test", "recover", Options{Task: "a", Attempt: 0, Confirm: true, Evidence: "fixture worker returned; cancellation observed"}); err != nil {
+		t.Fatal(err)
+	}
+	status, err = runApprovedAutopilot(context.Background(), root, "test", data, func(context.Context, providerRequest) (providerResult, error) {
+		calls++
+		return providerResult{Usage: providerUsage{Input: &input, Output: &output}}, nil
+	})
+	if err != nil || calls != 3 || status.Tasks[0].Attempt != 1 || status.Tasks[1].Status != TaskPassed {
+		t.Fatalf("recovery failed: %+v %v calls=%d", status, err, calls)
+	}
+	dir, err := location(root, "test")
+	if err != nil {
+		t.Fatal(err)
+	}
+	var journal autopilotJournal
+	if err := readJSON(filepath.Join(dir, "autopilot.json"), &journal); err != nil || journal.Spent != 45 || journal.Uncertain {
+		t.Fatalf("recovery lost usage: %+v %v", journal, err)
+	}
+}

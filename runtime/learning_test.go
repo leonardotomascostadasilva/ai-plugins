@@ -1,6 +1,7 @@
 package main
 
 import (
+	"encoding/json"
 	"os"
 	"path/filepath"
 	"testing"
@@ -67,5 +68,44 @@ func TestLearningRootAlias(t *testing.T) {
 	}
 	if _, err := learningDigest(alias, "link.txt", false); err == nil {
 		t.Fatal("file symlink accepted")
+	}
+}
+
+func TestLearningCommandLifecycle(t *testing.T) {
+	root, _ := testGitRepository(t)
+	source := "source.txt"
+	path := filepath.Join(root, ".pstack", "learning", "index.json")
+	if err := learningCommand([]string{root, "inspect", source}); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := os.Stat(path); !os.IsNotExist(err) {
+		t.Fatal("inspection wrote index")
+	}
+	index, err := loadLearningIndex(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	review, err := inspectLearning(root, index, []string{source})
+	if err != nil {
+		t.Fatal(err)
+	}
+	data, err := json.Marshal(review)
+	if err != nil {
+		t.Fatal(err)
+	}
+	digest := hash(data)
+	if err := learningCommand([]string{root, "record", digest, "--confirm", source}); err != nil {
+		t.Fatal(err)
+	}
+	index, err = loadLearningIndex(path)
+	if err != nil || len(index.Processed) != 1 {
+		t.Fatalf("index not persisted: %+v %v", index, err)
+	}
+	if err := learningCommand([]string{root, "record", digest, "--confirm", source}); err == nil {
+		t.Fatal("stale review accepted")
+	}
+	review, err = inspectLearning(root, index, []string{source})
+	if err != nil || len(review.Pending) != 0 {
+		t.Fatalf("unchanged source reprocessed: %+v %v", review, err)
 	}
 }

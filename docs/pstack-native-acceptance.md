@@ -72,3 +72,7 @@ Keep live acceptance open until actual provider events and independent checks su
 The [installation guide](../README.md) provides local installation commands.
 Use the local Claude plugin directory from the release checkout and the Codex
 installer built from that same checkout.
+
+### Additional observed offline evidence
+
+At a20e5cc1ed900ab24638871d6d186ae835f33f9f, the maintainer reported successful validator, vet, race suite, coverage gate and gofmt on macOS. Runtime statement coverage was 70.2%, coveragegate 78.3%, aggregate 70.4% against the 62.3% floor. No live provider acceptance or 80% coverage claim is made.
