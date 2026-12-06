@@ -9,12 +9,12 @@ import (
 )
 
 func TestDeliveryPolicy(t *testing.T) {
-	spec := "Delivery: owner/repo#42\nDelivery-Branch: card-42-fix"
+	spec := "Delivery: owner/repo#42\nDelivery-Branch: card-42-fix\nDelivery-Check: build"
 	policy, err := parseDeliveryPolicy(spec)
-	if err != nil || policy.Repo != "owner/repo" || policy.Card != "42" || policy.Branch != "card-42-fix" {
+	if err != nil || policy.Repo != "owner/repo" || policy.Card != "42" || policy.Branch != "card-42-fix" || len(policy.Checks) != 1 || policy.Checks[0] != "build" {
 		t.Fatalf("invalid policy: %+v %v", policy, err)
 	}
-	for _, invalid := range []string{"", spec + "\nDelivery: other/repo#1", "Delivery: owner/repo#42\nDelivery-Branch: main", "Delivery: ../repo#42\nDelivery-Branch: card-42-fix", "Delivery: owner/repo#42\nDelivery-Branch: card-43-fix"} {
+	for _, invalid := range []string{"", "Delivery: owner/repo#42\nDelivery-Branch: card-42-fix", spec + "\nDelivery-Check: build", spec + "\nDelivery-Check: ", spec + "\nDelivery: other/repo#1", "Delivery: owner/repo#42\nDelivery-Branch: main", "Delivery: ../repo#42\nDelivery-Branch: card-42-fix", "Delivery: owner/repo#42\nDelivery-Branch: card-43-fix"} {
 		if _, err := parseDeliveryPolicy(invalid); err == nil {
 			t.Fatalf("accepted invalid spec %q", invalid)
 		}
