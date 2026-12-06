@@ -22,11 +22,13 @@ type deliveryPolicy struct {
 	Repo   string
 	Card   string
 	Branch string
+	Checks []string
 }
 
 func parseDeliveryPolicy(spec string) (deliveryPolicy, error) {
 	var policy deliveryPolicy
 	var target, branch string
+	seenChecks := make(map[string]bool)
 	for _, line := range strings.Split(spec, "\n") {
 		line = strings.TrimSpace(line)
 		if value, ok := strings.CutPrefix(line, "Delivery:"); ok {
@@ -34,6 +36,14 @@ func parseDeliveryPolicy(spec string) (deliveryPolicy, error) {
 				return policy, errors.New("invalid duplicate or empty Delivery")
 			}
 			target = strings.TrimSpace(value)
+		}
+		if value, ok := strings.CutPrefix(line, "Delivery-Check:"); ok {
+			name := strings.TrimSpace(value)
+			if name == "" || seenChecks[name] {
+				return policy, errors.New("invalid duplicate or empty Delivery-Check")
+			}
+			seenChecks[name] = true
+			policy.Checks = append(policy.Checks, name)
 		}
 		if value, ok := strings.CutPrefix(line, "Delivery-Branch:"); ok {
 			if branch != "" || !nonempty(value) {
@@ -55,7 +65,11 @@ func parseDeliveryPolicy(spec string) (deliveryPolicy, error) {
 	if !ok || !deliverySlugPattern.MatchString(slug) || len(branch) > 100 {
 		return policy, errors.New("approved card branch required")
 	}
-	return deliveryPolicy{Repo: match[1], Card: match[2], Branch: branch}, nil
+	if len(policy.Checks) == 0 {
+		return policy, errors.New("approved Delivery-Check names required")
+	}
+	policy.Repo, policy.Card, policy.Branch = match[1], match[2], branch
+	return policy, nil
 }
 
 func matchingOrigin(remote, repo string) bool {
@@ -244,6 +258,11 @@ func deliveryCommand(args []string) error {
 }
 
 func reportDelivery(root string, policy deliveryPolicy) error {
+	head, err := deliveryExec(root, "git", "rev-parse", "HEAD")
+	if err != nil {
+		return err
+	}
+	expected := strings.TrimSpace(string(head))
 	pr, err := findDeliveryPR(root, policy)
 	if err != nil {
 		return err
@@ -251,11 +270,16 @@ func reportDelivery(root string, policy deliveryPolicy) error {
 	if pr == nil {
 		return errors.New("no matching open PR")
 	}
+	if !deliverySHAPattern.MatchString(expected) || pr.HeadRefOID != expected {
+		return errors.New("PR head does not match local commit")
+	}
 	// gh pr checks may return 1 for failing checks or 8 for pending checks.
 	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 	defer cancel()
 	cmd := exec.CommandContext(ctx, "gh", "pr", "checks", fmt.Sprint(pr.Number), "--repo", "github.com/"+policy.Repo, "--json", "name,bucket,state")
 	cmd.Dir = root
+	cmd.Env = append(os.Environ(), "GH_PROMPT_DISABLED=1")
+	cmd.WaitDelay = 2 * time.Second
 	data, runErr := cmd.Output()
 	if runErr != nil {
 		var exit *exec.ExitError
@@ -263,22 +287,23 @@ func reportDelivery(root string, policy deliveryPolicy) error {
 			return runErr
 		}
 	}
-	var checks []struct {
-		Name   string `json:"name"`
-		Bucket string `json:"bucket"`
-		State  string `json:"state"`
-	}
+	var checks []deliveryCheck
 	if err := json.Unmarshal(data, &checks); err != nil {
 		return err
 	}
-	passed := len(checks) > 0
-	for _, check := range checks {
-		passed = passed && check.Bucket == "pass"
+	current, err := findDeliveryPR(root, policy)
+	if err != nil || current == nil || current.Number != pr.Number || current.HeadRefOID != expected {
+		return errors.New("PR changed while reading checks")
 	}
-	if err := json.NewEncoder(os.Stdout).Encode(map[string]any{"pr": pr.Number, "url": pr.URL, "head": pr.HeadRefOID, "checks": checks, "all_pass": passed}); err != nil {
+	checkErr := validateDeliveryChecks(policy.Checks, checks)
+	passed := checkErr == nil && runErr == nil
+	if err := json.NewEncoder(os.Stdout).Encode(map[string]any{"pr": pr.Number, "url": pr.URL, "head": pr.HeadRefOID, "checks": checks, "required_checks": policy.Checks, "all_pass": passed}); err != nil {
 		return err
 	}
-	if !passed || runErr != nil {
+	if checkErr != nil {
+		return checkErr
+	}
+	if runErr != nil {
 		return errors.New("remote checks not all passing")
 	}
 	return nil
