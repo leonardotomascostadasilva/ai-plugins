@@ -25,7 +25,7 @@ func TestCoverageGate(t *testing.T) {
 		{"malformed", "total: 80%\n", 62.3, false},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
-			if err := checkCoverage(strings.NewReader(tc.report), tc.minimum); (err == nil) != tc.ok {
+			if _, err := checkCoverage(strings.NewReader(tc.report), tc.minimum); (err == nil) != tc.ok {
 				t.Fatalf("coverage gate error=%v want success=%v", err, tc.ok)
 			}
 		})
