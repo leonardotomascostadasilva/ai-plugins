@@ -61,3 +61,7 @@ For requested readiness assessment, read the sibling check-agent-compatibility/S
 ## Ralph Loop
 
 For explicitly requested bounded iterative execution, read the sibling ralph-loop/SKILL.md. Reuse the approved autopilot and existing state. Cancellation preserves evidence; never clear locks or assume process termination. No indefinite stop-hook loop or textual completion promise.
+
+## Code gardening
+
+When review or repair identifies a recurring defect, read the sibling samwise/SKILL.md before the final verification gate. Reuse existing review evidence and prefer executable recurrence prevention over redundant instructions. If no actionable recurring defect exists, do not launch a second review. This is a manual workflow recommendation, not an enforced hook. Never schedule or publish without authorization.
