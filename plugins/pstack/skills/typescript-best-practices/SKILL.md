@@ -3,6 +3,8 @@ name: typescript-best-practices
 description: TypeScript best practices. Use when reading or editing any .ts or .tsx file.
 ---
 
+For Claude Code or Codex, first read [the native provider bridge](../poteto-mode/references/provider-bridge.md) in full. Its capability and permission mappings override literal Cursor tool names; keep the workflow below intact.
+
 # TypeScript best practices
 
 Apply the **type-system-discipline** principle skill first; this skill grounds it in TypeScript syntax.

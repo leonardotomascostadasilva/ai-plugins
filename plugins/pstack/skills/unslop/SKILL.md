@@ -3,6 +3,8 @@ name: unslop
 description: Cut AI tells from any writing. Must always apply.
 ---
 
+For Claude Code or Codex, first read [the native provider bridge](../poteto-mode/references/provider-bridge.md) in full. Its capability and permission mappings override literal Cursor tool names; keep the workflow below intact.
+
 # Unslop
 
 Edit text to remove AI patterns and add human voice.
