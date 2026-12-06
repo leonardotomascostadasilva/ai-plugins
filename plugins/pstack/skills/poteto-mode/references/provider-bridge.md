@@ -49,3 +49,7 @@ Use the sibling continual-learning/SKILL.md for explicitly requested memory revi
 ## Thermos review
 
 For requested deep correctness and maintainability review, read the sibling thermos/SKILL.md. Reuse the original interrogate panel when its independent evidence meets both rubrics for the same snapshot; do not double-run equivalent reviews. A missing independent pass is INCOMPLETE. Never treat a review verdict as merge authorization.
+
+## Local orchestration
+
+For approved multi-task runs, optionally use the sibling orchestrate/SKILL.md and existing scheduler. The inspection command is read-only; it never claims or launches workers. Keep one implementation writer and do not simulate parallel execution or bypass approval.

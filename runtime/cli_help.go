@@ -12,6 +12,7 @@ type cliHelpEntry struct {
 }
 
 var cliHelpEntries = []cliHelpEntry{
+	{"engineering orchestrate PROJECT RUN", "engineering orchestrate . counter"},
 	{"engineering run PROJECT RUN ACTION [--file PATH --confirm --task ID --attempt N --evidence TEXT --candidate ID]", "engineering run . counter status"},
 	{"engineering validate REPOSITORY", "engineering validate .."},
 	{"engineering install codex REPOSITORY PROJECT", "engineering install codex /path/to/plugins /path/to/project"},
