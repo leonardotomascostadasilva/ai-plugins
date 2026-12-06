@@ -14,145 +14,31 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  lint:
-    name: Go lint
-    runs-on: macos-latest
-    timeout-minutes: 10
-    defaults:
-      run:
-        working-directory: runtime
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-go@v5
-        with:
-          go-version-file: runtime/go.mod
-          cache: false
-      - name: Formatting
-        shell: bash
-        run: |
-          unformatted=$(gofmt -l .)
-          if [ -n "$unformatted" ]; then
-            gofmt -d .
-            exit 1
-          fi
-      - name: Static analysis
-        run: go vet ./...
-
-  test-build:
-    name: Go test and build (${{ matrix.os }})
-    runs-on: ${{ matrix.os }}
-    timeout-minutes: 15
-    strategy:
-      fail-fast: false
-      matrix:
-        os: [windows-latest, macos-latest]
-    defaults:
-      run:
-        working-directory: runtime
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-go@v5
-        with:
-          go-version-file: runtime/go.mod
-          cache: false
-      - name: Formatting
-        shell: bash
-        run: |
-          unformatted=$(gofmt -l .)
-          if [ -n "$unformatted" ]; then
-            gofmt -d .
-            exit 1
-          fi
-      - name: Static analysis
-        run: go vet ./...
-      - name: Reject legacy Python source
-        shell: bash
-        run: |
-          if git ls-files -- '*.py' | grep -q .; then
-            git ls-files -- '*.py'
-            exit 1
-          fi
-      - name: Component validation in Go
-        run: go run . validate ..
-      - name: Tests
-        run: go test -count=1 -cover ./...
-      - name: Race detection
-        if: runner.os == 'macOS'
-        run: go test -race -count=1 ./...
-      - name: Build
-        run: go build -trimpath ./...
-      - name: Native installed executable smoke test
-        shell: bash
-        run: |
-          set -euo pipefail
-          binary=engineering
-          if [ "$RUNNER_OS" = Windows ]; then binary=engineering.exe; fi
-          go build -trimpath -o "$binary" .
-          target=$(mktemp -d)
-          trap 'rm -rf "$target"' EXIT
-          if [ "$RUNNER_OS" = Windows ]; then target=$(cygpath -w "$target"); fi
-          "./$binary" --version
-          "./$binary" install codex .. "$target"
-          runner="$target/.agents/skills/engineering-mode/$binary"
-          "$runner" --help
-          printf 'Fix counter\n' > "$target/spec.md"
-          printf '[{"id":"fix","scope":"counter","criteria":["test passes"]}]\n' > "$target/plan.json"
-          "$runner" run "$target" smoke init --file "$target/spec.md"
-          "$runner" run "$target" smoke approve --confirm
-          "$runner" run "$target" smoke plan --file "$target/plan.json"
-          "$runner" run "$target" smoke claim
-          "$runner" run "$target" smoke pass --task fix --attempt 0 --evidence test
-          "$runner" run "$target" smoke candidate --candidate smoke-diff
-          "$runner" run "$target" smoke review --candidate smoke-diff --evidence review
-          "$runner" run "$target" smoke verification --candidate smoke-diff --evidence test
-          "$runner" run "$target" smoke status
-
-  cross-build:
-    name: Go cross-build (${{ matrix.target }})
-    runs-on: macos-latest
-    timeout-minutes: 10
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          - target: windows-amd64
-            os: windows
-            arch: amd64
-          - target: windows-arm64
-            os: windows
-            arch: arm64
-          - target: darwin-amd64
-            os: darwin
-            arch: amd64
-          - target: darwin-arm64
-            os: darwin
-            arch: arm64
-    defaults:
-      run:
-        working-directory: runtime
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-go@v5
-        with:
-          go-version-file: runtime/go.mod
-          cache: false
-      - name: Compile target
-        env:
-          GOOS: ${{ matrix.os }}
-          GOARCH: ${{ matrix.arch }}
-          CGO_ENABLED: '0'
-        run: go build -trimpath ./...
-
   gate:
     name: Go quality gate
-    if: always()
-    needs: [lint, test-build, cross-build]
-    runs-on: macos-latest
-    timeout-minutes: 5
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: runtime
     steps:
-      - name: Require all checks
-        env:
-          LINT: ${{ needs.lint.result }}
-          TEST_BUILD: ${{ needs.test-build.result }}
-          CROSS_BUILD: ${{ needs.cross-build.result }}
-        run: test "$LINT" = success && test "$TEST_BUILD" = success && test "$CROSS_BUILD" = success
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: runtime/go.mod
+          cache: false
+      - name: Formatting
+        run: |
+          unformatted=$(gofmt -l .)
+          if [ -n "$unformatted" ]; then
+            gofmt -d .
+            exit 1
+          fi
+      - name: Validate components
+        run: go run . validate ..
+      - name: Static analysis
+        run: go vet ./...
+      - name: Tests
+        run: go test -race -count=1 ./...

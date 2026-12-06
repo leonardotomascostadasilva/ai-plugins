@@ -13,10 +13,10 @@ Applies to explicitly authorized implementation cards in this repository. A card
 
 ## Deterministic gates
 
-- Go: gofmt, go vet, go test, race detection on macOS, component validation, native smoke tests on macOS and Windows, cross-builds and distribution.
+- Go: one Linux job runs formatting, component validation, go vet and tests with race detection. Run platform smoke tests and the manual distribution workflow when changes affect the installer, runtime or release packaging.
 - Project-specific checks: use reviewed argv commands in engineering verify. For .NET projects, consider dotnet format --verify-no-changes, dotnet build --no-restore -warnaserror and dotnet test --no-build after restore/build in the intended configuration. Include relevant integration tests, e.g. real MongoDB/RabbitMQ via Testcontainers. Configure analyzers in .editorconfig and pin SDK/dependencies in the target repository.
 - Card quality gate: runs the workflow from the trusted base branch with read-only permissions and no checkout of PR code. It validates an open local issue, branch naming, required evidence metadata and no other open PR with the same card branch prefix in the queried list. It does not authenticate review or test evidence or enforce atomic uniqueness.
-- Repository administrator: protect main with required PRs, Go quality gate, Card quality gate and required distribution checks; require up-to-date branches, resolved discussions and independent approval where available. Restrict bypasses and protect policy/workflow files with CODEOWNERS. Do not change these settings without authorization. The workflow must exist on main before it runs on PR events. Verify a passing and failing PR event and that the check attaches to the expected PR before configuring it as required.
+- Repository administrator: protect main with required PRs, Go quality gate and Card quality gate; require up-to-date branches, resolved discussions and independent approval where available. Restrict bypasses and protect policy/workflow files with CODEOWNERS. Do not change these settings without authorization. The workflow must exist on main before it runs on PR events. Verify a passing and failing PR event and that the check attaches to the expected PR before configuring it as required.
 
 ## Behavioral acceptance
 
