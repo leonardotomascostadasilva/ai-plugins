@@ -80,19 +80,19 @@ func deliveryExec(root, tool string, args ...string) ([]byte, error) {
 }
 
 type deliveryPR struct {
-	Number       int    `json:"number"`
-	URL          string `json:"url"`
-	HeadRefName  string `json:"headRefName"`
-	HeadRefOID   string `json:"headRefOid"`
-	BaseRefName  string `json:"baseRefName"`
-	Body         string `json:"body"`
-	HeadOwner    struct {
+	Number      int    `json:"number"`
+	URL         string `json:"url"`
+	HeadRefName string `json:"headRefName"`
+	HeadRefOID  string `json:"headRefOid"`
+	BaseRefName string `json:"baseRefName"`
+	Body        string `json:"body"`
+	HeadOwner   struct {
 		Login string `json:"login"`
 	} `json:"headRepositoryOwner"`
 }
 
 func findDeliveryPR(root string, policy deliveryPolicy) (*deliveryPR, error) {
-	data, err := deliveryExec(root, "gh", "pr", "list", "--repo", policy.Repo, "--head", policy.Branch, "--state", "open", "--limit", "2", "--json", "number,url,headRefName,headRefOid,baseRefName,body,headRepositoryOwner")
+	data, err := deliveryExec(root, "gh", "pr", "list", "--repo", "github.com/"+policy.Repo, "--head", policy.Branch, "--state", "open", "--limit", "2", "--json", "number,url,headRefName,headRefOid,baseRefName,body,headRepositoryOwner")
 	if err != nil {
 		return nil, err
 	}
@@ -160,6 +160,9 @@ func deliveryCommand(args []string) error {
 	if err != nil {
 		return err
 	}
+	if !equals(status.Approval, hash(spec)) {
+		return errors.New("approved specification changed")
+	}
 	policy, err := parseDeliveryPolicy(string(spec))
 	if err != nil {
 		return err
@@ -191,8 +194,11 @@ func deliveryCommand(args []string) error {
 		}
 		return json.NewEncoder(os.Stdout).Encode(map[string]string{"branch": policy.Branch})
 	}
-	if branch != policy.Branch || !status.ReadyForReview || status.Verification == nil || !strings.HasPrefix(*status.Verification, "gate:") {
-		return errors.New("publish requires approved branch and reviewed strict-gate candidate")
+	if branch != policy.Branch {
+		return errors.New("publish requires approved branch")
+	}
+	if _, err := verifiedGateResults(filepath.Join(run, "state.json.gate.json"), spec, status); err != nil {
+		return err
 	}
 	head, err := deliveryExec(root, "git", "rev-parse", "HEAD")
 	if err != nil {
@@ -202,7 +208,7 @@ func deliveryCommand(args []string) error {
 	if !deliverySHAPattern.MatchString(sha) {
 		return errors.New("invalid HEAD")
 	}
-	issueData, err := deliveryExec(root, "gh", "issue", "view", policy.Card, "--repo", policy.Repo, "--json", "state,title")
+	issueData, err := deliveryExec(root, "gh", "issue", "view", policy.Card, "--repo", "github.com/"+policy.Repo, "--json", "state,title")
 	if err != nil {
 		return err
 	}
@@ -225,8 +231,8 @@ func deliveryCommand(args []string) error {
 		return err
 	}
 	if pr == nil {
-		body := "Card: #"+policy.Card+"\nAcceptance: Approved spec and local candidate reviewed.\nTests: "+*status.Verification+"; remote CI pending.\nReview: Local review recorded.\nRisks: Remote CI and human merge approval remain required.\n\nCloses #"+policy.Card
-		if _, err := deliveryExec(root, "gh", "pr", "create", "--repo", policy.Repo, "--base", "main", "--head", policy.Branch, "--title", "Card #"+policy.Card+": "+boundedText(issue.Title, 180), "--body", body); err != nil {
+		body := "Card: #" + policy.Card + "\nAcceptance: Approved spec and local candidate reviewed.\nTests: " + *status.Verification + "; remote CI pending.\nReview: Local review recorded.\nRisks: Remote CI and human merge approval remain required.\n\nCloses #" + policy.Card
+		if _, err := deliveryExec(root, "gh", "pr", "create", "--repo", "github.com/"+policy.Repo, "--base", "main", "--head", policy.Branch, "--title", "Card #"+policy.Card+": "+boundedText(issue.Title, 180), "--body", body); err != nil {
 			return err
 		}
 	}
@@ -248,7 +254,7 @@ func reportDelivery(root string, policy deliveryPolicy) error {
 	// gh pr checks may return 1 for failing checks or 8 for pending checks.
 	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 	defer cancel()
-	cmd := exec.CommandContext(ctx, "gh", "pr", "checks", fmt.Sprint(pr.Number), "--repo", policy.Repo, "--json", "name,bucket,state")
+	cmd := exec.CommandContext(ctx, "gh", "pr", "checks", fmt.Sprint(pr.Number), "--repo", "github.com/"+policy.Repo, "--json", "name,bucket,state")
 	cmd.Dir = root
 	data, runErr := cmd.Output()
 	if runErr != nil {
