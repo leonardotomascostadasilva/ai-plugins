@@ -1,3 +1,3 @@
 # bugfix
 
-Reproduce defect and establish root cause; align scope before source edits; add a failing regression test where feasible; fix minimally; run regression and relevant checks; review.
+Reproduce on the affected surface; establish the mechanism with evidence. Align the fix scope before source edits. Test competing hypotheses; after repeated failure, challenge the shared premise instead of adding another speculative guard. Add a failing regression test where feasible, then fix minimally. Re-run the original reproduction and relevant checks. If reproduction is unavailable, disclose the gap. Follow the router's final cleanup and verification rules.
