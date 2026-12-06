@@ -33,3 +33,7 @@ Translate personal skill output locations to .claude/skills (Claude) or .agents/
 Honor the user's scope and permission settings. Local reversible work proceeds when authorized; publishing, merging, deployment, force-push, destructive cleanup and customer messages require explicit authorization. Use a new worktree for independent writers; never reset another user's dirty branch. Do not auto-merge. Retain the original small ordered PR discipline.
 
 The existing engineering CLI is optional for local state, compact checks, protected artifacts, evals and token accounting. It is not a required second orchestrator. Find a trusted binary on PATH or the project-managed .agents/skills/engineering-mode/engineering(.exe). Read --help before using it. Do not auto-download or require it for investigation. A local passing check is not live model acceptance, and same-family review is not cross-family review.
+
+## Engineering Kit
+
+For PR delivery, CI, review comments, verification and workflow extraction, read [engineering-kit.md](engineering-kit.md) and the named sibling skill. This mapping overrides conflicting upstream delivery defaults, including main as the default base and destructive worktree cleanup.
