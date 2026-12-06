@@ -1,12 +1,9 @@
 ---
 name: fstack
-description: Route engineering goals through focused playbooks and verified delivery.
+description: Own engineering outcomes through intent-driven playbooks, selective delegation and real evidence.
 disable-model-invocation: true
 ---
 
-Factory Stack: from idea to verified pull request.
+Own the result. Read [principles](references/principles.md) and [behavior](references/behavior.md). Match intent using [routes](references/routes.md); load the selected playbook. For multi-step work, put its numbered steps in the todo list before task-specific work; justify skipped steps. Use the playbook directly, not engineering-mode as another orchestrator.
 
-Read [principles](references/principles.md), then select one playbook:
-investigate (read-only), feature (new behavior), bugfix (defect), refactor (structure), performance (optimization), autopilot (approved backlog), babysit (PR/CI), resume (interrupted run). Read only its file under playbooks/.
-
-State route and completion criteria. Investigate without edits. For implementation, use engineering-mode as provider-specific execution adapter; read [handoff](references/handoff.md). Before final review and verification of source changes, apply [deslop](references/deslop.md). Preserve approval, bounded repairs, current evidence and permissions. No automatic merge. Report blockers and distinguish observed automation from instructions.
+Resolve empirical uncertainty by observation; ask only consequential unresolved decisions. Use [handoff](references/handoff.md) for delegation and [deslop](references/deslop.md) before delivery. Honor scope, approval and permissions. Verify on the real artifact; report evidence, choices and blockers. Never auto-merge.
