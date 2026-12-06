@@ -61,13 +61,14 @@ type discoveryBuffer struct {
 
 func (b *discoveryBuffer) Write(data []byte) (int, error) {
 	room := 16384 - len(b.data)
-	n := len(data)
+	size := len(data)
+	n := size
 	if n > room {
 		b.truncated = true
 		data = data[:room]
 	}
 	b.data = append(b.data, data...)
-	return n, nil
+	return size, nil
 }
 
 func searchSources(project, query string) (discoveryResult, error) {
@@ -81,6 +82,7 @@ func searchSources(project, query string) (discoveryResult, error) {
 	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 	defer cancel()
 	cmd := exec.CommandContext(ctx, "git", "-C", root, "grep", "--untracked", "--exclude-standard", "-n", "-I", "-F", "-e", query, "--", ".", ":(exclude).engineering", ":(exclude).engineering/**")
+	cmd.Env = append(os.Environ(), "GIT_NO_LAZY_FETCH=1", "GIT_ALLOW_PROTOCOL=")
 	var buffer discoveryBuffer
 	cmd.Stdout = &buffer
 	if err := cmd.Run(); err != nil {
