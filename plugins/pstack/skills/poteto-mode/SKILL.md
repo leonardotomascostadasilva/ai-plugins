@@ -4,6 +4,8 @@ description: poteto's agent style for concise, detailed responses, deliberate su
 disable-model-invocation: true
 ---
 
+For Claude Code or Codex, first read [the native provider bridge](references/provider-bridge.md) in full. Its capability and permission mappings override literal Cursor tool names; keep the workflow below intact.
+
 # Poteto mode
 
 ## Non-negotiables

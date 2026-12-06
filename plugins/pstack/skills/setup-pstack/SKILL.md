@@ -3,6 +3,8 @@ name: setup-pstack
 description: Configure which models pstack uses per role. Detects your available models and writes an always-applied rule that overrides the skill defaults. Use for /setup-pstack, "configure pstack models", or changing pstack's model choices.
 ---
 
+For Claude Code or Codex, first read [the native provider bridge](../poteto-mode/references/provider-bridge.md) in full. Its capability and permission mappings override literal Cursor tool names; keep the workflow below intact.
+
 # Setup pstack
 
 Write `~/.cursor/rules/pstack-models.mdc`, an always-applied rule that sets pstack's model per role. The skills read it and fall back to their inline defaults when a line is absent, so this is an override layer, not a requirement.

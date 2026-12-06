@@ -4,6 +4,8 @@ description: Spawn three parallel review subagents over the active transcript, s
 disable-model-invocation: true
 ---
 
+For Claude Code or Codex, first read [the native provider bridge](../poteto-mode/references/provider-bridge.md) in full. Its capability and permission mappings override literal Cursor tool names; keep the workflow below intact.
+
 # Reflect
 
 Mine the current conversation for durable learnings, then route them into skill edits.
