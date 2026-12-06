@@ -12,6 +12,9 @@ type cliHelpEntry struct {
 }
 
 var cliHelpEntries = []cliHelpEntry{
+	{"engineering eval-compare BASELINE.json PSTACK.json", "engineering eval-compare baseline.json pstack.json"},
+	{"engineering compatibility PROJECT", "engineering compatibility ."},
+	{"engineering orchestrate PROJECT RUN", "engineering orchestrate . counter"},
 	{"engineering run PROJECT RUN ACTION [--file PATH --confirm --task ID --attempt N --evidence TEXT --candidate ID]", "engineering run . counter status"},
 	{"engineering validate REPOSITORY", "engineering validate .."},
 	{"engineering install codex REPOSITORY PROJECT", "engineering install codex /path/to/plugins /path/to/project"},
@@ -31,7 +34,7 @@ var cliHelpEntries = []cliHelpEntry{
 }
 
 func printCLIHelp(w io.Writer, args []string) bool {
-	if len(args) == 0 || (len(args) == 1 && isHelp(args[0])) {
+	if len(args) == 1 && isHelp(args[0]) {
 		fmt.Fprintln(w, "engineering: local verification, evidence and workflow tools")
 		for _, entry := range cliHelpEntries {
 			fmt.Fprintln(w, entry.usage)
