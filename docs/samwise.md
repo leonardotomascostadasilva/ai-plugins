@@ -29,3 +29,15 @@ For periodic execution, manually configure an OS scheduler (macOS launchd or Win
 ## Reuse engineering-dotnet
 
 Use a trusted checkout of leonardotomascostadasilva/engineering-dotnet. Its existing .engineering/checks.json defines restore, format, build and tests; run `engineering verify .engineering/checks.json --cwd . --execute --timeout 300 --compact --fail-fast` from that checkout. Reuse ENG0010 and its LayerDependencyAnalyzerTests for direct same-product references: Domain cannot depend on Infrastructure or entrypoints, Infrastructure may depend on Domain, and Api/Worker may depend on Domain and Infrastructure. The rule is opt-in through engineering_architecture_prefix. Do not duplicate the Roslyn analyzer in Go. For a permanent rule, approve actual failing and passing consumer fixture commands in garden.json, then run the candidate-bound gate. Analyzer unit tests alone do not constitute negative consumer build evidence. The existing analyzer project is not a published package; consumer wiring and real negative/positive .NET fixture execution remain acceptance work.
+
+### Real consumer fixture (opt-in)
+
+Build the existing analyzer from a trusted engineering-dotnet checkout using .NET 10:
+    
+    dotnet build src/Engineering.Analyzers/Engineering.Analyzers.csproj -c Release
+
+From ai-plugins/runtime, set PSTACK_DOTNET_ANALYZER to the absolute path of that checkout's src/Engineering.Analyzers/bin/Release/netstandard2.0/Engineering.Analyzers.dll and run:
+
+    go test -count=1 -v -run '^TestGardenDotnetConsumer$'
+
+The integration test generates disposable SDK projects for Domain, Infrastructure, Api and Worker, enables ENG0010, builds clean references, introduces a forbidden Domain-to-Infrastructure reference, requires the actual ENG0010 build diagnostic and rebuilds the corrected fixture. It skips when not explicitly configured, and missing SDK or analyzer after opt-in fails. No model invocation. No change to engineering-dotnet is necessary because its existing analyzer is reused. This test must actually pass before claiming consumer acceptance.
