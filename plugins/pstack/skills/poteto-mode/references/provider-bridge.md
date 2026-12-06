@@ -37,3 +37,7 @@ The existing engineering CLI is optional for local state, compact checks, protec
 ## Engineering Kit
 
 For PR delivery, CI, review comments, verification and workflow extraction, read [engineering-kit.md](engineering-kit.md) and the named sibling skill. This mapping overrides conflicting upstream delivery defaults, including main as the default base and destructive worktree cleanup.
+
+## Agent-friendly CLI
+
+For building or reviewing command-line tools, read the sibling cli-for-agents/SKILL.md. Prefer existing engineering commands and compact verification over new wrappers. Use `engineering verify CONFIG --cwd PROJECT --execute --compact --fail-fast` only with authorized execution and trusted config. Read evidence logs selectively; do not claim measured token savings without matched evals. Confirmation flags never substitute for human authorization.
