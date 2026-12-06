@@ -44,6 +44,8 @@ func run(args []string) error {
 			return contextCommand(args[1:])
 		case "trx":
 			return trxCommand(args[1:])
+		case "compatibility":
+			return compatibilityCommand(args[1:])
 		case "orchestrate":
 			return orchestrateCommand(args[1:])
 		case "autopilot":

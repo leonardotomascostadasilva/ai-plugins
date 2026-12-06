@@ -53,3 +53,7 @@ For requested deep correctness and maintainability review, read the sibling ther
 ## Local orchestration
 
 For approved multi-task runs, optionally use the sibling orchestrate/SKILL.md and existing scheduler. The inspection command is read-only; it never claims or launches workers. Keep one implementation writer and do not simulate parallel execution or bypass approval.
+
+## Repository compatibility
+
+For requested readiness assessment, read the sibling check-agent-compatibility/SKILL.md. Structural signals are not verified behavior. Use actual authorized startup and validation checks; disclose unavailable tooling and never invent a score.
