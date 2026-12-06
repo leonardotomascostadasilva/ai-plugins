@@ -32,3 +32,12 @@ func TestLocalDiscovery(t *testing.T) {
 		t.Fatalf("unexpected paths: %+v %v", paths, err)
 	}
 }
+
+func TestDiscoveryBufferDiscardsOverflowWithoutShortWrite(t *testing.T) {
+	var buffer discoveryBuffer
+	data := make([]byte, 20000)
+	n, err := buffer.Write(data)
+	if err != nil || n != len(data) || !buffer.truncated || len(buffer.data) != 16384 {
+		t.Fatalf("unexpected result: n=%d err=%v buffered=%d truncated=%v", n, err, len(buffer.data), buffer.truncated)
+	}
+}

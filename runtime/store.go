@@ -192,17 +192,14 @@ func execute(project, name, action string, options Options) (RunStatus, error) {
 		return RunStatus{}, fmt.Errorf("invalid persisted state: %w", err)
 	}
 
-	digest, err := specHash(run)
+	spec, err := os.ReadFile(filepath.Join(run, "spec.md"))
 	if err != nil {
 		return RunStatus{}, err
 	}
+	digest := hash(spec)
 
 	if mutating {
 		if action == "verification" || action == "gate" {
-			spec, err := os.ReadFile(filepath.Join(run, "spec.md"))
-			if err != nil {
-				return RunStatus{}, err
-			}
 			approvedChecks, err := checkPolicy(string(spec))
 			if err != nil {
 				return RunStatus{}, err
