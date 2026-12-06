@@ -15,3 +15,5 @@ For authorized fixes, prove the proposed protection detects the original defect 
 Return prioritized findings, protections added or proposed, test evidence, and unresolved blockers. Open a focused PR only with authorization; never merge implicitly. Periodic scans and provider calls require separate opt-in. No automatic scheduler is installed.
 
 When a prevention rule is in scope, add its reviewed configuration digest as Gardening-SHA256 in the spec before approval. After candidate review, run engineering garden PROJECT RUN CONFIG --execute using the approved commands. The existing delivery command requires matching gardening evidence for opted-in runs. Do not add or change approved policy silently.
+
+For authorized PR discovery use engineering garden-scan PROJECT OWNER/REPO --execute. Review each reported immutable base/head pair and acknowledge only after inspection. Changed pairs reappear. Never execute an untrusted PR checkout. See docs/samwise.md for opt-in external scheduling; no automatic job is installed.

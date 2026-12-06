@@ -12,6 +12,8 @@ type cliHelpEntry struct {
 }
 
 var cliHelpEntries = []cliHelpEntry{
+	{"engineering garden-scan PROJECT OWNER/REPO --execute [--ack NUMBER:BASE:HEAD]", "engineering garden-scan . owner/repo --execute"},
+	{"engineering learning PROJECT inspect SOURCE... | record REVIEW_SHA256 --confirm SOURCE...", "engineering learning . inspect transcript.txt"},
 	{"engineering garden PROJECT RUN CONFIG --execute", "engineering garden . counter garden.json --execute"},
 	{"engineering eval-compare BASELINE.json PSTACK.json", "engineering eval-compare baseline.json pstack.json"},
 	{"engineering compatibility PROJECT", "engineering compatibility ."},

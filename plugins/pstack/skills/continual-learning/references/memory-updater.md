@@ -10,3 +10,5 @@ Adapted from Cursor continual-learning at 74dd2291e8e37b12fd6dc49b2acbd655c6bdaf
 6. Index schema: {"version":1,"processed":[{"sha256":"64 lowercase hex digits"}]}. Deduplicate identities. Never store raw transcript contents. If all supplied sources are already indexed, return no changes. Do not advance index on failed or rejected review.
 
 Manual invocation only in this release candidate. The original Cursor hook cadence (10 turns and 120 minutes) is not installed or emulated. Native hooks need separate provider-specific acceptance and opt-in.
+
+Use the runtime learning inspect/record commands when available (see docs/continual-learning.md). The record command is explicit and digest-bound; after an approved patch, re-inspect and confirm its resulting target digest and unchanged sources before recording. Do not mark rejected or failed reviews as processed.
