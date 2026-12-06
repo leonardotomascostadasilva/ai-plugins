@@ -95,10 +95,10 @@ func TestGardenCommandLifecycle(t *testing.T) {
 	for _, mode := range []string{"pass", "fail"} {
 		t.Run(mode, func(t *testing.T) {
 			config := gardenConfig{Rules: []gardenRule{{
-				Key: "fixture/" + mode,
-				Negative: Check{Name: "negative", Argv: []string{exe, "-test.run=^TestCheckProcess$", "--", "fail"}},
+				Key:          "fixture/" + mode,
+				Negative:     Check{Name: "negative", Argv: []string{exe, "-test.run=^TestCheckProcess$", "--", "fail"}},
 				NegativeExit: 3,
-				Positive: Check{Name: "positive", Argv: []string{exe, "-test.run=^TestCheckProcess$", "--", mode}},
+				Positive:     Check{Name: "positive", Argv: []string{exe, "-test.run=^TestCheckProcess$", "--", mode}},
 			}}}
 			if mode == "fail" {
 				config.Rules[0].Negative.Argv = []string{exe, "-test.run=^TestCheckProcess$", "--", "pass"}
