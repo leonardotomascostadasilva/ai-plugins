@@ -53,16 +53,16 @@ func providerArgs(request providerRequest) (string, []string, error) {
 const providerOutputLimit = 8 << 20
 
 type providerOutput struct {
-	bytes.Buffer
+	buffer   bytes.Buffer
 	overflow bool
 }
 
 func (out *providerOutput) Write(p []byte) (int, error) {
-	if len(p) > providerOutputLimit-out.Len() {
+	if len(p) > providerOutputLimit-out.buffer.Len() {
 		out.overflow = true
 		return len(p), nil
 	}
-	return out.Buffer.Write(p)
+	return out.buffer.Write(p)
 }
 
 func runProvider(parent context.Context, request providerRequest) (providerResult, error) {
@@ -79,7 +79,7 @@ func runProvider(parent context.Context, request providerRequest) (providerResul
 	var out providerOutput
 	cmd.Stdout, cmd.Stderr = &out, io.Discard
 	err = cmd.Run()
-	result := providerResult{Seconds: time.Since(start).Seconds(), Digest: hash(out.Bytes())}
+	result := providerResult{Seconds: time.Since(start).Seconds(), Digest: hash(out.buffer.Bytes())}
 	if ctx.Err() != nil {
 		return result, ctx.Err()
 	}
@@ -89,7 +89,7 @@ func runProvider(parent context.Context, request providerRequest) (providerResul
 	if out.overflow {
 		return result, errors.New("provider output exceeded limit")
 	}
-	result.Usage, err = parseProviderUsage(request.Provider, out.Bytes())
+	result.Usage, err = parseProviderUsage(request.Provider, out.buffer.Bytes())
 	return result, err
 }
 
