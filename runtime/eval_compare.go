@@ -7,18 +7,18 @@ import (
 )
 
 type evalComparison struct {
-	Scenario         string   `json:"scenario"`
-	Provider         string   `json:"provider"`
-	Model            string   `json:"model"`
-	Revision         string   `json:"revision"`
-	BaselineAccepted bool     `json:"baseline_accepted"`
-	PstackAccepted   bool     `json:"pstack_accepted"`
-	BaselineAttempts int      `json:"baseline_attempts"`
-	PstackAttempts   int      `json:"pstack_attempts"`
-	BaselineTokens   *int64   `json:"baseline_tokens"`
-	PstackTokens     *int64   `json:"pstack_tokens"`
-	TokenDeltaPct    *float64 `json:"observed_token_delta_pct,omitempty"`
-	Provenance       string   `json:"provenance"`
+	Scenario	string	`json:"scenario"`
+	Provider	string	`json:"provider"`
+	Model	string	`json:"model"`
+	Revision	string	`json:"revision"`
+	BaselineAccepted	bool	`json:"baseline_accepted"`
+	PstackAccepted	bool	`json:"pstack_accepted"`
+	BaselineAttempts	int	`json:"baseline_attempts"`
+	PstackAttempts	int	`json:"pstack_attempts"`
+	BaselineTokens	*int64	`json:"baseline_tokens"`
+	PstackTokens	*int64	`json:"pstack_tokens"`
+	TokenDeltaPct	*float64	`json:"observed_token_delta_pct,omitempty"`
+	Provenance	string	`json:"provenance"`
 }
 
 func compareEvaluations(a, b evalResult) (evalComparison, error) {

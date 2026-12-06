@@ -34,7 +34,7 @@ var cliHelpEntries = []cliHelpEntry{
 }
 
 func printCLIHelp(w io.Writer, args []string) bool {
-	if len(args) == 0 || (len(args) == 1 && isHelp(args[0])) {
+	if len(args) == 1 && isHelp(args[0]) {
 		fmt.Fprintln(w, "engineering: local verification, evidence and workflow tools")
 		for _, entry := range cliHelpEntries {
 			fmt.Fprintln(w, entry.usage)
