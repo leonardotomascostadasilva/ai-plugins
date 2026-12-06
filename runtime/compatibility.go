@@ -12,14 +12,14 @@ import (
 const compatibilityScanLimit = 10000
 
 type compatibilitySignals struct {
-	Go            bool `json:"go_module_present"`
-	Dotnet        bool `json:"dotnet_project_present"`
-	Tests         bool `json:"test_file_present"`
-	Docs          bool `json:"readme_present"`
-	Instructions  bool `json:"agent_instructions_present"`
-	CI            bool `json:"github_workflow_present"`
-	Truncated     bool `json:"scan_truncated"`
-	Behavior      string `json:"behavior"`
+	Go           bool   `json:"go_module_present"`
+	Dotnet       bool   `json:"dotnet_project_present"`
+	Tests        bool   `json:"test_file_present"`
+	Docs         bool   `json:"readme_present"`
+	Instructions bool   `json:"agent_instructions_present"`
+	CI           bool   `json:"github_workflow_present"`
+	Truncated    bool   `json:"scan_truncated"`
+	Behavior     string `json:"behavior"`
 }
 
 func scanCompatibility(project string) (compatibilitySignals, error) {
