@@ -48,18 +48,18 @@ func coverageTotal(reader io.Reader) (float64, error) {
 	return total, nil
 }
 
-func checkCoverage(reader io.Reader, minimum float64) error {
+func checkCoverage(reader io.Reader, minimum float64) (float64, error) {
 	if !validPercent(minimum) {
-		return errors.New("coverage minimum must be between 0 and 100")
+		return 0, errors.New("coverage minimum must be between 0 and 100")
 	}
 	total, err := coverageTotal(reader)
 	if err != nil {
-		return err
+		return 0, err
 	}
 	if total < minimum {
-		return fmt.Errorf("coverage %.1f%% below required %.1f%%", total, minimum)
+		return total, fmt.Errorf("coverage %.1f%% below required %.1f%%", total, minimum)
 	}
-	return nil
+	return total, nil
 }
 
 func run(args []string, output io.Writer) error {
@@ -76,11 +76,8 @@ func run(args []string, output io.Writer) error {
 	if err != nil {
 		return fmt.Errorf("go tool cover failed: %w", err)
 	}
-	total, err := coverageTotal(strings.NewReader(string(data)))
+	total, err := checkCoverage(strings.NewReader(string(data)), *minimum)
 	if err != nil {
-		return err
-	}
-	if err := checkCoverage(strings.NewReader(string(data)), *minimum); err != nil {
 		return err
 	}
 	_, err = fmt.Fprintf(output, "PASS: coverage %.1f%% >= %.1f%%\n", total, *minimum)
