@@ -58,9 +58,12 @@ func executeGate(project, statePath string, state *State, options Options, specD
 	if err != nil {
 		return err
 	}
+	if err := save(statePath+".gate.json", results); err != nil {
+		return err
+	}
 	for _, result := range results {
 		if result.Status != "PASS" {
-			return fmt.Errorf("gate failed: %s (%s)", result.Name, result.Status)
+			return fmt.Errorf("gate failed: %s (%s); inspect %s", result.Name, result.Status, statePath+".gate.json")
 		}
 	}
 	current, err = candidateCurrent(project, *state)
@@ -69,9 +72,6 @@ func executeGate(project, statePath string, state *State, options Options, specD
 	}
 	evidence, err := json.Marshal(results)
 	if err != nil {
-		return err
-	}
-	if err := save(statePath+".gate.json", results); err != nil {
 		return err
 	}
 	state.Verification = ptr("gate:" + hash(evidence))
