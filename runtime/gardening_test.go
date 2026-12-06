@@ -1,6 +1,7 @@
 package main
 
 import (
+	"encoding/json"
 	"os"
 	"path/filepath"
 	"testing"
@@ -82,5 +83,72 @@ func TestGardenEvidence(t *testing.T) {
 	}
 	if err := requireGarden(run, []byte("legacy"), status); err != nil {
 		t.Fatal(err)
+	}
+}
+
+func TestGardenCommandLifecycle(t *testing.T) {
+	root, _ := testGitRepository(t)
+	exe, err := os.Executable()
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, mode := range []string{"pass", "fail"} {
+		t.Run(mode, func(t *testing.T) {
+			config := gardenConfig{Rules: []gardenRule{{
+				Key: "fixture/" + mode,
+				Negative: Check{Name: "negative", Argv: []string{exe, "-test.run=^TestCheckProcess$", "--", "fail"}},
+				NegativeExit: 3,
+				Positive: Check{Name: "positive", Argv: []string{exe, "-test.run=^TestCheckProcess$", "--", mode}},
+			}}}
+			if mode == "fail" {
+				config.Rules[0].Negative.Argv = []string{exe, "-test.run=^TestCheckProcess$", "--", "pass"}
+			}
+			data, err := json.Marshal(config)
+			if err != nil {
+				t.Fatal(err)
+			}
+			dir := t.TempDir()
+			spec, plan, policy := filepath.Join(dir, "spec"), filepath.Join(dir, "plan"), filepath.Join(dir, "garden.json")
+			writeFixture(t, spec, "Gardening-SHA256: "+hash(data))
+			writeFixture(t, plan, `[{"id":"a","scope":"fixture","criteria":["check"]}]`)
+			writeFixture(t, policy, string(data))
+			call := func(action string, opts Options) RunStatus {
+				t.Helper()
+				status, err := execute(root, mode, action, opts)
+				if err != nil {
+					t.Fatal(err)
+				}
+				return status
+			}
+			call("init", Options{File: spec})
+			call("approve", Options{Confirm: true})
+			call("plan", Options{File: plan})
+			call("claim", Options{})
+			call("pass", Options{Task: "a", Evidence: "fixture"})
+			call("candidate", Options{Candidate: "one"})
+			status := call("review", Options{Candidate: "one", Evidence: "reviewed"})
+			err = gardenCommand([]string{root, mode, policy, "--execute"})
+			run, locErr := location(root, mode)
+			if locErr != nil {
+				t.Fatal(locErr)
+			}
+			specBytes, readErr := os.ReadFile(spec)
+			if readErr != nil {
+				t.Fatal(readErr)
+			}
+			gateErr := requireGarden(run, specBytes, status)
+			if mode == "pass" {
+				if err != nil || gateErr != nil {
+					t.Fatalf("valid fixture rejected: %v %v", err, gateErr)
+				}
+				writeFixture(t, filepath.Join(root, "source.txt"), "changed")
+				status = call("status", Options{})
+				if requireGarden(run, specBytes, status) == nil {
+					t.Fatal("stale fixture evidence accepted")
+				}
+			} else if err == nil || gateErr == nil {
+				t.Fatal("failed positive fixture accepted")
+			}
+		})
 	}
 }
