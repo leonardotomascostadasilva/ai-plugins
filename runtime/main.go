@@ -75,7 +75,7 @@ func run(args []string) error {
 		fmt.Println("engineering route --risk simple|medium|high [--read-only] [--escalate]")
 		fmt.Println("engineering context PROJECT RUN TASK")
 		fmt.Println("engineering trx RESULT.trx")
-		fmt.Println("engineering eval CONFIG --cwd WORKSPACE --execute")
+		fmt.Println("engineering eval CONFIG --cwd WORKSPACE --execute [--isolated]")
 		fmt.Println("engineering metrics OBSERVATIONS.json")
 		fmt.Println("engineering --version")
 		return nil
