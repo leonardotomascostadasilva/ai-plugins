@@ -12,6 +12,7 @@ type cliHelpEntry struct {
 }
 
 var cliHelpEntries = []cliHelpEntry{
+	{"engineering garden PROJECT RUN CONFIG --execute", "engineering garden . counter garden.json --execute"},
 	{"engineering eval-compare BASELINE.json PSTACK.json", "engineering eval-compare baseline.json pstack.json"},
 	{"engineering compatibility PROJECT", "engineering compatibility ."},
 	{"engineering orchestrate PROJECT RUN", "engineering orchestrate . counter"},

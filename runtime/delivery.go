@@ -211,6 +211,9 @@ func deliveryCommand(args []string) error {
 	if branch != policy.Branch {
 		return errors.New("publish requires approved branch")
 	}
+	if err := requireGarden(run, spec, status); err != nil {
+		return err
+	}
 	if _, err := verifiedGateResults(filepath.Join(run, "state.json.gate.json"), spec, status); err != nil {
 		return err
 	}
