@@ -31,17 +31,18 @@ type evalAttempt struct {
 }
 
 type evalResult struct {
-	Revision string         `json:"revision,omitempty"`
-	Scenario string         `json:"scenario"`
-	Variant  string         `json:"variant"`
-	Provider string         `json:"provider"`
-	Model    string         `json:"model"`
-	Run      providerResult `json:"run"`
-	Checks   []CheckResult  `json:"checks"`
-	Accepted bool           `json:"accepted"`
-	Reason   string         `json:"reason,omitempty"`
-	Attempts []evalAttempt  `json:"attempts"`
-	Tokens   *int64         `json:"total_tokens"`
+	Revision  string         `json:"revision,omitempty"`
+	Scenario  string         `json:"scenario"`
+	Variant   string         `json:"variant"`
+	Provider  string         `json:"provider"`
+	Model     string         `json:"model"`
+	Run       providerResult `json:"run"`
+	Checks    []CheckResult  `json:"checks"`
+	Accepted  bool           `json:"accepted"`
+	Retryable bool           `json:"retryable"`
+	Reason    string         `json:"reason,omitempty"`
+	Attempts  []evalAttempt  `json:"attempts"`
+	Tokens    *int64         `json:"total_tokens"`
 }
 
 func protectedDigests(root string, paths []string) (map[string]string, error) {
@@ -120,6 +121,7 @@ func evaluate(parent context.Context, root string, config evalConfig, runner pro
 		}
 		result.Run, err = runner(ctx, request)
 		result.Checks = nil
+		result.Retryable = false
 		usageErr := budget.observe(config.Provider, result.Run.Usage)
 		result.Attempts = append(result.Attempts, evalAttempt{Run: result.Run})
 		if err != nil {
@@ -164,6 +166,7 @@ func evaluate(parent context.Context, root string, config evalConfig, runner pro
 			result.Reason = ""
 			return result, nil
 		}
+		result.Retryable = true
 		result.Reason = "independent checks failed: " + strings.Join(failed, ", ")
 		// Start a fresh bounded attempt only for observed verification failures.
 		request.Prompt = config.Prompt + "\nRepair the current workspace. Independent checks failed: " + strings.Join(failed, ", ")
