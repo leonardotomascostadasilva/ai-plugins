@@ -50,6 +50,8 @@ func run(args []string) error {
 			return orchestrateCommand(args[1:])
 		case "autopilot":
 			return autopilotCommand(args[1:])
+		case "eval-compare":
+			return evalCompareCommand(args[1:])
 		case "eval":
 			return evalCommand(args[1:])
 		case "metrics":
@@ -70,7 +72,6 @@ func run(args []string) error {
 			args = args[1:]
 		}
 	}
-
 
 	if len(args) < 3 {
 		return errors.New("usage: engineering PROJECT RUN ACTION [options]; use --help")

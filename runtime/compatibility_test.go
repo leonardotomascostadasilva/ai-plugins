@@ -9,7 +9,7 @@ import (
 func TestCompatibilitySignals(t *testing.T) {
 	root := t.TempDir()
 	for _, path := range []string{"go.mod", "src/Api/Api.csproj", "src/Tests/OrderTests.cs", "README.md", "AGENTS.md", ".github/workflows/ci.yml"} {
-		writeFixture(t, filepath.Join(root, path), "")
+		writeCompatibilityFixture(t, filepath.Join(root, path))
 	}
 	got, err := scanCompatibility(root)
 	if err != nil {
@@ -22,8 +22,8 @@ func TestCompatibilitySignals(t *testing.T) {
 
 func TestCompatibilityIgnoresGeneratedFiles(t *testing.T) {
 	root := t.TempDir()
-	writeFixture(t, filepath.Join(root, "obj", "Fake.csproj"), "")
-	writeFixture(t, filepath.Join(root, "vendor", "fake_test.go"), "")
+	writeCompatibilityFixture(t, filepath.Join(root, "obj", "Fake.csproj"))
+	writeCompatibilityFixture(t, filepath.Join(root, "vendor", "fake_test.go"))
 	got, err := scanCompatibility(root)
 	if err != nil || got.Dotnet || got.Tests || got.Go {
 		t.Fatalf("unexpected signals: %+v, %v", got, err)
@@ -35,4 +35,12 @@ func TestCompatibilityIgnoresGeneratedFiles(t *testing.T) {
 	if _, err := scanCompatibility(file); err == nil {
 		t.Fatal("accepted non-directory")
 	}
+}
+
+func writeCompatibilityFixture(t *testing.T, path string) {
+	t.Helper()
+	if err := os.MkdirAll(filepath.Dir(path), 0755); err != nil {
+		t.Fatal(err)
+	}
+	writeFixture(t, path, "")
 }

@@ -7,7 +7,7 @@ import (
 )
 
 func TestCLIHelpDiscovery(t *testing.T) {
-	for _, args := range [][]string{nil, {"--help"}, {"-h"}} {
+	for _, args := range [][]string{{"--help"}, {"-h"}} {
 		var out bytes.Buffer
 		if !printCLIHelp(&out, args) || !strings.Contains(out.String(), "engineering verify") {
 			t.Fatalf("root help missing for %v", args)
@@ -21,7 +21,7 @@ func TestCLIHelpDiscovery(t *testing.T) {
 		}
 	}
 	var out bytes.Buffer
-	if printCLIHelp(&out, []string{"verify", "config.json", "--execute"}) || printCLIHelp(&out, []string{"unknown", "--help"}) {
+	if printCLIHelp(&out, nil) || printCLIHelp(&out, []string{"verify", "config.json", "--execute"}) || printCLIHelp(&out, []string{"unknown", "--help"}) {
 		t.Fatal("help intercepted non-help arguments")
 	}
 }
