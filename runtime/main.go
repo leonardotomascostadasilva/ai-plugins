@@ -52,6 +52,8 @@ func run(args []string) error {
 			return autopilotCommand(args[1:])
 		case "learning":
 			return learningCommand(args[1:])
+		case "garden-scan":
+			return gardenScanCommand(args[1:])
 		case "garden":
 			return gardenCommand(args[1:])
 		case "eval-compare":
