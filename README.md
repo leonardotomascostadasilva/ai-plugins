@@ -39,6 +39,10 @@ Read the [native provider bridge](plugins/pstack/skills/poteto-mode/references/p
 
 Use `setup-pstack` to configure supported models; no Cursor-only model names are forced. Keep decisions and checkpoints local unless publishing is authorized. For the original Cursor usage and philosophy see the [upstream README](plugins/pstack/README.md).
 
+## No-prose extension
+
+Invoke `$no-prose` in Codex or `/pstack:no-prose` in Claude Code to audit agent-facing instructions, replace mechanically enforceable prose with executable checks, and evaluate remaining text through blinded A/B/C ablation. This is a local extension, not an upstream skill. It is explicitly invoked; it does not automatically prune instructions, run paid evaluations, or alter the pinned upstream inventory. The existing runtime provides reusable evaluation primitives, not a complete automated ablation harness. See [no-prose](plugins/pstack/skills/no-prose/SKILL.md).
+
 ## Validation
 
 From runtime:

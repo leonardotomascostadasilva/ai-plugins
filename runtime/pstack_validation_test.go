@@ -29,3 +29,21 @@ func TestPstackInventoryRejectsMissingOrInvalid(t *testing.T) {
 		t.Fatal("accepted wrong plugin root")
 	}
 }
+
+func TestNoProseInstallSource(t *testing.T) {
+	sources, err := pstackInstallSources("..")
+	if err != nil {
+		t.Fatal(err)
+	}
+	path := sources[".agents/skills/no-prose/SKILL.md"]
+	if path == "" {
+		t.Fatal("no-prose missing from Codex installation")
+	}
+	item, err := readComponent(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if field(item.header, "name") != "no-prose" || field(item.header, "disable-model-invocation") != "true" || item.body == "" {
+		t.Fatal("invalid no-prose metadata")
+	}
+}

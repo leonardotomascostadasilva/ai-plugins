@@ -91,7 +91,7 @@ func validatePstack(root, plugin string) error {
 			return fmt.Errorf("invalid pstack skill metadata: %s", name)
 		}
 	}
-	for _, name := range []string{"poteto-mode", "deslop", "control-cli", "control-ui"} {
+	for _, name := range []string{"poteto-mode", "deslop", "control-cli", "control-ui", "no-prose"} {
 		if skills[name] == "" {
 			return fmt.Errorf("missing pstack skill: %s", name)
 		}
