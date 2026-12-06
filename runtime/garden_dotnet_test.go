@@ -35,10 +35,10 @@ func TestGardenDotnetConsumer(t *testing.T) {
     <TargetFramework>net10.0</TargetFramework>
     <EnableNETAnalyzers>false</EnableNETAnalyzers>
     <RunAnalyzersDuringBuild>true</RunAnalyzersDuringBuild>
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
   </PropertyGroup>
   <ItemGroup>
     <Analyzer Include="$(EngineeringAnalyzer)" />
-    <GlobalAnalyzerConfigFiles Include="$(MSBuildThisFileDirectory).globalconfig" />
   </ItemGroup>
 </Project>`)
 	for _, layer := range []string{"Domain", "Infrastructure", "Api", "Worker"} {
