@@ -42,3 +42,30 @@ func TestLearningIncremental(t *testing.T) {
 		t.Fatal("invalid index accepted")
 	}
 }
+
+func TestLearningRootAlias(t *testing.T) {
+	root := t.TempDir()
+	writeFixture(t, filepath.Join(root, "source.txt"), "content")
+	alias := filepath.Join(t.TempDir(), "workspace")
+	if err := os.Symlink(root, alias); err != nil {
+		t.Skipf("symlinks unavailable: %v", err)
+	}
+	digest, err := learningDigest(alias, "source.txt", false)
+	if err != nil || digest != hash([]byte("content")) {
+		t.Fatalf("workspace alias rejected: %s %v", digest, err)
+	}
+	outside := t.TempDir()
+	writeFixture(t, filepath.Join(outside, "secret.txt"), "secret")
+	if err := os.Symlink(outside, filepath.Join(root, "escape")); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := learningDigest(alias, filepath.Join("escape", "secret.txt"), false); err == nil {
+		t.Fatal("symlink escape accepted")
+	}
+	if err := os.Symlink(filepath.Join(outside, "secret.txt"), filepath.Join(root, "link.txt")); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := learningDigest(alias, "link.txt", false); err == nil {
+		t.Fatal("file symlink accepted")
+	}
+}

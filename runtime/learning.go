@@ -29,6 +29,16 @@ func learningDigest(root, relative string, absent bool) (string, error) {
 	if filepath.IsAbs(relative) || filepath.VolumeName(relative) != "" || relative == "." || relative == "" {
 		return "", errors.New("workspace-relative file required")
 	}
+	// Canonicalize the trusted workspace root before checking its descendants.
+	// macOS temporary directories commonly have a /var -> /private/var alias.
+	root, err := filepath.Abs(root)
+	if err != nil {
+		return "", err
+	}
+	root, err = filepath.EvalSymlinks(root)
+	if err != nil {
+		return "", err
+	}
 	path := filepath.Join(root, relative)
 	rel, err := filepath.Rel(root, path)
 	if err != nil || rel == ".." || strings.HasPrefix(rel, ".."+string(os.PathSeparator)) {
