@@ -7,6 +7,7 @@ import (
 	"flag"
 	"fmt"
 	"os"
+	"os/signal"
 	"path/filepath"
 	"reflect"
 	"strings"
@@ -260,7 +261,9 @@ func autopilotCommand(args []string) error {
 	if err != nil {
 		return err
 	}
-	status, runErr := runApprovedAutopilot(context.Background(), root, args[1], data, runProvider)
+	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt)
+	defer stop()
+	status, runErr := runApprovedAutopilot(ctx, root, args[1], data, runProvider)
 	if err := json.NewEncoder(os.Stdout).Encode(status); err != nil {
 		return err
 	}
