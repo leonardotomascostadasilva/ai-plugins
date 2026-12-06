@@ -57,3 +57,7 @@ For approved multi-task runs, optionally use the sibling orchestrate/SKILL.md an
 ## Repository compatibility
 
 For requested readiness assessment, read the sibling check-agent-compatibility/SKILL.md. Structural signals are not verified behavior. Use actual authorized startup and validation checks; disclose unavailable tooling and never invent a score.
+
+## Ralph Loop
+
+For explicitly requested bounded iterative execution, read the sibling ralph-loop/SKILL.md. Reuse the approved autopilot and existing state. Cancellation preserves evidence; never clear locks or assume process termination. No indefinite stop-hook loop or textual completion promise.
