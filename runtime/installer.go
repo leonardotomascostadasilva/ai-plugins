@@ -89,21 +89,21 @@ func installFrom(repository, project, executable string) error {
 		skill + "SKILL.md":   filepath.Join(adapter, "engineering-mode", "SKILL.md"),
 	}
 	// Install the canonical router and its on-demand references, not a second prompt tree.
-	fstack := filepath.Join(repository, "plugins", "engineering", "skills", "fstack")
+	pstack := filepath.Join(repository, "plugins", "engineering", "skills", "pstack")
 	for _, pattern := range []string{"SKILL.md", "references/*.md", "playbooks/*.md"} {
-		paths, err := filepath.Glob(filepath.Join(fstack, filepath.FromSlash(pattern)))
+		paths, err := filepath.Glob(filepath.Join(pstack, filepath.FromSlash(pattern)))
 		if err != nil {
 			return err
 		}
 		if len(paths) == 0 {
-			return fmt.Errorf("missing fstack components: %s", pattern)
+			return fmt.Errorf("missing pstack components: %s", pattern)
 		}
 		for _, path := range paths {
-			rel, err := filepath.Rel(fstack, path)
+			rel, err := filepath.Rel(pstack, path)
 			if err != nil {
 				return err
 			}
-			sources[".agents/skills/fstack/"+filepath.ToSlash(rel)] = path
+			sources[".agents/skills/pstack/"+filepath.ToSlash(rel)] = path
 		}
 	}
 	roles, err := filepath.Glob(filepath.Join(adapter, "agents", "*.toml"))

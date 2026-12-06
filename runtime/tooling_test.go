@@ -53,7 +53,7 @@ func TestInstallerUpgradesOwnedFiles(t *testing.T) {
 	}
 }
 
-func TestInstallerIncludesFstack(t *testing.T) {
+func TestInstallerIncludesPstack(t *testing.T) {
 	root := t.TempDir()
 	binary := filepath.Join(t.TempDir(), "engineering")
 	writeFixture(t, binary, "binary fixture")
@@ -61,11 +61,11 @@ func TestInstallerIncludesFstack(t *testing.T) {
 		t.Fatal(err)
 	}
 	for _, rel := range []string{"SKILL.md", "references/principles.md", "references/handoff.md", "playbooks/feature.md", "playbooks/bugfix.md", "playbooks/resume.md"} {
-		source, err := os.ReadFile(filepath.Join("..", "plugins", "engineering", "skills", "fstack", filepath.FromSlash(rel)))
+		source, err := os.ReadFile(filepath.Join("..", "plugins", "engineering", "skills", "pstack", filepath.FromSlash(rel)))
 		if err != nil {
 			t.Fatal(err)
 		}
-		installed, err := os.ReadFile(filepath.Join(root, ".agents", "skills", "fstack", filepath.FromSlash(rel)))
+		installed, err := os.ReadFile(filepath.Join(root, ".agents", "skills", "pstack", filepath.FromSlash(rel)))
 		if err != nil {
 			t.Fatal(err)
 		}

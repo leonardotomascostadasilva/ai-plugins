@@ -1,5 +1,5 @@
 ---
-name: fstack
+name: pstack
 description: Own engineering outcomes through intent-driven playbooks, selective delegation and real evidence.
 disable-model-invocation: true
 ---
