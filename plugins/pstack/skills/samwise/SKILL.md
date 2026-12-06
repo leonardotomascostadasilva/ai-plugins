@@ -13,3 +13,5 @@ For each evidence-backed recurring defect, identify its root cause, existing pro
 For authorized fixes, prove the proposed protection detects the original defect and accepts a clean fixture. Run relevant existing gates without weakening them. Keep cross-project rules in a separate approved PR. Record a compact finding and disposition; do not claim enforcement unless a real check runs.
 
 Return prioritized findings, protections added or proposed, test evidence, and unresolved blockers. Open a focused PR only with authorization; never merge implicitly. Periodic scans and provider calls require separate opt-in. No automatic scheduler is installed.
+
+When a prevention rule is in scope, add its reviewed configuration digest as Gardening-SHA256 in the spec before approval. After candidate review, run engineering garden PROJECT RUN CONFIG --execute using the approved commands. The existing delivery command requires matching gardening evidence for opted-in runs. Do not add or change approved policy silently.
