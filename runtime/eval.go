@@ -19,8 +19,15 @@ type evalConfig struct {
 	Model          string      `json:"model"`
 	Prompt         string      `json:"prompt"`
 	TimeoutSeconds int         `json:"timeout_seconds"`
+	MaxAttempts    int         `json:"max_attempts,omitempty"`
+	TokenBudget    int64       `json:"token_budget,omitempty"`
 	Protected      []string    `json:"protected_paths"`
 	Checks         CheckConfig `json:"verification"`
+}
+
+type evalAttempt struct {
+	Run    providerResult `json:"run"`
+	Checks []CheckResult  `json:"checks"`
 }
 
 type evalResult struct {
@@ -32,6 +39,8 @@ type evalResult struct {
 	Checks   []CheckResult  `json:"checks"`
 	Accepted bool           `json:"accepted"`
 	Reason   string         `json:"reason,omitempty"`
+	Attempts []evalAttempt  `json:"attempts"`
+	Tokens   *int64         `json:"total_tokens"`
 }
 
 func protectedDigests(root string, paths []string) (map[string]string, error) {
@@ -78,8 +87,8 @@ func sameProtected(root string, paths []string, before map[string]string) bool {
 	return true
 }
 
-func evaluate(ctx context.Context, root string, config evalConfig, runner providerRunner) (evalResult, error) {
-	result := evalResult{Scenario: config.Scenario, Variant: config.Variant, Provider: config.Provider, Model: config.Model}
+func evaluate(parent context.Context, root string, config evalConfig, runner providerRunner) (result evalResult, runErr error) {
+	result = evalResult{Scenario: config.Scenario, Variant: config.Variant, Provider: config.Provider, Model: config.Model}
 	if !nonempty(config.Scenario) || !nonempty(config.Variant) || config.TimeoutSeconds < 1 || config.TimeoutSeconds > 3600 {
 		return result, errors.New("scenario, variant and timeout required")
 	}
@@ -94,34 +103,70 @@ func evaluate(ctx context.Context, root string, config evalConfig, runner provid
 	if err != nil {
 		return result, err
 	}
-	result.Run, err = runner(ctx, request)
-	if err != nil {
-		result.Reason = "provider failed"
-		return result, err
-	}
-	if !sameProtected(root, config.Protected, before) {
-		result.Reason = "protected regression files changed"
-		return result, errors.New(result.Reason)
-	}
-	if ctx.Err() != nil {
-		return result, ctx.Err()
-	}
-	result.Checks, err = runChecks(config.Checks, root, request.Timeout)
+	budget, err := newEvalBudget(config.TokenBudget, config.MaxAttempts)
 	if err != nil {
 		return result, err
 	}
-	for _, check := range result.Checks {
-		if check.Status != "PASS" {
-			result.Reason = "independent check failed: " + check.Name
+	ctx, cancel := context.WithTimeout(parent, request.Timeout)
+	defer cancel()
+	defer func() { result.Tokens = budget.measured() }()
+	for {
+		if ctx.Err() != nil {
+			return result, ctx.Err()
+		}
+		if err := budget.begin(); err != nil {
+			return result, err
+		}
+		result.Run, err = runner(ctx, request)
+		result.Checks = nil
+		usageErr := budget.observe(config.Provider, result.Run.Usage)
+		result.Attempts = append(result.Attempts, evalAttempt{Run: result.Run})
+		if err != nil {
+			result.Reason = "provider failed"
+			return result, err
+		}
+		if usageErr != nil {
+			result.Reason = usageErr.Error()
+			return result, usageErr
+		}
+		if !sameProtected(root, config.Protected, before) {
+			result.Reason = "protected regression files changed"
 			return result, errors.New(result.Reason)
 		}
+		if ctx.Err() != nil {
+			return result, ctx.Err()
+		}
+		result.Checks, err = runChecksContext(ctx, config.Checks, root, request.Timeout)
+		result.Attempts[len(result.Attempts)-1].Checks = result.Checks
+		if err != nil {
+			return result, err
+		}
+		if !sameProtected(root, config.Protected, before) {
+			result.Reason = "protected regression files changed during verification"
+			return result, errors.New(result.Reason)
+		}
+		var failed []string
+		for _, check := range result.Checks {
+			if check.Status == "BLOCKED" {
+				result.Reason = "verification blocked: " + check.Name
+				return result, errors.New(result.Reason)
+			}
+			if check.Status != "PASS" {
+				failed = append(failed, check.Name)
+			}
+		}
+		if ctx.Err() != nil {
+			return result, ctx.Err()
+		}
+		if len(failed) == 0 {
+			result.Accepted = true
+			result.Reason = ""
+			return result, nil
+		}
+		result.Reason = "independent checks failed: " + strings.Join(failed, ", ")
+		// Start a fresh bounded attempt only for observed verification failures.
+		request.Prompt = config.Prompt + "\nRepair the current workspace. Independent checks failed: " + strings.Join(failed, ", ")
 	}
-	if !sameProtected(root, config.Protected, before) {
-		result.Reason = "protected regression files changed during verification"
-		return result, errors.New(result.Reason)
-	}
-	result.Accepted = true
-	return result, nil
 }
 
 func evalCommand(args []string) error {
