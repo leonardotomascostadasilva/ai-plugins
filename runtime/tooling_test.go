@@ -52,3 +52,25 @@ func TestInstallerUpgradesOwnedFiles(t *testing.T) {
 		t.Fatal(err)
 	}
 }
+
+func TestInstallerIncludesFstack(t *testing.T) {
+	root := t.TempDir()
+	binary := filepath.Join(t.TempDir(), "engineering")
+	writeFixture(t, binary, "binary fixture")
+	if err := installFrom("..", root, binary); err != nil {
+		t.Fatal(err)
+	}
+	for _, rel := range []string{"SKILL.md", "references/principles.md", "references/handoff.md", "playbooks/feature.md", "playbooks/bugfix.md", "playbooks/resume.md"} {
+		source, err := os.ReadFile(filepath.Join("..", "plugins", "engineering", "skills", "fstack", filepath.FromSlash(rel)))
+		if err != nil {
+			t.Fatal(err)
+		}
+		installed, err := os.ReadFile(filepath.Join(root, ".agents", "skills", "fstack", filepath.FromSlash(rel)))
+		if err != nil {
+			t.Fatal(err)
+		}
+		if string(source) != string(installed) {
+			t.Fatalf("installed component drift: %s", rel)
+		}
+	}
+}
