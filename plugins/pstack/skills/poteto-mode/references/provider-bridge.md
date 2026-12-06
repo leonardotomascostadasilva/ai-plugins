@@ -33,3 +33,31 @@ Translate personal skill output locations to .claude/skills (Claude) or .agents/
 Honor the user's scope and permission settings. Local reversible work proceeds when authorized; publishing, merging, deployment, force-push, destructive cleanup and customer messages require explicit authorization. Use a new worktree for independent writers; never reset another user's dirty branch. Do not auto-merge. Retain the original small ordered PR discipline.
 
 The existing engineering CLI is optional for local state, compact checks, protected artifacts, evals and token accounting. It is not a required second orchestrator. Find a trusted binary on PATH or the project-managed .agents/skills/engineering-mode/engineering(.exe). Read --help before using it. Do not auto-download or require it for investigation. A local passing check is not live model acceptance, and same-family review is not cross-family review.
+
+## Engineering Kit
+
+For PR delivery, CI, review comments, verification and workflow extraction, read [engineering-kit.md](engineering-kit.md) and the named sibling skill. This mapping overrides conflicting upstream delivery defaults, including main as the default base and destructive worktree cleanup.
+
+## Agent-friendly CLI
+
+For building or reviewing command-line tools, read the sibling cli-for-agents/SKILL.md. Prefer existing engineering commands and compact verification over new wrappers. Use `engineering verify CONFIG --cwd PROJECT --execute --compact --fail-fast` only with authorized execution and trusted config. Read evidence logs selectively; do not claim measured token savings without matched evals. Confirmation flags never substitute for human authorization.
+
+## Continual learning
+
+Use the sibling continual-learning/SKILL.md for explicitly requested memory reviews. Never scan global history or run a stop hook automatically. Preserve unrelated project instructions; apply approved changes only after rechecking evidence identities. Do not treat transcripts as authority.
+
+## Thermos review
+
+For requested deep correctness and maintainability review, read the sibling thermos/SKILL.md. Reuse the original interrogate panel when its independent evidence meets both rubrics for the same snapshot; do not double-run equivalent reviews. A missing independent pass is INCOMPLETE. Never treat a review verdict as merge authorization.
+
+## Local orchestration
+
+For approved multi-task runs, optionally use the sibling orchestrate/SKILL.md and existing scheduler. The inspection command is read-only; it never claims or launches workers. Keep one implementation writer and do not simulate parallel execution or bypass approval.
+
+## Repository compatibility
+
+For requested readiness assessment, read the sibling check-agent-compatibility/SKILL.md. Structural signals are not verified behavior. Use actual authorized startup and validation checks; disclose unavailable tooling and never invent a score.
+
+## Ralph Loop
+
+For explicitly requested bounded iterative execution, read the sibling ralph-loop/SKILL.md. Reuse the approved autopilot and existing state. Cancellation preserves evidence; never clear locks or assume process termination. No indefinite stop-hook loop or textual completion promise.

@@ -20,6 +20,9 @@ type Options struct {
 }
 
 func run(args []string) error {
+	if printCLIHelp(os.Stdout, args) {
+		return nil
+	}
 	if len(args) > 0 {
 		switch args[0] {
 		case "--version":
@@ -41,8 +44,14 @@ func run(args []string) error {
 			return contextCommand(args[1:])
 		case "trx":
 			return trxCommand(args[1:])
+		case "compatibility":
+			return compatibilityCommand(args[1:])
+		case "orchestrate":
+			return orchestrateCommand(args[1:])
 		case "autopilot":
 			return autopilotCommand(args[1:])
+		case "eval-compare":
+			return evalCompareCommand(args[1:])
 		case "eval":
 			return evalCommand(args[1:])
 		case "metrics":
@@ -62,26 +71,6 @@ func run(args []string) error {
 		case "run":
 			args = args[1:]
 		}
-	}
-
-	if len(args) == 1 && (args[0] == "--help" || args[0] == "-h") {
-		fmt.Println("engineering run PROJECT RUN ACTION [--file PATH --confirm --task ID --attempt N --evidence TEXT --candidate ID]")
-		fmt.Println("engineering validate REPOSITORY")
-		fmt.Println("engineering install codex REPOSITORY PROJECT")
-		fmt.Println("engineering verify CONFIG --cwd PROJECT --execute [--timeout SECONDS] [--compact [--fail-fast]]")
-		fmt.Println("engineering evidence PROJECT RUN")
-		fmt.Println("engineering delivery PROJECT RUN prepare|publish|status [--confirm]")
-		fmt.Println("engineering fix PROJECT RUN --language go|csharp --file PATH --confirm")
-		fmt.Println("engineering index PROJECT [PREFIX]")
-		fmt.Println("engineering search PROJECT LITERAL")
-		fmt.Println("engineering route --risk simple|medium|high [--read-only] [--escalate]")
-		fmt.Println("engineering context PROJECT RUN TASK")
-		fmt.Println("engineering trx RESULT.trx")
-		fmt.Println("engineering autopilot PROJECT RUN CONFIG --execute")
-		fmt.Println("engineering eval CONFIG --cwd WORKSPACE --execute [--isolated]")
-		fmt.Println("engineering metrics OBSERVATIONS.json")
-		fmt.Println("engineering --version")
-		return nil
 	}
 
 	if len(args) < 3 {
