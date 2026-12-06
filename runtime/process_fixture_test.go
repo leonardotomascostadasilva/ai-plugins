@@ -9,6 +9,7 @@ import (
 	"runtime"
 	"strings"
 	"testing"
+	"time"
 )
 
 // Only copied test binaries act as local subprocess fixtures. They never call a provider.
@@ -21,6 +22,10 @@ func init() {
 		return
 	}
 	name := strings.TrimSuffix(filepath.Base(path), ".exe")
+	if name == "codex" || name == "claude" {
+		testProviderProcess(name)
+		os.Exit(0)
+	}
 	if name != "gh" {
 		return
 	}
@@ -119,4 +124,28 @@ func testGitRepository(t *testing.T) (string, string) {
 	git("add", ".gitignore", "source.txt")
 	git("commit", "-m", "fixture")
 	return root, git("rev-parse", "HEAD")
+}
+
+func testProviderProcess(name string) {
+	switch os.Getenv("TEST_PROVIDER_MODE") {
+	case "exit":
+		os.Exit(3)
+	case "slow":
+		time.Sleep(10 * time.Second)
+	case "overflow":
+		fmt.Print(strings.Repeat("x", providerOutputLimit+1))
+	case "invalid":
+		fmt.Print("not JSON")
+	case "success":
+		if len(os.Args) < 3 || os.Args[len(os.Args)-2] != "--" {
+			os.Exit(99)
+		}
+		if name == "codex" {
+			fmt.Println(`{"type":"turn.completed","usage":{"input_tokens":10,"output_tokens":5}}`)
+		} else {
+			fmt.Println(`{"type":"result","subtype":"success","usage":{"input_tokens":10,"output_tokens":5,"cache_read_input_tokens":2,"cache_creation_input_tokens":3}}`)
+		}
+	default:
+		os.Exit(99)
+	}
 }
