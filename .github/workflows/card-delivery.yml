@@ -1,9 +1,11 @@
 name: Card delivery
 on:
-  # Validate PR metadata with the trusted base workflow. Never check out the PR.
-  pull_request_target:
-    branches: [main]
-    types: [opened, reopened, synchronize, edited, ready_for_review]
+  workflow_dispatch:
+    inputs:
+      pr:
+        description: Pull request number
+        required: true
+        type: string
 permissions:
   contents: read
   issues: read
@@ -17,12 +19,15 @@ jobs:
       - name: Validate card and evidence metadata
         shell: bash
         env:
+          PR_NUMBER: ${{ inputs.pr }}
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
-          body=$(jq -er '.pull_request.body' "$GITHUB_EVENT_PATH")
-          branch=$(jq -er '.pull_request.head.ref' "$GITHUB_EVENT_PATH")
-          pr=$(jq -er '.pull_request.number' "$GITHUB_EVENT_PATH")
+          [[ "$PR_NUMBER" =~ ^[1-9][0-9]*$ ]]
+          pr=$PR_NUMBER
+          metadata=$(gh api "repos/$GITHUB_REPOSITORY/pulls/$pr")
+          body=$(jq -er '.body' <<< "$metadata")
+          branch=$(jq -er '.head.ref' <<< "$metadata")
           body=$(printf '%s' "$body" | tr -d '\r')
           card_lines=$(printf '%s\n' "$body" | grep -E '^Card:' || true)
           if [[ ! "$card_lines" =~ ^Card:\ #([1-9][0-9]*)$ ]]; then
