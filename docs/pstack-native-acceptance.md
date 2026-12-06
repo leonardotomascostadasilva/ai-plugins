@@ -31,3 +31,44 @@ Use matched repository revisions, models and permissions. Fresh sessions; no gra
 Compare the prior fstack behavior, stock agent and pstack port with matched configuration where practical. Report measured tokens per successful run, rework, elapsed time and acceptance rate; unknown remains unknown. Use the existing local runtime only when it supports the required test. The current eval CLI does not itself guarantee blinded prompt behavior or native trace capture.
 
 Use paid/live model calls only with explicit authorization. Do not claim cross-family equivalence when the provider exposes only one model family. Do not claim a background loop, native tool call, or permission boundary that the installed client did not actually provide.
+
+## Release 1.0.0 acceptance record
+
+Record the release SHA, OS, provider CLI version, model configuration and evidence
+location for each live acceptance run. Run in disposable projects with scoped permissions.
+Keep live acceptance open until actual provider events and independent checks support the result.
+
+### Observed on macOS
+
+- The 85-file import at `9ff61e5260a608b03833337f8fbf8fd08a9a7b33` matched the
+  pinned upstream tarball byte for byte. The release has provider adaptations in
+  the wrapper and 14 skill entrypoints. The license, playbooks and principles matched.
+- At `136278c3dd38ab1a3ba9c534a912362191c6db1b`, the repository validator, unit
+  tests, vet, fresh race suite and gofmt passed on the tree from PR #146. Race
+  statement coverage was 73.5%. The 62.3% coverage gate passed. The release
+  target of 80% remains open.
+- At `136278c3dd38ab1a3ba9c534a912362191c6db1b`, macOS amd64 and arm64 and
+  Windows amd64 and arm64 cross-builds succeeded.
+- At `bef1647f7451cf7b18cddc56cf7ee15c787b9011`, the Codex installer populated
+  122 managed files in a disposable macOS project and reported the same count on
+  reinstall. The installed wrapper was present.
+- At that same SHA, Claude Code validated the marketplace and strict pstack plugin manifest locally.
+  It reported a marketplace-description warning and a plugin-icon warning.
+- Live model calls and matched token measurements remain pending.
+
+### Pending native scenarios
+
+| Capability | Acceptance evidence |
+| --- | --- |
+| Pstack on Codex and Claude Code (#119, #32) | In each client, load the release plugin, invoke the documented entrypoint and capture actual skill opens. For an ambiguous task, observe requirements questions and approval before edits. Resume the same authorized task through the other provider without repeating completed work. |
+| Approval and delivery (#31) | Confirm unapproved work makes no edits or PR, changes to approval or candidate invalidate evidence, failing checks block delivery and rerunning an authorized delivery resumes the same PR. See [card delivery](card-delivery.md) and [provider acceptance](provider-acceptance.md). |
+| Thermos (#130) | Collect native agent events for distinct correctness, security and maintainability reviews on one snapshot. Confirm deduplication, stale review rejection and an explicit incomplete result when delegation is unavailable. |
+| Continual learning (#128) | Reuse an unchanged transcript, then change it and repeat. Confirm bounded state, duplicate suppression, independent conflict review, secret exclusion and stale-proposal rejection. Verify a rejected proposal preserves existing project instructions. |
+| Ralph Loop and Orchestrate (#136, #34) | On macOS and Windows, cancel active execution, confirm the previous process has stopped, then recover from saved state. Demonstrate independent verification and correct stops on uncertain usage or exhausted budget. Verify isolation and reconciliation once parallel writing is implemented. |
+| Samwise (#142, #144) | Observe recurrence from equivalent real findings across PRs, verify negative and positive fixtures and check stale candidate evidence. Exercise PR discovery and periodic execution after implementation using offline fixtures first. Install recurring jobs only with separate explicit consent. |
+| Engineering .NET (#142) | Exercise an approved architecture rule on clean, failing and corrected Domain, Infrastructure, Api and Worker fixtures. Collect Samwise prevention evidence alongside format, build and test results. |
+| Matched evaluation (#35) | After paired execution is implemented, verify a clean baseline and actual treatment activation in separate worktrees. Record provider events and observed input, output and cached tokens when available, alongside elapsed time, retries, independent checks and acceptance. Record missing metrics as unknown. |
+
+The [installation guide](../README.md) provides local installation commands.
+Use the local Claude plugin directory from the release checkout and the Codex
+installer built from that same checkout.
