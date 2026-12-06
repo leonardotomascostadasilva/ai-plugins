@@ -25,6 +25,8 @@ func run(args []string) error {
 		case "--version":
 			fmt.Println(version)
 			return nil
+		case "fix":
+			return fixCommand(args[1:])
 		case "index":
 			return indexCommand(args[1:])
 		case "search":
@@ -59,6 +61,7 @@ func run(args []string) error {
 		fmt.Println("engineering validate REPOSITORY")
 		fmt.Println("engineering install codex REPOSITORY PROJECT")
 		fmt.Println("engineering verify CONFIG --cwd PROJECT --execute [--timeout SECONDS] [--compact [--fail-fast]]")
+		fmt.Println("engineering fix PROJECT RUN --language go|csharp --file PATH --confirm")
 		fmt.Println("engineering index PROJECT [PREFIX]")
 		fmt.Println("engineering search PROJECT LITERAL")
 		fmt.Println("engineering route --risk simple|medium|high [--read-only] [--escalate]")
