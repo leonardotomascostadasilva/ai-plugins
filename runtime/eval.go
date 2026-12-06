@@ -31,16 +31,18 @@ type evalAttempt struct {
 }
 
 type evalResult struct {
-	Scenario string         `json:"scenario"`
-	Variant  string         `json:"variant"`
-	Provider string         `json:"provider"`
-	Model    string         `json:"model"`
-	Run      providerResult `json:"run"`
-	Checks   []CheckResult  `json:"checks"`
-	Accepted bool           `json:"accepted"`
-	Reason   string         `json:"reason,omitempty"`
-	Attempts []evalAttempt  `json:"attempts"`
-	Tokens   *int64         `json:"total_tokens"`
+	Revision  string         `json:"revision,omitempty"`
+	Scenario  string         `json:"scenario"`
+	Variant   string         `json:"variant"`
+	Provider  string         `json:"provider"`
+	Model     string         `json:"model"`
+	Run       providerResult `json:"run"`
+	Checks    []CheckResult  `json:"checks"`
+	Accepted  bool           `json:"accepted"`
+	Retryable bool           `json:"retryable"`
+	Reason    string         `json:"reason,omitempty"`
+	Attempts  []evalAttempt  `json:"attempts"`
+	Tokens    *int64         `json:"total_tokens"`
 }
 
 func protectedDigests(root string, paths []string) (map[string]string, error) {
@@ -119,6 +121,7 @@ func evaluate(parent context.Context, root string, config evalConfig, runner pro
 		}
 		result.Run, err = runner(ctx, request)
 		result.Checks = nil
+		result.Retryable = false
 		usageErr := budget.observe(config.Provider, result.Run.Usage)
 		result.Attempts = append(result.Attempts, evalAttempt{Run: result.Run})
 		if err != nil {
@@ -163,6 +166,7 @@ func evaluate(parent context.Context, root string, config evalConfig, runner pro
 			result.Reason = ""
 			return result, nil
 		}
+		result.Retryable = true
 		result.Reason = "independent checks failed: " + strings.Join(failed, ", ")
 		// Start a fresh bounded attempt only for observed verification failures.
 		request.Prompt = config.Prompt + "\nRepair the current workspace. Independent checks failed: " + strings.Join(failed, ", ")
@@ -171,11 +175,12 @@ func evaluate(parent context.Context, root string, config evalConfig, runner pro
 
 func evalCommand(args []string) error {
 	if len(args) == 0 {
-		return errors.New("usage: engineering eval CONFIG --cwd WORKSPACE --execute")
+		return errors.New("usage: engineering eval CONFIG --cwd WORKSPACE --execute [--isolated]")
 	}
 	flags := flag.NewFlagSet("eval", flag.ContinueOnError)
 	root := flags.String("cwd", "", "fresh trusted disposable workspace")
 	confirmed := flags.Bool("execute", false, "authorize provider and verification commands")
+	isolated := flags.Bool("isolated", false, "use and discard a detached worktree at source HEAD")
 	if err := flags.Parse(args[1:]); err != nil {
 		return err
 	}
@@ -194,7 +199,13 @@ func evalCommand(args []string) error {
 	if err := readJSON(args[0], &config); err != nil {
 		return err
 	}
-	result, runErr := evaluate(context.Background(), path, config, runProvider)
+	var result evalResult
+	var runErr error
+	if *isolated {
+		result, runErr = evaluateIsolated(context.Background(), path, config, runProvider)
+	} else {
+		result, runErr = evaluate(context.Background(), path, config, runProvider)
+	}
 	if err := json.NewEncoder(os.Stdout).Encode(result); err != nil {
 		return err
 	}

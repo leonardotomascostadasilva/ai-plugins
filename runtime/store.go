@@ -183,6 +183,12 @@ func execute(project, name, action string, options Options) (RunStatus, error) {
 		defer release()
 	}
 
+	return executeLocked(project, run, action, options)
+}
+
+// Caller must hold the run lock for mutations.
+func executeLocked(project, run, action string, options Options) (RunStatus, error) {
+	mutating := action != "init" && action != "status"
 	path := filepath.Join(run, "state.json")
 	var state State
 	if err := readJSON(path, &state); err != nil {
