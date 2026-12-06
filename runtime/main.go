@@ -25,6 +25,8 @@ func run(args []string) error {
 		case "--version":
 			fmt.Println(version)
 			return nil
+		case "metrics":
+			return metricsCommand(args[1:])
 		case "verify":
 			return verifyCommand(args[1:])
 		case "validate":
@@ -47,6 +49,7 @@ func run(args []string) error {
 		fmt.Println("engineering validate REPOSITORY")
 		fmt.Println("engineering install codex REPOSITORY PROJECT")
 		fmt.Println("engineering verify CONFIG --cwd PROJECT --execute [--timeout SECONDS] [--compact [--fail-fast]]")
+		fmt.Println("engineering metrics OBSERVATIONS.json")
 		fmt.Println("engineering --version")
 		return nil
 	}
