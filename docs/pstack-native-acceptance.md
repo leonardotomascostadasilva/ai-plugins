@@ -76,3 +76,7 @@ installer built from that same checkout.
 ### Additional observed offline evidence
 
 At a20e5cc1ed900ab24638871d6d186ae835f33f9f, the maintainer reported successful validator, vet, race suite, coverage gate and gofmt on macOS. Runtime statement coverage was 70.2%, coveragegate 78.3%, aggregate 70.4% against the 62.3% floor. No live provider acceptance or 80% coverage claim is made.
+
+### Samwise release disposition
+
+The maintainer confirmed the complete offline race suite at ebc69bb (76.2% aggregate coverage, above the 62.3% floor) and real .NET consumer acceptance at dfce586 (TestGardenDotnetConsumer PASS, 3.14 seconds on macOS). Issue #142 is closed as the scoped local implementation is accepted by the maintainer. Actual OS-scheduled execution, native semantic PR review, agent behavior and live provider acceptance are deferred to post-release validation; these are not claimed as passed. No scheduler has been installed. The 80% coverage target remains outstanding.
