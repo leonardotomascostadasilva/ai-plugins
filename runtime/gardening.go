@@ -7,11 +7,14 @@ import (
 	"os"
 	"path/filepath"
 	"regexp"
+	"slices"
 	"strings"
 	"time"
 )
 
 var gardenKeyPattern = regexp.MustCompile(`^[a-z0-9][a-z0-9._/-]{0,159}$`)
+
+const gardenFileLimit = 2 << 20
 
 type gardenRule struct {
 	Key          string `json:"key"`
@@ -25,10 +28,11 @@ type gardenConfig struct {
 }
 
 type gardenObservation struct {
-	Key      string `json:"key"`
-	Snapshot string `json:"snapshot"`
-	Count    int    `json:"count"`
-	Passed   bool   `json:"passed"`
+	Key               string   `json:"key"`
+	Snapshot          string   `json:"snapshot"`
+	Count             int      `json:"count"`
+	Passed            bool     `json:"passed"`
+	PreviousSnapshots []string `json:"previous_snapshots,omitempty"`
 }
 
 type gardenEvidence struct {
@@ -74,7 +78,15 @@ func validateGarden(config gardenConfig) error {
 func observeGarden(ledger map[string]gardenObservation, key, snapshot string, passed bool) {
 	entry := ledger[key]
 	if entry.Snapshot != snapshot {
-		entry.Count++
+		index := slices.Index(entry.PreviousSnapshots, snapshot)
+		if index == -1 {
+			entry.Count++
+		} else {
+			entry.PreviousSnapshots = slices.Delete(entry.PreviousSnapshots, index, index+1)
+		}
+		if entry.Snapshot != "" {
+			entry.PreviousSnapshots = append(entry.PreviousSnapshots, entry.Snapshot)
+		}
 	}
 	entry.Key, entry.Snapshot, entry.Passed = key, snapshot, passed
 	ledger[key] = entry
@@ -90,7 +102,7 @@ func gardenRead(path string, value any) error {
 	if err != nil {
 		return err
 	}
-	if !info.Mode().IsRegular() || info.Size() > 2<<20 {
+	if !info.Mode().IsRegular() || info.Size() > gardenFileLimit {
 		return errors.New("gardening file must be a bounded regular file")
 	}
 	return readJSON(path, value)
@@ -129,7 +141,7 @@ func gardenCommand(args []string) error {
 		return errors.New("approved gardening policy required")
 	}
 	info, err := os.Lstat(args[2])
-	if err != nil || !info.Mode().IsRegular() || info.Size() > 2<<20 {
+	if err != nil || !info.Mode().IsRegular() || info.Size() > gardenFileLimit {
 		return errors.New("invalid gardening config file")
 	}
 	data, err := os.ReadFile(args[2])
@@ -171,13 +183,22 @@ func gardenCommand(args []string) error {
 		positive := runCheck(rule.Positive, root, 60*time.Second)
 		ok := gardenPairPassed(rule, negative, positive)
 		observeGarden(ledger, rule.Key, snapshot, ok)
-		report = append(report, ledger[rule.Key])
+		observation := ledger[rule.Key]
+		observation.PreviousSnapshots = nil
+		report = append(report, observation)
 		passed = passed && ok
 	}
 	if len(ledger) > 4096 {
 		return errors.New("gardening ledger capacity exceeded")
 	}
-	if err := save(ledgerPath, ledger); err != nil {
+	data, err = json.MarshalIndent(ledger, "", "  ")
+	if err != nil {
+		return err
+	}
+	if len(data) > gardenFileLimit {
+		return errors.New("gardening ledger size limit exceeded")
+	}
+	if err := writeAtomic(ledgerPath, data, 0600); err != nil {
 		return err
 	}
 	if err := json.NewEncoder(os.Stdout).Encode(report); err != nil {
