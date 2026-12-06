@@ -1,157 +1,57 @@
-# AI Plugins
+# AI Plugins · pstack
 
-One command for adaptive software engineering in Claude Code and Codex. The orchestrator invokes specialized skills and agents as needed, with concise context, evidence-driven verification and explicit approval boundaries.
+A faithful port of Lauren Tan's [pstack](https://github.com/poteto/plugins/tree/74dd2291e8e37b12fd6dc49b2acbd655c6bdaf12/pstack), for Claude Code and Codex. The original structure, 34 skills, 20 principle skills, 16 playbooks, 29 references, wrapper agent and decision-log helper are retained. See [upstream parity contract](docs/pstack-parity.md), [pinned inventory](docs/pstack-upstream-inventory.tsv) and [MIT license](plugins/pstack/LICENSE).
 
-## Local-first quickstart
+The three control/deslop skills from cursor-team-kit are bundled under [their own MIT license](plugins/pstack/LICENSE.cursor-team-kit). The old engineering plugin remains available separately for existing callers; pstack never requires its orchestration. The Go runtime is optional local tooling.
 
-A trusted platform-specific engineering executable and an authenticated Claude Code or Codex CLI are required. See [binary distribution](docs/distribution.md). No remote repository, GitHub issue, PR, extra API key or server is needed for application work.
+## Use pstack in Claude Code
 
-1. Open the application directory with the installed plugin (Claude) or project adapter (Codex).
-2. Invoke engineering-mode with your goal. Refine requirements with the main session and explicitly approve the final specification. This approval covers the derived plan; material scope changes require new alignment.
-3. The main session dispatches native agents sequentially and uses the local scheduler to persist the approved specification, task claims, attempts and evidence. Do not authorize unrelated or external actions.
-4. Review the local changes and evidence. No automatic commit, push or merge.
-
-Local files: `.engineering/runs/<name>/spec.md` and `state.json` (including plan and results), and optional compact `context.md`. Resume by invoking engineering-mode with the existing run name and asking to resume from its state. A running task requires confirmation that the old worker has stopped before recovery. A stale lock requires manual inspection; never delete an active lock.
-
-The scheduler is a deterministic local state machine, not a native process launcher or security boundary. One task at a time per run; use one active run per project. Worktree isolation and parallel dispatch are not implemented. Candidate IDs and evidence are supplied by the orchestrator; the runtime fingerprints project files and rejects stale evidence; initial Claude user feedback is positive; full traced provider acceptance remains incomplete. See [local CLI reference](docs/local-first.md).
-
-## Experimental multi-agent team (Claude Code + Codex)
-
-Clone the repository from `main`. Use a disposable target project first.
-
-Claude Code: place the verified binary on PATH as engineering (engineering.exe on Windows), confirm engineering --version, then from the target project run `claude --plugin-dir /absolute/path/to/ai-plugins/plugins/engineering`, then `/engineering:engineering-mode <goal>`.
-
-Codex: run `engineering install codex /absolute/path/to/ai-plugins /absolute/path/to/target` using the verified binary, then start Codex from the trusted target directory and invoke `$engineering-mode <goal>`. The installer refuses conflicting project config; review and merge the role configuration manually if needed. The Codex adapter has its own entrypoint and role prompts; the remaining Claude-specific skills are not automatically installed in Codex.
-
-For implementation, both entrypoints select native agents by risk. Simple: alignment, implementer, independent verifier (including diff review). Medium: add planner/explorer when useful and separate reviewer. High: use all six roles and deep refinement. The main session asks material questions, coordinates dependencies and reports evidence. No external API client or permission bypass. Task state persists locally; native agent dispatch remains session-bound.
-
-### Mandatory alignment
-
-Every implementation request requires explicit human alignment in the main session; discovery and requirements delegation scale with risk. For consequential decisions, the orchestrator asks independent questions in rounds, recommends answers, and waits. Confirm the agreed scope, decisions and acceptance criteria before planning or code edits. If new material requirements emerge, reopen alignment. A clear task needs only a short confirmation; read-only requests bypass this gate. This is a model-level instruction, not a deterministic write guard.
-
-### Cooperative records
-
-For substantial work use the persisted [workflow record](docs/workflow-record.md) and [task handoffs](docs/handoffs.md) through `engineering run`. The legacy standalone record validators have been retired.
-
-### Smoke test
-
-See [team-smoke](examples/team-smoke/README.md) for the deliberately failing fixture. Run local checks from the plugin repository:
+From a disposable application directory, using a trusted local clone:
 
 ```sh
-cd runtime
-go run . validate ..
-go test ./...
-go vet ./...
+claude --plugin-dir /absolute/path/to/ai-plugins/plugins/pstack
 ```
 
-See [provider acceptance and benchmark protocol](docs/provider-acceptance.md). Live provider tests require installed, authenticated CLIs. A successful fixture repair alone does not prove delegation; inspect native agent events.
-
-## Install
-
-In Claude Code, inside your application repository:
+Then invoke `/pstack:poteto-mode <goal>`. Standalone skills retain the original names (for example `/pstack:arena`, `/pstack:how` and `/pstack:setup-pstack`). Install from the marketplace after the port is validated and merged:
 
 ```text
 /plugin marketplace add leonardotomascostadasilva/ai-plugins
-/plugin install engineering@ai-plugins
+/plugin install pstack@ai-plugins
 ```
 
-The marketplace is private; your GitHub credentials must have access. Reload plugins or restart Claude Code if needed. See [marketplace installation](https://code.claude.com/docs/en/plugin-marketplaces).
+## Use pstack in Codex
 
-## Use one command
-
-```text
-/engineering:engineering-mode <describe your problem or goal>
-```
-
-You do not need to select individual skills. Engineering Mode uses Claude's native Skill tool to invoke the appropriate workflow, and delegates to specialist agents only when useful. It continues in the same conversation after any required approvals.
-
-### Examples
-
-```text
-/engineering:engineering-mode Explain how our MongoDB outbox preserves ordering.
-
-/engineering:engineering-mode Fix duplicate event publication; reproduce the bug and verify the fix.
-
-/engineering:engineering-mode Implement Redis backplane invalidation across five API instances. Preserve API contracts and test failure paths.
-
-/engineering:engineering-mode Review the current diff for concurrency bugs and unnecessary abstractions.
-
-/engineering:engineering-mode Resume the approved plan from .engineering/checkpoints/outbox.md.
-
-/engineering:engineering-mode Set up project-specific verification for this API.
-
-/engineering:engineering-mode Prepare a pull request for the verified changes.
-```
-
-| Problem | Typical routing |
-| --- | --- |
-| Understand code | How, Explorer if needed |
-| Bug or feature | Risk-adaptive pipeline with human alignment; use Debug, TDD, Spec, Architect or Plan as supporting skills when needed |
-| Review | Verify and independent Reviewer when useful |
-| Maintenance | Triage or Gardening |
-| Improve the harness | Reflect, Automate Me or Constrain |
-| Delivery | Ship, only if explicitly requested |
-
-Human alignment and independent verification are required; agent count scales with risk. Approve the refined specification once, then continue autonomously within that scope. New material risks, missing evidence or scope changes may require another decision. No automatic merge, deployment or production access.
-
-## Model routing
-
-Claude: start with `claude --model opus` or select `/model opus` for the chief session. Native subagent defaults: explorer/verifier Haiku, requirements Opus, planner/implementer/reviewer Sonnet. High-risk review may request Opus and complex verification Sonnet. Check actual model names in native agent events; account policies may override defaults. Codex uses the selected model with low/medium/high role-specific reasoning effort; no fixed model IDs. Neither provider uses an extra API client.
-
-Reuse compact discovery references from context.md rather than repeating broad searches. Independent reviewer/verifier must inspect the current diff and execute actual checks. No measured token savings yet.
-
-## Update
-
-```text
-/plugin marketplace update ai-plugins
-/plugin update engineering@ai-plugins
-```
-
-## Run from a local clone
-
-macOS:
+Build the existing local installer, then install the full canonical skill tree and native wrapper agent into a trusted disposable target. Go 1.23+ is needed for development/build only.
 
 ```sh
-git clone https://github.com/leonardotomascostadasilva/ai-plugins.git
-cd ai-plugins
-PLUGIN_DIR="$(pwd)/plugins/engineering"
-cd /path/to/application
-claude --plugin-dir "$PLUGIN_DIR"
+cd /absolute/path/to/ai-plugins/runtime
+go build -o /tmp/engineering .
+/tmp/engineering install codex /absolute/path/to/ai-plugins /absolute/path/to/target
+cd /absolute/path/to/target
+codex
 ```
 
-Windows PowerShell:
+Invoke `$poteto-mode <goal>`. Windows: build to an engineering.exe path and invoke it from PowerShell with native paths. The installer preserves user-owned files; it only retires unchanged files recorded by an older managed installation, and refuses changed legacy files. It installs the wrapper as a native .codex/agents/poteto-agent.toml and does not rewrite an unmanaged .codex/config.toml. Review any conflicting manually installed skills or old project configuration before retrying. Native agent tools and permissions depend on the installed Codex version and account.
 
-```powershell
-git clone https://github.com/leonardotomascostadasilva/ai-plugins.git
-Set-Location ai-plugins
-$PluginDir = Join-Path (Get-Location).Path 'plugins/engineering'
-Set-Location C:/path/to/application
-claude --plugin-dir "$PluginDir"
-```
+## What is adapted
 
-## Components
+Read the [native provider bridge](plugins/pstack/skills/poteto-mode/references/provider-bridge.md). All 16 original playbooks and all 20 principle skills remain unchanged. The 14 operational skill entrypoints and the wrapper agent receive a provider-bridge overlay. Native metadata, the 3 external skills, and packaging are additions. The bridge translates native agents, model preferences, scoped transcript paths, todo lists, controls and looping. Missing cross-model panels, unavailable transcript sources and unsupported tools must be disclosed, not simulated. No automatic merge, deployment, destructive cleanup or permissions bypass.
 
-The main session coordinates; Explorer, Requirements, Planner, Implementer, Reviewer and Verifier are specialist subagents. Individual skills remain available as `/engineering:<name>` for optional direct use. See [skills directory](plugins/engineering/skills/) and [agents directory](plugins/engineering/agents/).
+Use `setup-pstack` to configure supported models; no Cursor-only model names are forced. Keep decisions and checkpoints local unless publishing is authorized. For the original Cursor usage and philosophy see the [upstream README](plugins/pstack/README.md).
 
-Keep application-specific knowledge in a concise CLAUDE.md and linked project documentation. Use project-local verification, checkpoints and feedback only when useful.
+## Validation
 
-## Component authoring
-
-See the [responsibility audit](docs/responsibility-audit.md). Claude agent bodies are canonical; CI rejects Codex instruction drift. For optional local bounded command execution see [worker loop](docs/worker-loop.md).
-
-Use the [minimal templates](templates/) and [component design policy](docs/component-design.md). Add roles only for a distinct responsibility, permissions, context or independent judgment; reuse existing skills first. The validator checks size budgets and provider role parity; behavioral quality needs evals.
-
-## Validation and development
+From runtime:
 
 ```sh
-cd runtime
 go run . validate ..
-go test ./...
 go vet ./...
-claude plugin validate .
-claude plugin validate ./plugins/engineering --strict
+go test -race -count=1 ./...
+gofmt -l .
+go test -count=1 -coverprofile=/tmp/pstack-coverage.out .
+go run ./cmd/coveragegate -profile /tmp/pstack-coverage.out
 ```
 
-Go is required only to build the runtime and run development tests. See [native evals](plugins/engineering/evals/README.md), [verification harness](docs/verification-harness.md), [risk policy](docs/risk-policy.md), [feedback](docs/feedback.md), [trust ladder](docs/trust-ladder.md), [opt-in routines](docs/automation.md) and [principles](plugins/engineering/docs/principles.md).
+Formatting output must be empty. The validator checks all 85 pinned upstream identities and the native wrapper mapping. This is offline structure/installation verification, not proof of provider behavior. Native installation and live acceptance remain required; see [port verification](docs/pstack-native-acceptance.md).
 
-This is model-driven orchestration, not a deterministic workflow engine. Tool permissions and approval prompts still apply. The optional runner is not a sandbox. Runtime routing and token savings have not yet been benchmarked.
+The prior README is available as [legacy engineering guide](docs/legacy-engineering.md); its relative paths were written for the repository root and legacy commands are not the pstack flow. Runtime documentation remains under docs/.

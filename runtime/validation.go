@@ -109,7 +109,11 @@ func validateRepository(root string) error {
 		if manifest.Name != entry.Name {
 			return fmt.Errorf("plugin name mismatch: %s", entry.Name)
 		}
-		if err := validatePlugin(plugin); err != nil {
+		if entry.Name == "pstack" {
+			if err := validatePstack(root, plugin); err != nil {
+				return err
+			}
+		} else if err := validatePlugin(plugin); err != nil {
 			return err
 		}
 	}
