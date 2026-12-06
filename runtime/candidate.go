@@ -6,6 +6,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"io/fs"
 	"os"
 	"path/filepath"
 	"strings"
@@ -23,7 +24,7 @@ func fingerprint(project string) (string, error) {
 		return "", err
 	}
 	digest := sha256.New()
-	err = filepath.WalkDir(root, func(path string, entry os.DirEntry, walkErr error) error {
+	visit := func(path string, entry os.DirEntry, walkErr error) error {
 		if walkErr != nil {
 			return walkErr
 		}
@@ -35,7 +36,7 @@ func fingerprint(project string) (string, error) {
 			return err
 		}
 		name := filepath.ToSlash(relative)
-		if name == ".git" || name == ".engineering" {
+		if name == ".git" || name == ".engineering" || strings.HasPrefix(name, ".engineering/") {
 			if entry.IsDir() {
 				return filepath.SkipDir
 			}
@@ -81,7 +82,34 @@ func fingerprint(project string) (string, error) {
 		}
 		_, _ = digest.Write(content[:])
 		return nil
-	})
+	}
+	if _, statErr := os.Lstat(filepath.Join(root, ".git")); statErr == nil {
+		paths, listErr := gitSourceFiles(root)
+		if listErr != nil {
+			return "", listErr
+		}
+		for _, name := range paths {
+			path := filepath.Join(root, filepath.FromSlash(name))
+			info, statErr := os.Lstat(path)
+			if os.IsNotExist(statErr) {
+				continue
+			}
+			if statErr != nil {
+				return "", statErr
+			}
+			parent, resolveErr := filepath.EvalSymlinks(filepath.Dir(path))
+			if resolveErr != nil || parent != filepath.Dir(path) || info.IsDir() {
+				return "", fmt.Errorf("unsupported candidate path: %s", name)
+			}
+			if err := visit(path, fs.FileInfoToDirEntry(info), nil); err != nil {
+				return "", err
+			}
+		}
+	} else if os.IsNotExist(statErr) {
+		err = filepath.WalkDir(root, visit)
+	} else {
+		return "", statErr
+	}
 	if err != nil {
 		return "", err
 	}

@@ -192,12 +192,28 @@ func execute(project, name, action string, options Options) (RunStatus, error) {
 		return RunStatus{}, fmt.Errorf("invalid persisted state: %w", err)
 	}
 
-	digest, err := specHash(run)
+	spec, err := os.ReadFile(filepath.Join(run, "spec.md"))
 	if err != nil {
 		return RunStatus{}, err
 	}
+	digest := hash(spec)
 
 	if mutating {
+		if action == "verification" || action == "gate" {
+			approvedChecks, err := checkPolicy(string(spec))
+			if err != nil {
+				return RunStatus{}, err
+			}
+			if approvedChecks != "" && action == "verification" {
+				return RunStatus{}, errors.New("approved spec requires gate, not free-form verification")
+			}
+			if action == "gate" {
+				if err := executeGate(project, path, &state, options, digest, approvedChecks); err != nil {
+					return RunStatus{}, err
+				}
+				action = "status"
+			}
+		}
 		if action == "review" || action == "verification" {
 			current, err := candidateCurrent(project, state)
 			if err != nil {
@@ -207,8 +223,10 @@ func execute(project, name, action string, options Options) (RunStatus, error) {
 				return RunStatus{}, errors.New("candidate changed or missing fingerprint; register a new candidate")
 			}
 		}
-		if err := mutate(&state, action, options, digest); err != nil {
-			return RunStatus{}, err
+		if action != "status" {
+			if err := mutate(&state, action, options, digest); err != nil {
+				return RunStatus{}, err
+			}
 		}
 		if action == "candidate" {
 			state.CandidateFingerprint, err = fingerprint(project)
