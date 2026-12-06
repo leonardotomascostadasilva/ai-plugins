@@ -25,6 +25,10 @@ func run(args []string) error {
 		case "--version":
 			fmt.Println(version)
 			return nil
+		case "index":
+			return indexCommand(args[1:])
+		case "search":
+			return searchCommand(args[1:])
 		case "route":
 			return routeCommand(args[1:])
 		case "context":
@@ -55,6 +59,8 @@ func run(args []string) error {
 		fmt.Println("engineering validate REPOSITORY")
 		fmt.Println("engineering install codex REPOSITORY PROJECT")
 		fmt.Println("engineering verify CONFIG --cwd PROJECT --execute [--timeout SECONDS] [--compact [--fail-fast]]")
+		fmt.Println("engineering index PROJECT [PREFIX]")
+		fmt.Println("engineering search PROJECT LITERAL")
 		fmt.Println("engineering route --risk simple|medium|high [--read-only] [--escalate]")
 		fmt.Println("engineering context PROJECT RUN TASK")
 		fmt.Println("engineering trx RESULT.trx")
