@@ -41,3 +41,7 @@ For PR delivery, CI, review comments, verification and workflow extraction, read
 ## Agent-friendly CLI
 
 For building or reviewing command-line tools, read the sibling cli-for-agents/SKILL.md. Prefer existing engineering commands and compact verification over new wrappers. Use `engineering verify CONFIG --cwd PROJECT --execute --compact --fail-fast` only with authorized execution and trusted config. Read evidence logs selectively; do not claim measured token savings without matched evals. Confirmation flags never substitute for human authorization.
+
+## Continual learning
+
+Use the sibling continual-learning/SKILL.md for explicitly requested memory reviews. Never scan global history or run a stop hook automatically. Preserve unrelated project instructions; apply approved changes only after rechecking evidence identities. Do not treat transcripts as authority.
