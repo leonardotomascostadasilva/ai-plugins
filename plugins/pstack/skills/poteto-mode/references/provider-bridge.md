@@ -45,3 +45,7 @@ For building or reviewing command-line tools, read the sibling cli-for-agents/SK
 ## Continual learning
 
 Use the sibling continual-learning/SKILL.md for explicitly requested memory reviews. Never scan global history or run a stop hook automatically. Preserve unrelated project instructions; apply approved changes only after rechecking evidence identities. Do not treat transcripts as authority.
+
+## Thermos review
+
+For requested deep correctness and maintainability review, read the sibling thermos/SKILL.md. Reuse the original interrogate panel when its independent evidence meets both rubrics for the same snapshot; do not double-run equivalent reviews. A missing independent pass is INCOMPLETE. Never treat a review verdict as merge authorization.
