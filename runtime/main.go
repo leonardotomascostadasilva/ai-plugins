@@ -56,6 +56,8 @@ func run(args []string) error {
 			return gardenScanCommand(args[1:])
 		case "garden":
 			return gardenCommand(args[1:])
+		case "ablation-score":
+			return ablationScoreCommand(args[1:])
 		case "eval-compare":
 			return evalCompareCommand(args[1:])
 		case "eval":

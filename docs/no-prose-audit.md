@@ -40,3 +40,7 @@ Rubric per task (0–10): mandatory correctness probes 4, concurrency/integrity 
 - No live provider runs or judge runs performed. No documents have been proven unused. No measured token savings, no scores, no empirical pruning.
 
 Next: implement opt-in local evidence capture, verify variant code equivalence and provider isolation, lock tasks/probes/model/budgets, obtain explicit paid-run approval, execute experiments, then apply approved non-protected pruning. 
+
+## Deterministic scoring gate
+
+Run `engineering ablation-score RESULTS.json` after independent audit. It accepts the preregistered two-task, eighteen-trial matrix, rejects missing/duplicate trials, reused evidence digests, out-of-range scores and unverified conditions, transcript audits or judge blindness. Mandatory correctness and scope failures disqualify a condition. It calculates medians and compares eligible conditions from smallest to largest, applying the registered two-point improvement and no-regression rule. The input contains submitted audit attestations, not independently proven facts. It reports a candidate selection only; it does not delete files or authorize pruning. Test fixtures are synthetic and do not count as live trials.
