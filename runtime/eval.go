@@ -175,12 +175,13 @@ func evaluate(parent context.Context, root string, config evalConfig, runner pro
 
 func evalCommand(args []string) error {
 	if len(args) == 0 {
-		return errors.New("usage: engineering eval CONFIG --cwd WORKSPACE --execute [--isolated]")
+		return errors.New("usage: engineering eval CONFIG --cwd WORKSPACE --execute [--isolated] [--evidence-dir NEW_DIR]")
 	}
 	flags := flag.NewFlagSet("eval", flag.ContinueOnError)
 	root := flags.String("cwd", "", "fresh trusted disposable workspace")
 	confirmed := flags.Bool("execute", false, "authorize provider and verification commands")
 	isolated := flags.Bool("isolated", false, "use and discard a detached worktree at source HEAD")
+	evidenceDir := flags.String("evidence-dir", "", "opt-in local raw evidence in a new directory outside the repository")
 	if err := flags.Parse(args[1:]); err != nil {
 		return err
 	}
@@ -201,7 +202,12 @@ func evalCommand(args []string) error {
 	}
 	var result evalResult
 	var runErr error
-	if *isolated {
+	if *evidenceDir != "" {
+		if !*isolated {
+			return errors.New("evidence capture requires --isolated")
+		}
+		result, runErr = evaluateWithEvidence(context.Background(), path, config, *evidenceDir, runProvider)
+	} else if *isolated {
 		result, runErr = evaluateIsolated(context.Background(), path, config, runProvider)
 	} else {
 		result, runErr = evaluate(context.Background(), path, config, runProvider)

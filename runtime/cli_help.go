@@ -31,7 +31,7 @@ var cliHelpEntries = []cliHelpEntry{
 	{"engineering context PROJECT RUN TASK", "engineering context . counter fix"},
 	{"engineering trx RESULT.trx", "engineering trx results.trx"},
 	{"engineering autopilot PROJECT RUN CONFIG --execute", "engineering autopilot . counter config.json --execute"},
-	{"engineering eval CONFIG --cwd WORKSPACE --execute [--isolated]", "engineering eval scenarios.json --cwd . --execute --isolated"},
+	{"engineering eval CONFIG --cwd WORKSPACE --execute [--isolated] [--evidence-dir NEW_DIR]", "engineering eval scenarios.json --cwd . --execute --isolated"},
 	{"engineering metrics OBSERVATIONS.json", "engineering metrics observations.json"},
 	{"engineering --version", "engineering --version"},
 }

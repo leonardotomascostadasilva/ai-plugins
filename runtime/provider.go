@@ -19,6 +19,7 @@ type providerRequest struct {
 	Root     string
 	Prompt   string
 	Timeout  time.Duration
+	Capture  func([]byte) error
 }
 
 type providerUsage struct {
@@ -80,6 +81,11 @@ func runProvider(parent context.Context, request providerRequest) (providerResul
 	cmd.Stdout, cmd.Stderr = &out, io.Discard
 	err = cmd.Run()
 	result := providerResult{Seconds: time.Since(start).Seconds(), Digest: hash(out.buffer.Bytes())}
+	if request.Capture != nil && !out.overflow {
+		if captureErr := request.Capture(out.buffer.Bytes()); captureErr != nil {
+			return result, fmt.Errorf("capture provider output: %w", captureErr)
+		}
+	}
 	if ctx.Err() != nil {
 		return result, ctx.Err()
 	}
