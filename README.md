@@ -2,7 +2,7 @@
 
 A faithful port of Lauren Tan's [pstack](https://github.com/poteto/plugins/tree/74dd2291e8e37b12fd6dc49b2acbd655c6bdaf12/pstack), for Claude Code and Codex. The original structure, 34 skills, 20 principle skills, 16 playbooks, 29 references, wrapper agent and decision-log helper are retained. See [upstream parity contract](docs/pstack-parity.md), [pinned inventory](docs/pstack-upstream-inventory.tsv) and [MIT license](plugins/pstack/LICENSE).
 
-The three control/deslop skills from cursor-team-kit are bundled under [their own MIT license](plugins/pstack/LICENSE.cursor-team-kit). The old engineering plugin remains available separately for existing callers; pstack never requires its orchestration. The Go runtime is optional local tooling.
+The three control/deslop skills from cursor-team-kit are bundled under [their own MIT license](plugins/pstack/LICENSE.cursor-team-kit). Pstack is the only plugin in this release. The Go runtime is optional local tooling.
 
 ## Use pstack in Claude Code
 
@@ -57,5 +57,3 @@ go run ./cmd/coveragegate -profile /tmp/pstack-coverage.out
 ```
 
 Formatting output must be empty. The validator checks all 85 pinned upstream identities and the native wrapper mapping. This is offline structure/installation verification, not proof of provider behavior. Native installation and live acceptance remain required; see [port verification](docs/pstack-native-acceptance.md).
-
-The prior README is available as [legacy engineering guide](docs/legacy-engineering.md); its relative paths were written for the repository root and legacy commands are not the pstack flow. Runtime documentation remains under docs/.

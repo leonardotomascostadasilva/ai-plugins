@@ -5,11 +5,6 @@
   },
   "plugins": [
     {
-      "name": "engineering",
-      "source": "./plugins/engineering",
-      "description": "Pragmatic software engineering agents and skills"
-    },
-    {
       "name": "pstack",
       "source": "./plugins/pstack",
       "description": "Upstream pstack port with native provider adapters"
