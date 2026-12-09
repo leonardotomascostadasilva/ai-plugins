@@ -7,6 +7,7 @@ import (
 	"flag"
 	"fmt"
 	"os"
+	"os/signal"
 	"path/filepath"
 	"reflect"
 	"strings"
@@ -122,6 +123,11 @@ func runApprovedAutopilot(parent context.Context, root, name string, data []byte
 		return status, err
 	}
 	defer release()
+	releaseWriter, err := acquireNamedLock(filepath.Dir(filepath.Dir(run)), "writer.lock")
+	if err != nil {
+		return status, err
+	}
+	defer releaseWriter()
 	status, err = executeLocked(root, run, "status", Options{})
 	if err != nil {
 		return status, err
@@ -260,7 +266,9 @@ func autopilotCommand(args []string) error {
 	if err != nil {
 		return err
 	}
-	status, runErr := runApprovedAutopilot(context.Background(), root, args[1], data, runProvider)
+	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt)
+	defer stop()
+	status, runErr := runApprovedAutopilot(ctx, root, args[1], data, runProvider)
 	if err := json.NewEncoder(os.Stdout).Encode(status); err != nil {
 		return err
 	}

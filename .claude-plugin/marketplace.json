@@ -5,9 +5,9 @@
   },
   "plugins": [
     {
-      "name": "engineering",
-      "source": "./plugins/engineering",
-      "description": "Pragmatic software engineering agents and skills"
+      "name": "maestro",
+      "source": "./plugins/maestro",
+      "description": "Local multi-agent engineering and verification"
     }
   ]
 }

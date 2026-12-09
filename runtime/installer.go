@@ -73,7 +73,7 @@ func installFrom(repository, project, executable string) error {
 	}
 	defer lock()
 
-	const skill = ".agents/skills/engineering-mode/"
+	const skill = ".agents/skills/maestro-mode/"
 	manifestPath, err := confined(root, skill+".installed.json")
 	if err != nil {
 		return err
@@ -83,39 +83,11 @@ func installFrom(repository, project, executable string) error {
 		return err
 	}
 
-	adapter := filepath.Join(repository, "adapters", "codex")
-	sources := map[string]string{
-		".codex/config.toml": filepath.Join(adapter, "config.toml"),
-		skill + "SKILL.md":   filepath.Join(adapter, "engineering-mode", "SKILL.md"),
-	}
-	// Install the canonical router and its on-demand references, not a second prompt tree.
-	fstack := filepath.Join(repository, "plugins", "engineering", "skills", "fstack")
-	for _, pattern := range []string{"SKILL.md", "references/*.md", "playbooks/*.md"} {
-		paths, err := filepath.Glob(filepath.Join(fstack, filepath.FromSlash(pattern)))
-		if err != nil {
-			return err
-		}
-		if len(paths) == 0 {
-			return fmt.Errorf("missing fstack components: %s", pattern)
-		}
-		for _, path := range paths {
-			rel, err := filepath.Rel(fstack, path)
-			if err != nil {
-				return err
-			}
-			sources[".agents/skills/fstack/"+filepath.ToSlash(rel)] = path
-		}
-	}
-	roles, err := filepath.Glob(filepath.Join(adapter, "agents", "*.toml"))
+	sources, err := pstackInstallSources(repository)
 	if err != nil {
 		return err
 	}
-	if len(roles) != 6 {
-		return errors.New("expected six Codex role files")
-	}
-	for _, role := range roles {
-		sources[".codex/agents/"+filepath.Base(role)] = role
-	}
+
 	binary := "engineering"
 	if runtime.GOOS == "windows" {
 		binary += ".exe"
@@ -147,7 +119,7 @@ func installFrom(repository, project, executable string) error {
 			return fmt.Errorf("refusing to overwrite: %s", path)
 		}
 		mode := os.FileMode(0644)
-		if key == skill+binary {
+		if key == skill+binary || strings.HasSuffix(key, ".sh") {
 			mode = 0755
 		}
 		originalMode := mode
@@ -181,7 +153,7 @@ func installFrom(repository, project, executable string) error {
 		if err := os.MkdirAll(filepath.Dir(file.path), 0755); err != nil {
 			return rollback(err)
 		}
-		if file.existed && bytes.Equal(file.original, file.data) {
+		if file.existed && bytes.Equal(file.original, file.data) && (runtime.GOOS == "windows" || file.originalMode == file.mode) {
 			continue
 		}
 		if err := writeAtomic(file.path, file.data, file.mode); err != nil {

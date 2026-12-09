@@ -1,15 +1,15 @@
 # Local evaluation
 
-Use a fresh disposable trusted fixture per run. Review the prompt, commands and provider permissions first. Install the fstack skill only in the fstack variant; keep baseline clean. Explicitly select the same model in both runs. Confirm the intended baseline failure manually before evaluating a bug fix.
+Use a fresh disposable trusted fixture per run. Review the prompt, commands and provider permissions first. Install Pstack only in the pstack variant; keep baseline clean. Explicitly select the same model in both runs. Confirm the intended baseline failure manually before evaluating a bug fix.
 
 Example JSON (stored outside the workspace):
 
     {
       "scenario": "counter",
-      "variant": "fstack",
+      "variant": "pstack",
       "provider": "codex",
       "model": "YOUR_INSTALLED_MODEL",
-      "prompt": "$fstack Fix the failing version increment test. Scope is approved: preserve the original test, change only counter.go, do not commit or push.",
+      "prompt": "$maestro-mode Fix the failing version increment test. Scope is approved: preserve the original test, change only counter.go, do not commit or push.",
       "timeout_seconds": 120,
       "max_attempts": 1,
       "token_budget": 20000,
@@ -36,3 +36,9 @@ The source must be a trusted Git repository root with a committed HEAD. Each inv
 Run the isolation test without any AI provider:
 
     go test -race -count=1 -v -run '^TestIsolatedWorktree$'
+
+## Opt-in raw evidence
+
+Use `--isolated --evidence-dir /existing/private/parent/new-run` with the existing explicit execution authorization. The destination must be new and outside the source repository. The runtime retains bounded raw provider stdout per attempt, tracked diff against the starting revision, NUL-delimited Git status, final HEAD and result JSON before deleting the temporary worktree. Files are created without overwriting and with owner-only permissions where supported. Raw outputs may contain sensitive content; keep them local, never commit or publish them. Overflow or capture errors block acceptance. An interrupted run may leave partial evidence.
+
+This is not a complete transcript or blinded artifact bundle: Claude JSON may omit tool events, stderr is not retained, untracked file contents and ignored artifacts are not captured, and diffs contain identifiers. Audit actual provider events and separately export missing artifacts before judging. Do not treat missing events as proof that a file was unread. No new model calls are performed by evidence capture itself.

@@ -12,21 +12,6 @@ permissions:
 jobs:
   package:
     runs-on: ubuntu-latest
-    strategy:
-      matrix:
-        include:
-          - os: darwin
-            arch: arm64
-            suffix: ''
-          - os: darwin
-            arch: amd64
-            suffix: ''
-          - os: windows
-            arch: arm64
-            suffix: '.exe'
-          - os: windows
-            arch: amd64
-            suffix: '.exe'
     steps:
       - uses: actions/checkout@v4
         with:
@@ -35,23 +20,28 @@ jobs:
         with:
           go-version-file: runtime/go.mod
           cache: false
-      - name: Build binary
+      - name: Build release binaries
         working-directory: runtime
         env:
-          GOOS: ${{ matrix.os }}
-          GOARCH: ${{ matrix.arch }}
           CGO_ENABLED: '0'
         run: |
+          set -euo pipefail
           mkdir -p ../dist
           version=dev
           if [[ "$GITHUB_REF" == refs/tags/v* ]]; then version="$GITHUB_REF_NAME"; fi
-          go build -trimpath -ldflags "-X main.version=$version" -o "../dist/engineering-${GOOS}-${GOARCH}${{ matrix.suffix }}" .
-      - name: Generate checksum
+          for target in darwin/arm64 darwin/amd64 windows/arm64 windows/amd64; do
+            os=${target%/*}
+            arch=${target#*/}
+            suffix=
+            if [[ "$os" == windows ]]; then suffix=.exe; fi
+            GOOS="$os" GOARCH="$arch" go build -trimpath -ldflags "-X main.version=$version" -o "../dist/engineering-$os-$arch$suffix" .
+          done
+      - name: Generate checksums
         working-directory: dist
         run: sha256sum engineering-* > SHA256SUMS
       - uses: actions/upload-artifact@v4
         with:
-          name: engineering-${{ matrix.os }}-${{ matrix.arch }}
+          name: engineering-binaries
           path: dist/
           if-no-files-found: error
   publish:
@@ -63,15 +53,11 @@ jobs:
     steps:
       - uses: actions/download-artifact@v4
         with:
-          path: artifacts
-      - name: Prepare verified release assets
-        run: |
-          mkdir release
-          for dir in artifacts/engineering-*; do
-            (cd "$dir" && sha256sum -c SHA256SUMS)
-            cp "$dir"/engineering-* release/
-          done
-          (cd release && sha256sum engineering-* > SHA256SUMS)
+          name: engineering-binaries
+          path: release
+      - name: Verify release assets
+        working-directory: release
+        run: sha256sum -c SHA256SUMS
       - name: Create draft release
         env:
           GH_TOKEN: ${{ github.token }}

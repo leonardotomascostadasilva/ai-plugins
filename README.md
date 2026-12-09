@@ -1,157 +1,77 @@
-# AI Plugins
+# Maestro
 
-One command for adaptive software engineering in Claude Code and Codex. The orchestrator invokes specialized skills and agents as needed, with concise context, evidence-driven verification and explicit approval boundaries.
+Maestro coordena o trabalho de engenharia local no Claude Code. Use a mesma entrada para refinar um card, discutir a implementação, executar TDD e revisar o resultado. O Go coordena os agentes, as verificações e as evidências. Jira e GitHub entram pelo MCP quando configurados.
 
-## Local-first quickstart
+## Comece no Claude Code
 
-A trusted platform-specific engineering executable and an authenticated Claude Code or Codex CLI are required. See [binary distribution](docs/distribution.md). No remote repository, GitHub issue, PR, extra API key or server is needed for application work.
-
-1. Open the application directory with the installed plugin (Claude) or project adapter (Codex).
-2. Invoke engineering-mode with your goal. Refine requirements with the main session and explicitly approve the final specification. This approval covers the derived plan; material scope changes require new alignment.
-3. The main session dispatches native agents sequentially and uses the local scheduler to persist the approved specification, task claims, attempts and evidence. Do not authorize unrelated or external actions.
-4. Review the local changes and evidence. No automatic commit, push or merge.
-
-Local files: `.engineering/runs/<name>/spec.md` and `state.json` (including plan and results), and optional compact `context.md`. Resume by invoking engineering-mode with the existing run name and asking to resume from its state. A running task requires confirmation that the old worker has stopped before recovery. A stale lock requires manual inspection; never delete an active lock.
-
-The scheduler is a deterministic local state machine, not a native process launcher or security boundary. One task at a time per run; use one active run per project. Worktree isolation and parallel dispatch are not implemented. Candidate IDs and evidence are supplied by the orchestrator; the runtime fingerprints project files and rejects stale evidence; initial Claude user feedback is positive; full traced provider acceptance remains incomplete. See [local CLI reference](docs/local-first.md).
-
-## Experimental multi-agent team (Claude Code + Codex)
-
-Clone the repository from `main`. Use a disposable target project first.
-
-Claude Code: place the verified binary on PATH as engineering (engineering.exe on Windows), confirm engineering --version, then from the target project run `claude --plugin-dir /absolute/path/to/ai-plugins/plugins/engineering`, then `/engineering:engineering-mode <goal>`.
-
-Codex: run `engineering install codex /absolute/path/to/ai-plugins /absolute/path/to/target` using the verified binary, then start Codex from the trusted target directory and invoke `$engineering-mode <goal>`. The installer refuses conflicting project config; review and merge the role configuration manually if needed. The Codex adapter has its own entrypoint and role prompts; the remaining Claude-specific skills are not automatically installed in Codex.
-
-For implementation, both entrypoints select native agents by risk. Simple: alignment, implementer, independent verifier (including diff review). Medium: add planner/explorer when useful and separate reviewer. High: use all six roles and deep refinement. The main session asks material questions, coordinates dependencies and reports evidence. No external API client or permission bypass. Task state persists locally; native agent dispatch remains session-bound.
-
-### Mandatory alignment
-
-Every implementation request requires explicit human alignment in the main session; discovery and requirements delegation scale with risk. For consequential decisions, the orchestrator asks independent questions in rounds, recommends answers, and waits. Confirm the agreed scope, decisions and acceptance criteria before planning or code edits. If new material requirements emerge, reopen alignment. A clear task needs only a short confirmation; read-only requests bypass this gate. This is a model-level instruction, not a deterministic write guard.
-
-### Cooperative records
-
-For substantial work use the persisted [workflow record](docs/workflow-record.md) and [task handoffs](docs/handoffs.md) through `engineering run`. The legacy standalone record validators have been retired.
-
-### Smoke test
-
-See [team-smoke](examples/team-smoke/README.md) for the deliberately failing fixture. Run local checks from the plugin repository:
+Em um clone local da [branch main](https://github.com/leonardotomascostadasilva/ai-plugins/tree/main), compile o runtime e abra o projeto em que vai trabalhar:
 
 ```sh
-cd runtime
+maestro_repo=/absolute/path/to/ai-plugins
+maestro_bin="$(mktemp -d)"
+(cd "$maestro_repo/runtime" && go build -o "$maestro_bin/engineering" .)
+cd /absolute/path/to/application
+PATH="$maestro_bin:$PATH" claude --plugin-dir "$maestro_repo/plugins/maestro"
+```
+
+Inicie com `/maestro:maestro-mode refinar uma ideia`. Se já tiver um card refinado, use `/maestro:maestro-mode implementar ABC-123`. Sem Jira, forneça a descrição do card quando a skill pedir. Você pode encerrar com o candidato revisado localmente ou autorizar a publicação de um draft via MCP.
+
+## Jira cards
+
+See the [Jira workflow diagrams](docs/maestro-fluxo-jira.md) for the LLM, Go, Jira and GitHub responsibilities.
+
+In Claude Code, invoke `/maestro:maestro-mode` with the intent to refine or implement. A Jira key or link alone prompts for the choice. The direct entries are `/maestro:refinar-card` and `/maestro:implementar-card`. Refinement accepts an idea, meeting notes, chat excerpts or an existing Jira card. The output is a card description suitable for a fresh session. Implementation starts from the refined description or a Jira key or link and pauses for approval before editing. The workflow runs locally. Jira reads and writes, GitHub draft publication and remote CI inspection use the configured MCP connectors. If remote delivery is unavailable, keep the verified candidate and draft text locally.
+
+For a change that benefits from parallel discovery, the Go coordinator can run two read-only investigations with `engineering orchestrate PROJECT RUN investigate --provider claude --model MODEL --execute`. After approving the approach, run `engineering orchestrate PROJECT RUN implement --file CONFIG --provider claude --model MODEL --execute` for each scheduled task. The Go runtime executes the approved regression checks before and after the fix. Register a candidate after the tasks pass. Run `engineering orchestrate PROJECT RUN review --provider claude --model MODEL --execute` for independent review. Review the handoff before recording approval. Provider calls require authorization.
+
+## Other local workflows
+
+Use the same entry point for independent requests.
+
+- `/maestro:maestro-mode investigar por que o worker fica parado` inspects the code and evidence in read-only mode.
+- `/maestro:maestro-mode corrigir a duplicação de eventos` reproduces the defect before fixing it.
+- `/maestro:maestro-mode refatorar o agendador preservando o comportamento` verifies the existing behavior before and after the structural change.
+- `/maestro:maestro-mode executar de forma autônoma até o teste passar` follows an approved scope and a measurable stop condition.
+
+The independent review of an implementation includes defensive security checks on the candidate diff.
+
+## Referência para Codex
+
+Build the existing local installer, then install the full canonical skill tree and native wrapper agent into a trusted disposable target. Go 1.23+ is needed for development/build only.
+
+```sh
+cd /absolute/path/to/ai-plugins/runtime
+go build -o /tmp/engineering .
+/tmp/engineering install codex /absolute/path/to/ai-plugins /absolute/path/to/target
+cd /absolute/path/to/target
+codex
+```
+
+Invoke `$maestro-mode <goal>`. Windows: build to an engineering.exe path and invoke it from PowerShell with native paths. Use a fresh project for the local trial. The installer preserves user-owned files and stores its binary under `.agents/skills/maestro-mode/`. It installs the wrapper as a native .codex/agents/maestro-agent.toml and does not rewrite an unmanaged .codex/config.toml. Review any conflicting manually installed skills or old project configuration before retrying. Native agent tools and permissions depend on the installed Codex version and account.
+
+## What is adapted
+
+Maestro deriva do [Pstack de Lauren Tan](https://github.com/poteto/plugins/tree/74dd2291e8e37b12fd6dc49b2acbd655c6bdaf12/pstack). Veja o [inventário de origem](docs/pstack-upstream-inventory.tsv), a [licença MIT](plugins/maestro/LICENSE) e a [licença das três skills incorporadas](plugins/maestro/LICENSE.cursor-team-kit).
+
+Read the [native provider bridge](plugins/maestro/skills/maestro-mode/references/provider-bridge.md). The 16 original playbooks and 20 principle skills remain in the port. The pinned inventory records which files include provider adaptations. Native metadata, the 3 external skills, and packaging are additions. The bridge translates native agents, model preferences, scoped transcript paths, todo lists, controls and looping. Missing cross-model panels, unavailable transcript sources and unsupported tools must be disclosed, not simulated. No automatic merge, deployment, destructive cleanup or permissions bypass.
+
+Use `setup-maestro` to configure supported models; no Cursor-only model names are forced. Keep decisions and checkpoints local unless publishing is authorized. For the original Cursor usage and philosophy see the [upstream README](plugins/maestro/README.md).
+
+## No-prose extension
+
+Invoke `$no-prose` in Codex or `/maestro:no-prose` in Claude Code to audit agent-facing instructions, replace mechanically enforceable prose with executable checks, and evaluate remaining text through blinded A/B/C ablation. This is a local extension, not an upstream skill. It is explicitly invoked; it does not automatically prune instructions, run paid evaluations, or alter the pinned upstream inventory. The existing runtime provides reusable evaluation primitives, not a complete automated ablation harness. See [no-prose](plugins/maestro/skills/no-prose/SKILL.md).
+
+## Validation
+
+From runtime:
+
+```sh
 go run . validate ..
-go test ./...
 go vet ./...
+go test -race -count=1 ./...
+gofmt -l .
+go test -count=1 -coverprofile=/tmp/maestro-coverage.out .
+go run ./cmd/coveragegate -profile /tmp/maestro-coverage.out
 ```
 
-See [provider acceptance and benchmark protocol](docs/provider-acceptance.md). Live provider tests require installed, authenticated CLIs. A successful fixture repair alone does not prove delegation; inspect native agent events.
-
-## Install
-
-In Claude Code, inside your application repository:
-
-```text
-/plugin marketplace add leonardotomascostadasilva/ai-plugins
-/plugin install engineering@ai-plugins
-```
-
-The marketplace is private; your GitHub credentials must have access. Reload plugins or restart Claude Code if needed. See [marketplace installation](https://code.claude.com/docs/en/plugin-marketplaces).
-
-## Use one command
-
-```text
-/engineering:engineering-mode <describe your problem or goal>
-```
-
-You do not need to select individual skills. Engineering Mode uses Claude's native Skill tool to invoke the appropriate workflow, and delegates to specialist agents only when useful. It continues in the same conversation after any required approvals.
-
-### Examples
-
-```text
-/engineering:engineering-mode Explain how our MongoDB outbox preserves ordering.
-
-/engineering:engineering-mode Fix duplicate event publication; reproduce the bug and verify the fix.
-
-/engineering:engineering-mode Implement Redis backplane invalidation across five API instances. Preserve API contracts and test failure paths.
-
-/engineering:engineering-mode Review the current diff for concurrency bugs and unnecessary abstractions.
-
-/engineering:engineering-mode Resume the approved plan from .engineering/checkpoints/outbox.md.
-
-/engineering:engineering-mode Set up project-specific verification for this API.
-
-/engineering:engineering-mode Prepare a pull request for the verified changes.
-```
-
-| Problem | Typical routing |
-| --- | --- |
-| Understand code | How, Explorer if needed |
-| Bug or feature | Risk-adaptive pipeline with human alignment; use Debug, TDD, Spec, Architect or Plan as supporting skills when needed |
-| Review | Verify and independent Reviewer when useful |
-| Maintenance | Triage or Gardening |
-| Improve the harness | Reflect, Automate Me or Constrain |
-| Delivery | Ship, only if explicitly requested |
-
-Human alignment and independent verification are required; agent count scales with risk. Approve the refined specification once, then continue autonomously within that scope. New material risks, missing evidence or scope changes may require another decision. No automatic merge, deployment or production access.
-
-## Model routing
-
-Claude: start with `claude --model opus` or select `/model opus` for the chief session. Native subagent defaults: explorer/verifier Haiku, requirements Opus, planner/implementer/reviewer Sonnet. High-risk review may request Opus and complex verification Sonnet. Check actual model names in native agent events; account policies may override defaults. Codex uses the selected model with low/medium/high role-specific reasoning effort; no fixed model IDs. Neither provider uses an extra API client.
-
-Reuse compact discovery references from context.md rather than repeating broad searches. Independent reviewer/verifier must inspect the current diff and execute actual checks. No measured token savings yet.
-
-## Update
-
-```text
-/plugin marketplace update ai-plugins
-/plugin update engineering@ai-plugins
-```
-
-## Run from a local clone
-
-macOS:
-
-```sh
-git clone https://github.com/leonardotomascostadasilva/ai-plugins.git
-cd ai-plugins
-PLUGIN_DIR="$(pwd)/plugins/engineering"
-cd /path/to/application
-claude --plugin-dir "$PLUGIN_DIR"
-```
-
-Windows PowerShell:
-
-```powershell
-git clone https://github.com/leonardotomascostadasilva/ai-plugins.git
-Set-Location ai-plugins
-$PluginDir = Join-Path (Get-Location).Path 'plugins/engineering'
-Set-Location C:/path/to/application
-claude --plugin-dir "$PluginDir"
-```
-
-## Components
-
-The main session coordinates; Explorer, Requirements, Planner, Implementer, Reviewer and Verifier are specialist subagents. Individual skills remain available as `/engineering:<name>` for optional direct use. See [skills directory](plugins/engineering/skills/) and [agents directory](plugins/engineering/agents/).
-
-Keep application-specific knowledge in a concise CLAUDE.md and linked project documentation. Use project-local verification, checkpoints and feedback only when useful.
-
-## Component authoring
-
-See the [responsibility audit](docs/responsibility-audit.md). Claude agent bodies are canonical; CI rejects Codex instruction drift. For optional local bounded command execution see [worker loop](docs/worker-loop.md).
-
-Use the [minimal templates](templates/) and [component design policy](docs/component-design.md). Add roles only for a distinct responsibility, permissions, context or independent judgment; reuse existing skills first. The validator checks size budgets and provider role parity; behavioral quality needs evals.
-
-## Validation and development
-
-```sh
-cd runtime
-go run . validate ..
-go test ./...
-go vet ./...
-claude plugin validate .
-claude plugin validate ./plugins/engineering --strict
-```
-
-Go is required only to build the runtime and run development tests. See [native evals](plugins/engineering/evals/README.md), [verification harness](docs/verification-harness.md), [risk policy](docs/risk-policy.md), [feedback](docs/feedback.md), [trust ladder](docs/trust-ladder.md), [opt-in routines](docs/automation.md) and [principles](plugins/engineering/docs/principles.md).
-
-This is model-driven orchestration, not a deterministic workflow engine. Tool permissions and approval prompts still apply. The optional runner is not a sandbox. Runtime routing and token savings have not yet been benchmarked.
+Formatting output must be empty. The validator checks all 85 pinned upstream identities and the native wrapper mapping. This is offline structure/installation verification, not proof of provider behavior. Native installation and live acceptance remain required; see [port verification](docs/maestro-native-acceptance.md).

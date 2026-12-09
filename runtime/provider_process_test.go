@@ -13,7 +13,14 @@ func TestProviderSubprocess(t *testing.T) {
 		t.Run(name, func(t *testing.T) {
 			installTestProcess(t, name)
 			t.Setenv("TEST_PROVIDER_MODE", "success")
-			result, err := runProvider(context.Background(), providerRequest{Provider: name, Model: "test-model", Root: t.TempDir(), Prompt: "test", Timeout: 5 * time.Second})
+			var captured []byte
+			result, err := runProvider(context.Background(), providerRequest{Provider: name, Model: "test-model", Root: t.TempDir(), Prompt: "test", Timeout: 5 * time.Second, Capture: func(data []byte) error {
+				captured = append([]byte(nil), data...)
+				return nil
+			}})
+			if len(captured) == 0 || hash(captured) != result.Digest {
+				t.Fatal("captured output does not match provider digest")
+			}
 			if err != nil || result.Usage.Input == nil || *result.Usage.Input != 10 || result.Usage.Output == nil || *result.Usage.Output != 5 {
 				t.Fatalf("result=%+v error=%v", result, err)
 			}

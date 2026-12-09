@@ -1,7 +1,9 @@
 package main
 
 import (
+	"encoding/json"
 	"errors"
+	"os"
 	"regexp"
 	"strings"
 )
@@ -111,7 +113,7 @@ func mutate(state *State, action string, options Options, digest string) error {
 
 	switch action {
 	case "plan":
-		return plan(state, options.File)
+		return plan(state, options.File, options.planDigest)
 	case "claim":
 		return claim(state)
 	case "pass", "fail", "recover":
@@ -127,13 +129,20 @@ func mutate(state *State, action string, options Options, digest string) error {
 	}
 }
 
-func plan(state *State, file string) error {
+func plan(state *State, file, expectedDigest string) error {
 	if len(state.Tasks) > 0 {
 		return errors.New("plan already exists")
 	}
 
+	data, err := os.ReadFile(file)
+	if err != nil {
+		return err
+	}
+	if expectedDigest != "" && hash(data) != expectedDigest {
+		return errors.New("plan file differs from approved Plan-SHA256")
+	}
 	var tasks []Task
-	if err := readJSON(file, &tasks); err != nil {
+	if err := json.Unmarshal(data, &tasks); err != nil {
 		return err
 	}
 	if err := validatePlan(tasks); err != nil {

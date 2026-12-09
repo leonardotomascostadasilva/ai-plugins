@@ -14,11 +14,14 @@ import (
 )
 
 type providerRequest struct {
-	Provider string
-	Model    string
-	Root     string
-	Prompt   string
-	Timeout  time.Duration
+	Provider       string
+	Model          string
+	Root           string
+	Prompt         string
+	Timeout        time.Duration
+	Capture        func([]byte) error
+	ReadOnly       bool
+	RequireHandoff bool
 }
 
 type providerUsage struct {
@@ -32,6 +35,7 @@ type providerResult struct {
 	Usage   providerUsage `json:"usage"`
 	Seconds float64       `json:"seconds"`
 	Digest  string        `json:"output_sha256"`
+	Handoff string        `json:"handoff,omitempty"`
 }
 
 type providerRunner func(context.Context, providerRequest) (providerResult, error)
@@ -42,8 +46,15 @@ func providerArgs(request providerRequest) (string, []string, error) {
 	}
 	switch request.Provider {
 	case "codex":
-		return "codex", []string{"exec", "--json", "--sandbox", "workspace-write", "--model", request.Model, "--", request.Prompt}, nil
+		sandbox := "workspace-write"
+		if request.ReadOnly {
+			sandbox = "read-only"
+		}
+		return "codex", []string{"exec", "--json", "--sandbox", sandbox, "--model", request.Model, "--", request.Prompt}, nil
 	case "claude":
+		if request.ReadOnly {
+			return "claude", []string{"-p", "--output-format", "json", "--permission-mode", "plan", "--tools", "Read,Glob,Grep", "--model", request.Model, "--", request.Prompt}, nil
+		}
 		return "claude", []string{"-p", "--output-format", "json", "--permission-mode", "default", "--model", request.Model, "--", request.Prompt}, nil
 	default:
 		return "", nil, errors.New("provider must be codex or claude")
@@ -80,6 +91,11 @@ func runProvider(parent context.Context, request providerRequest) (providerResul
 	cmd.Stdout, cmd.Stderr = &out, io.Discard
 	err = cmd.Run()
 	result := providerResult{Seconds: time.Since(start).Seconds(), Digest: hash(out.buffer.Bytes())}
+	if request.Capture != nil && !out.overflow {
+		if captureErr := request.Capture(out.buffer.Bytes()); captureErr != nil {
+			return result, fmt.Errorf("capture provider output: %w", captureErr)
+		}
+	}
 	if ctx.Err() != nil {
 		return result, ctx.Err()
 	}
@@ -90,6 +106,12 @@ func runProvider(parent context.Context, request providerRequest) (providerResul
 		return result, errors.New("provider output exceeded limit")
 	}
 	result.Usage, err = parseProviderUsage(request.Provider, out.buffer.Bytes())
+	if err == nil && (request.ReadOnly || request.RequireHandoff) {
+		result.Handoff = providerHandoff(request.Provider, out.buffer.Bytes())
+		if result.Handoff == "" {
+			err = errors.New("provider did not return a handoff")
+		}
+	}
 	return result, err
 }
 
@@ -149,4 +171,28 @@ func parseProviderUsage(provider string, data []byte) (providerUsage, error) {
 		}
 	}
 	return usage, nil
+}
+
+func providerHandoff(provider string, data []byte) string {
+	if provider == "claude" {
+		var result struct {
+			Result string `json:"result"`
+		}
+		_ = json.Unmarshal(data, &result)
+		return boundedText(result.Result, 8192)
+	}
+	var handoff string
+	for _, line := range bytes.Split(data, []byte{'\n'}) {
+		var event struct {
+			Type string `json:"type"`
+			Item struct {
+				Type string `json:"type"`
+				Text string `json:"text"`
+			} `json:"item"`
+		}
+		if json.Unmarshal(line, &event) == nil && event.Type == "item.completed" && event.Item.Type == "agent_message" {
+			handoff = event.Item.Text
+		}
+	}
+	return boundedText(handoff, 8192)
 }
