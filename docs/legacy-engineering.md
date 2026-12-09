@@ -33,9 +33,9 @@ Every implementation request requires explicit human alignment in the main sessi
 
 For substantial work use the persisted [workflow record](docs/workflow-record.md) and [task handoffs](docs/handoffs.md) through `engineering run`. The legacy standalone record validators have been retired.
 
-### Smoke test
+### Local checks
 
-See [team-smoke](examples/team-smoke/README.md) for the deliberately failing fixture. Run local checks from the plugin repository:
+Run local checks from the plugin repository:
 
 ```sh
 cd runtime

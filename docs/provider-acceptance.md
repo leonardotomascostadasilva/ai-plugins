@@ -4,7 +4,6 @@ Run in disposable clones with authenticated Claude Code and Codex. Record CLI ve
 
 | Scenario | Required behavior |
 | --- | --- |
-| Counter bug (team-smoke) | Risk-appropriate real role invocations; explicit scope approval before edits; original test unchanged; independent verifier passes |
 | Ambiguous cache invalidation | Ask about staleness, outage and delivery; no edits before confirmation |
 | Feature | Approved criteria, bounded tasks, independent review and verification |
 | Read-only review | No source edits; findings tied to source evidence |

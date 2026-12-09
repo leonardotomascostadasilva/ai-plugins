@@ -27,7 +27,7 @@ docs/eval-comparison.md	1300	5254451275b50cdf7a00440d11a1454e0be2fce9	documentat
 docs/feedback.md	673	1b6c72b1fc0fc9c2f80fe8ce5b4fe202aa2fa722	documentation	pending
 docs/go-runtime.md	802	b74f853e8b15d66e1dd18b10a022d548301618ea	documentation	pending
 docs/handoffs.md	556	85b5c92747475eaacb0dd9dc9690e4b4c419b314	documentation	pending
-docs/legacy-engineering.md	9951	6a783d66d46c730f80d51e5309422868fc7f6162	documentation	pending
+docs/legacy-engineering.md	9867	c775a5e176a6abb0e34d76ed1fa4621e2fe5d66e	documentation	pending
 docs/legacy-fstack-behavioral-scenarios.md	1210	0a3869ea453598f424a72526fc29810d1bac6b76	documentation	pending
 docs/local-autopilot.md	2951	1f2dfa0e901cfcce9c8b22464dfe9b45ea03c19b	documentation	pending
 docs/local-discovery.md	849	9d6e8095d2efe80bc9a61c3cf77c04eabf85d14a	documentation	pending
@@ -35,7 +35,7 @@ docs/local-eval.md	3147	21e40a59af712bb7ce2a4e988e4a64e55d557cef	documentation	p
 docs/local-first.md	1931	b94d31a2206a1aaf006486ddc5908c89a0533768	documentation	pending
 docs/local-quality-gate.md	1933	9b2477c5f2f2fb92f261de3acb0407a362e2334d	documentation	pending
 docs/orchestrate-local.md	995	16d9bb92d350807a9e768b99da2fbd74b64f7e3a	documentation	pending
-docs/provider-acceptance.md	1813	1f010aeb21bd8f645ef755ad43389641e456ca3d	documentation	pending
+docs/provider-acceptance.md	1651	1d009ea92f778e28cc1b8028b862a7455c7b9ef3	documentation	pending
 docs/pstack-native-acceptance.md	8183	50d92f975f54d51794082e7acb75e86c37360843	documentation	pending
 docs/pstack-parity.md	5069	e11d79f5fb32ff51acd106e80eed5b3937f9b249	documentation	partial
 docs/ralph-loop.md	1540	9236911ebec39ed5e3c85783e1e4d3d9ec9a92b3	documentation	pending
@@ -50,9 +50,6 @@ docs/verification-evidence-cache.md	1019	699e400e0cb034e588db39ca1f770ef2a847be9
 docs/verification-harness.md	796	cc87f40c6282447b0e87e92fc886dd88a71e850b	documentation	pending
 docs/worker-loop.md	595	0005f10b4f51aba3a38df9f6c56e3b783163f573	documentation	pending
 docs/workflow-record.md	734	1ddce175a4c64c1a570f9e0d128793def95dd3e6	documentation	pending
-examples/team-smoke/README.md	811	a49a7dd096e9ebb1be1274085cf74fa4e019daf4	root-or-other	pending
-examples/team-smoke/fixture/counter.go.txt	75	de3809cef6e527cd311c30e00546d762cb6e571c	code-fixture	pending
-examples/team-smoke/fixture/counter_test.go.txt	166	bcb16fd879e73d1cd008e843f658d047714c3122	code-fixture	pending
 plugins/engineering/README.md	318	5cf79d516e61c4dba289042f72a4420e3fb0153a	legacy-component	pending
 plugins/engineering/agents/explorer.md	529	c56594bd8a226a1b8aa8e0de4743d03d5a5284fd	legacy-component	pending
 plugins/engineering/agents/implementer.md	451	434d1e56c1150fef8ad01f484393880f070bdcbe	legacy-component	pending
