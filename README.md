@@ -1,29 +1,20 @@
 # Maestro
 
-A faithful port of Lauren Tan's [pstack](https://github.com/poteto/plugins/tree/74dd2291e8e37b12fd6dc49b2acbd655c6bdaf12/pstack), for Claude Code and Codex. The original structure, 34 skills, 20 principle skills, 16 playbooks, 29 references, wrapper agent and decision-log helper are retained. See [upstream parity contract](docs/pstack-parity.md), [pinned inventory](docs/pstack-upstream-inventory.tsv) and [MIT license](plugins/maestro/LICENSE).
+Maestro coordena o trabalho de engenharia local no Claude Code. Use a mesma entrada para refinar um card, discutir a implementação, executar TDD e revisar o resultado. O Go coordena os agentes, as verificações e as evidências. Jira e GitHub entram pelo MCP quando configurados.
 
-Maestro is the only plugin in this marketplace. The Go runtime coordinates the Jira workflow and provides local verification and evidence tools. The three control/deslop skills from cursor-team-kit are bundled under [their own MIT license](plugins/maestro/LICENSE.cursor-team-kit).
+## Comece no Claude Code
 
-## Use Maestro in Claude Code
-
-Build the Go coordinator from your trusted local clone, then open a disposable application directory with Maestro:
+Em um clone local da [branch main](https://github.com/leonardotomascostadasilva/ai-plugins/tree/main), compile o runtime e abra o projeto em que vai trabalhar:
 
 ```sh
-pstack_repo=/absolute/path/to/ai-plugins
-pstack_bin="$(mktemp -d)"
-(cd "$pstack_repo/runtime" && go build -o "$pstack_bin/engineering" .)
+maestro_repo=/absolute/path/to/ai-plugins
+maestro_bin="$(mktemp -d)"
+(cd "$maestro_repo/runtime" && go build -o "$maestro_bin/engineering" .)
 cd /absolute/path/to/application
-PATH="$pstack_bin:$PATH" claude --plugin-dir "$pstack_repo/plugins/maestro"
+PATH="$maestro_bin:$PATH" claude --plugin-dir "$maestro_repo/plugins/maestro"
 ```
 
-Start with `/maestro:maestro-mode refinar uma ideia` or use the key of a refined Jira card. For a local trial without Jira access, supply the card text when the implementation skill asks for it. The implementation can stop after local review and verification. Publish a draft when you authorize it.
-
-Standalone skills retain their original names, including `/maestro:arena` and `/maestro:how`. The marketplace is also available after the port is validated and merged:
-
-```text
-/plugin marketplace add leonardotomascostadasilva/ai-plugins
-/plugin install maestro@ai-plugins
-```
+Inicie com `/maestro:maestro-mode refinar uma ideia`. Se já tiver um card refinado, use `/maestro:maestro-mode implementar ABC-123`. Sem Jira, forneça a descrição do card quando a skill pedir. Você pode encerrar com o candidato revisado localmente ou autorizar a publicação de um draft via MCP.
 
 ## Jira cards
 
@@ -44,7 +35,7 @@ Use the same entry point for independent requests.
 
 The independent review of an implementation includes defensive security checks on the candidate diff.
 
-## Use Maestro in Codex
+## Referência para Codex
 
 Build the existing local installer, then install the full canonical skill tree and native wrapper agent into a trusted disposable target. Go 1.23+ is needed for development/build only.
 
@@ -59,6 +50,8 @@ codex
 Invoke `$maestro-mode <goal>`. Windows: build to an engineering.exe path and invoke it from PowerShell with native paths. Use a fresh project for the local trial. The installer preserves user-owned files and stores its binary under `.agents/skills/maestro-mode/`. It installs the wrapper as a native .codex/agents/maestro-agent.toml and does not rewrite an unmanaged .codex/config.toml. Review any conflicting manually installed skills or old project configuration before retrying. Native agent tools and permissions depend on the installed Codex version and account.
 
 ## What is adapted
+
+Maestro deriva do [Pstack de Lauren Tan](https://github.com/poteto/plugins/tree/74dd2291e8e37b12fd6dc49b2acbd655c6bdaf12/pstack). Veja o [inventário de origem](docs/pstack-upstream-inventory.tsv), a [licença MIT](plugins/maestro/LICENSE) e a [licença das três skills incorporadas](plugins/maestro/LICENSE.cursor-team-kit).
 
 Read the [native provider bridge](plugins/maestro/skills/maestro-mode/references/provider-bridge.md). The 16 original playbooks and 20 principle skills remain in the port. The pinned inventory records which files include provider adaptations. Native metadata, the 3 external skills, and packaging are additions. The bridge translates native agents, model preferences, scoped transcript paths, todo lists, controls and looping. Missing cross-model panels, unavailable transcript sources and unsupported tools must be disclosed, not simulated. No automatic merge, deployment, destructive cleanup or permissions bypass.
 
@@ -77,8 +70,8 @@ go run . validate ..
 go vet ./...
 go test -race -count=1 ./...
 gofmt -l .
-go test -count=1 -coverprofile=/tmp/pstack-coverage.out .
-go run ./cmd/coveragegate -profile /tmp/pstack-coverage.out
+go test -count=1 -coverprofile=/tmp/maestro-coverage.out .
+go run ./cmd/coveragegate -profile /tmp/maestro-coverage.out
 ```
 
 Formatting output must be empty. The validator checks all 85 pinned upstream identities and the native wrapper mapping. This is offline structure/installation verification, not proof of provider behavior. Native installation and live acceptance remain required; see [port verification](docs/maestro-native-acceptance.md).
