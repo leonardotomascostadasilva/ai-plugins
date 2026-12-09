@@ -4,16 +4,15 @@ import (
 	"fmt"
 	"io/fs"
 	"path/filepath"
-	"strings"
 )
 
 func pstackInstallSources(repository string) (map[string]string, error) {
-	plugin := filepath.Join(repository, "plugins", "pstack")
+	plugin := filepath.Join(repository, "plugins", "maestro")
 	root := filepath.Join(plugin, "skills")
 	sources := make(map[string]string)
-	sources[".codex/agents/poteto-agent.toml"] = filepath.Join(repository, "adapters", "pstack", "codex", "agents", "poteto-agent.toml")
-	sources[".agents/skills/poteto-mode/LICENSE"] = filepath.Join(plugin, "LICENSE")
-	sources[".agents/skills/poteto-mode/LICENSE.cursor-team-kit"] = filepath.Join(plugin, "LICENSE.cursor-team-kit")
+	sources[".codex/agents/maestro-agent.toml"] = filepath.Join(repository, "adapters", "maestro", "codex", "agents", "maestro-agent.toml")
+	sources[".agents/skills/maestro-mode/LICENSE"] = filepath.Join(plugin, "LICENSE")
+	sources[".agents/skills/maestro-mode/LICENSE.cursor-team-kit"] = filepath.Join(plugin, "LICENSE.cursor-team-kit")
 	err := filepath.WalkDir(root, func(path string, entry fs.DirEntry, err error) error {
 		if err != nil {
 			return err
@@ -34,27 +33,8 @@ func pstackInstallSources(repository string) (map[string]string, error) {
 	if err != nil {
 		return nil, err
 	}
-	if _, ok := sources[".agents/skills/poteto-mode/SKILL.md"]; !ok {
+	if _, ok := sources[".agents/skills/maestro-mode/SKILL.md"]; !ok {
 		return nil, fmt.Errorf("pstack router missing")
 	}
 	return sources, nil
-}
-
-func legacyInstallPath(key string) bool {
-	if strings.HasPrefix(key, ".agents/skills/fstack/") || strings.HasPrefix(key, ".agents/skills/pstack/") {
-		return true
-	}
-	switch key {
-	case ".agents/skills/engineering-mode/SKILL.md",
-		".codex/config.toml",
-		".codex/agents/explorer.toml",
-		".codex/agents/requirements.toml",
-		".codex/agents/planner.toml",
-		".codex/agents/implementer.toml",
-		".codex/agents/reviewer.toml",
-		".codex/agents/verifier.toml":
-		return true
-	default:
-		return false
-	}
 }

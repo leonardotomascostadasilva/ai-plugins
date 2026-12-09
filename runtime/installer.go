@@ -18,7 +18,6 @@ type installFile struct {
 	original     []byte
 	originalMode os.FileMode
 	existed      bool
-	remove       bool
 }
 
 func confined(root, relative string) (string, error) {
@@ -74,7 +73,7 @@ func installFrom(repository, project, executable string) error {
 	}
 	defer lock()
 
-	const skill = ".agents/skills/engineering-mode/"
+	const skill = ".agents/skills/maestro-mode/"
 	manifestPath, err := confined(root, skill+".installed.json")
 	if err != nil {
 		return err
@@ -134,39 +133,6 @@ func installFrom(repository, project, executable string) error {
 		files = append(files, installFile{path: path, data: data, mode: mode, original: current, originalMode: originalMode, existed: err == nil})
 		next[key] = hash(data)
 	}
-	// Retire only unchanged files owned by the previous installer.
-	var retired []string
-	for key := range previous {
-		if _, present := next[key]; !present {
-			retired = append(retired, key)
-		}
-	}
-	sort.Strings(retired)
-	for _, key := range retired {
-		if !legacyInstallPath(key) {
-			return fmt.Errorf("unknown retired managed path: %s", key)
-		}
-		path, err := confined(root, key)
-		if err != nil {
-			return err
-		}
-		data, err := os.ReadFile(path)
-		if os.IsNotExist(err) {
-			continue
-		}
-		if err != nil {
-			return err
-		}
-		if previous[key] != hash(data) {
-			return fmt.Errorf("refusing to remove modified legacy file: %s", path)
-		}
-		info, err := os.Stat(path)
-		if err != nil {
-			return err
-		}
-		files = append(files, installFile{path: path, original: data, originalMode: info.Mode().Perm(), existed: true, remove: true})
-	}
-
 	var applied []installFile
 	rollback := func(cause error) error {
 		for i := len(applied) - 1; i >= 0; i-- {
@@ -184,13 +150,6 @@ func installFrom(repository, project, executable string) error {
 		return cause
 	}
 	for _, file := range files {
-		if file.remove {
-			if err := os.Remove(file.path); err != nil {
-				return rollback(err)
-			}
-			applied = append(applied, file)
-			continue
-		}
 		if err := os.MkdirAll(filepath.Dir(file.path), 0755); err != nil {
 			return rollback(err)
 		}

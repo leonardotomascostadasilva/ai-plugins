@@ -34,7 +34,7 @@ func pendingGardenPRs(prs []gardenPR, state gardenScanState) ([]gardenPR, error)
 	out := []gardenPR{}
 	seen := make(map[int]bool)
 	for _, pr := range prs {
-		if pr.Number <= 0 || seen[pr.Number] || !deliverySHAPattern.MatchString(pr.HeadRefOID) || !deliverySHAPattern.MatchString(pr.BaseRefOID) {
+		if pr.Number <= 0 || seen[pr.Number] || !gitOIDPattern.MatchString(pr.HeadRefOID) || !gitOIDPattern.MatchString(pr.BaseRefOID) {
 			return nil, errors.New("invalid PR identity")
 		}
 		seen[pr.Number] = true
@@ -85,7 +85,7 @@ func gardenScanCommand(args []string) error {
 		return err
 	}
 	repo := args[1]
-	if !deliveryRepoPattern.MatchString(repo+"#1") || strings.HasPrefix(repo, "-") {
+	if !githubRepoPattern.MatchString(repo) || strings.HasPrefix(repo, "-") {
 		return errors.New("invalid repository")
 	}
 	for _, part := range strings.Split(repo, "/") {
@@ -102,7 +102,7 @@ func gardenScanCommand(args []string) error {
 	if !*confirmed || flags.NArg() != 0 {
 		return errors.New("explicit --execute required")
 	}
-	origin, err := deliveryExec(root, "git", "remote", "get-url", "origin")
+	origin, err := runGit(root, "remote", "get-url", "origin")
 	if err != nil || !matchingOrigin(string(origin), repo) {
 		return errors.New("origin must match requested repository")
 	}

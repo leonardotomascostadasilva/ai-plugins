@@ -8,11 +8,11 @@ From runtime:
     go vet ./...
     go test -race -count=1 ./...
     gofmt -l .
-    go test -count=1 -coverprofile=/tmp/fstack-coverage.out .
-    go run ./cmd/coveragegate -profile /tmp/fstack-coverage.out
-    go tool cover -func=/tmp/fstack-coverage.out
+    go test -count=1 -coverprofile=/tmp/pstack-coverage.out .
+    go run ./cmd/coveragegate -profile /tmp/pstack-coverage.out
+    go tool cover -func=/tmp/pstack-coverage.out
 
-The first four commands validate repository components, static analysis, tests and formatting. Formatting output must be empty. The profile intentionally covers the root runtime package only, so the gate utility itself cannot dilute or inflate the historical baseline. All packages, including the gate utility, must still pass tests. Windows users can replace /tmp/fstack-coverage.out with a writable path outside the checkout.
+The first four commands validate repository components, static analysis, tests and formatting. Formatting output must be empty. The profile intentionally covers the root runtime package only, so the gate utility itself cannot dilute or inflate the historical baseline. All packages, including the gate utility, must still pass tests. Windows users can replace /tmp/pstack-coverage.out with a writable path outside the checkout.
 
 An explicit higher floor can be tested locally with -min 80. A missing/invalid coverage report or percentage below the floor produces a nonzero exit. Only use a freshly generated profile from the exact candidate; a profile is not proof of test execution on its own.
 

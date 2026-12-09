@@ -11,12 +11,13 @@ import (
 var version = "dev"
 
 type Options struct {
-	File      string
-	Task      string
-	Evidence  string
-	Candidate string
-	Attempt   int
-	Confirm   bool
+	File       string
+	Task       string
+	Evidence   string
+	Candidate  string
+	Attempt    int
+	Confirm    bool
+	planDigest string
 }
 
 func run(args []string) error {
@@ -30,8 +31,6 @@ func run(args []string) error {
 			return nil
 		case "evidence":
 			return evidenceCommand(args[1:])
-		case "delivery":
-			return deliveryCommand(args[1:])
 		case "fix":
 			return fixCommand(args[1:])
 		case "index":

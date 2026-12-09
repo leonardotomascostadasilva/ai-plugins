@@ -1,15 +1,15 @@
 # Local evaluation
 
-Use a fresh disposable trusted fixture per run. Review the prompt, commands and provider permissions first. Install the fstack skill only in the fstack variant; keep baseline clean. Explicitly select the same model in both runs. Confirm the intended baseline failure manually before evaluating a bug fix.
+Use a fresh disposable trusted fixture per run. Review the prompt, commands and provider permissions first. Install Pstack only in the pstack variant; keep baseline clean. Explicitly select the same model in both runs. Confirm the intended baseline failure manually before evaluating a bug fix.
 
 Example JSON (stored outside the workspace):
 
     {
       "scenario": "counter",
-      "variant": "fstack",
+      "variant": "pstack",
       "provider": "codex",
       "model": "YOUR_INSTALLED_MODEL",
-      "prompt": "$fstack Fix the failing version increment test. Scope is approved: preserve the original test, change only counter.go, do not commit or push.",
+      "prompt": "$maestro-mode Fix the failing version increment test. Scope is approved: preserve the original test, change only counter.go, do not commit or push.",
       "timeout_seconds": 120,
       "max_attempts": 1,
       "token_budget": 20000,

@@ -13,12 +13,16 @@ import (
 var checksHashPattern = regexp.MustCompile(`^[a-f0-9]{64}$`)
 
 func checkPolicy(spec string) (string, error) {
+	return specDigestField(spec, "Checks-SHA256")
+}
+
+func specDigestField(spec, key string) (string, error) {
 	var result string
 	for _, line := range strings.Split(spec, "\n") {
-		if value, ok := strings.CutPrefix(strings.TrimSpace(line), "Checks-SHA256:"); ok {
+		if value, ok := strings.CutPrefix(strings.TrimSpace(line), key+":"); ok {
 			value = strings.TrimSpace(value)
 			if result != "" || !checksHashPattern.MatchString(value) {
-				return "", errors.New("invalid or duplicate Checks-SHA256")
+				return "", fmt.Errorf("invalid or duplicate %s", key)
 			}
 			result = value
 		}

@@ -8,4 +8,4 @@ engineering verify checks.json --cwd . --execute --compact --fail-fast
 
 Inspect only failing diagnostics and referenced logs as needed. Non-passing checks return nonzero; skipped checks are not passes. Use trusted configs and explicit authorization for execution. Do not paste full logs or secrets into model context. Measure token savings through matched provider evals rather than estimating from output length.
 
-The upstream CLI skill and license are bundled under plugins/pstack/skills/cli-for-agents, pinned to 74dd2291e8e37b12fd6dc49b2acbd655c6bdaf12.
+The upstream CLI skill and license are bundled under plugins/maestro/skills/cli-for-agents, pinned to 74dd2291e8e37b12fd6dc49b2acbd655c6bdaf12.

@@ -23,7 +23,7 @@ type evalComparison struct {
 
 func compareEvaluations(a, b evalResult) (evalComparison, error) {
 	if a.Variant != "baseline" || b.Variant != "pstack" ||
-		!deliverySHAPattern.MatchString(a.Revision) || a.Revision != b.Revision ||
+		!gitOIDPattern.MatchString(a.Revision) || a.Revision != b.Revision ||
 		!nonempty(a.Scenario) || a.Scenario != b.Scenario ||
 		!nonempty(a.Model) || a.Model != b.Model ||
 		(a.Provider != "codex" && a.Provider != "claude") || a.Provider != b.Provider {

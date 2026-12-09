@@ -10,7 +10,7 @@ import (
 )
 
 func isolatedWorktree(root string, work func(string, string) error) (runErr error) {
-	top, err := deliveryExec(root, "git", "rev-parse", "--show-toplevel")
+	top, err := runGit(root, "rev-parse", "--show-toplevel")
 	if err != nil {
 		return err
 	}
@@ -21,12 +21,12 @@ func isolatedWorktree(root string, work func(string, string) error) (runErr erro
 	if relative, err := filepath.Rel(repo, root); err != nil || relative != "." {
 		return errors.New("isolated evaluation requires repository root")
 	}
-	raw, err := deliveryExec(repo, "git", "rev-parse", "--verify", "HEAD^{commit}")
+	raw, err := runGit(repo, "rev-parse", "--verify", "HEAD^{commit}")
 	if err != nil {
 		return err
 	}
 	revision := strings.TrimSpace(string(raw))
-	if !deliverySHAPattern.MatchString(revision) {
+	if !gitOIDPattern.MatchString(revision) {
 		return errors.New("invalid source commit")
 	}
 	parent, err := os.MkdirTemp("", "engineering-eval-")
@@ -34,14 +34,14 @@ func isolatedWorktree(root string, work func(string, string) error) (runErr erro
 		return err
 	}
 	path := filepath.Join(parent, "workspace")
-	if _, err := deliveryExec(repo, "git", "worktree", "add", "--detach", path, revision); err != nil {
+	if _, err := runGit(repo, "worktree", "add", "--detach", path, revision); err != nil {
 		// Preserve any partial checkout and metadata for explicit inspection.
 		_ = os.Remove(parent)
 		return fmt.Errorf("worktree creation failed at %s: %w", path, err)
 	}
 	defer func() {
 		// Only the disposable path generated above may be discarded.
-		if _, err := deliveryExec(repo, "git", "worktree", "remove", "--force", path); err != nil {
+		if _, err := runGit(repo, "worktree", "remove", "--force", path); err != nil {
 			runErr = errors.Join(runErr, fmt.Errorf("worktree cleanup failed at %s: %w", path, err))
 			return
 		}

@@ -123,6 +123,11 @@ func runApprovedAutopilot(parent context.Context, root, name string, data []byte
 		return status, err
 	}
 	defer release()
+	releaseWriter, err := acquireNamedLock(filepath.Dir(filepath.Dir(run)), "writer.lock")
+	if err != nil {
+		return status, err
+	}
+	defer releaseWriter()
 	status, err = executeLocked(root, run, "status", Options{})
 	if err != nil {
 		return status, err

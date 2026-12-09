@@ -3,7 +3,6 @@ package main
 import (
 	"encoding/json"
 	"errors"
-	"fmt"
 	"os"
 	"path/filepath"
 	"regexp"
@@ -212,22 +211,4 @@ func gardenCommand(args []string) error {
 		return errors.New("candidate changed during gardening")
 	}
 	return save(evidencePath, gardenEvidence{Approval: hash(spec), Candidate: snapshot, Policy: policy})
-}
-
-func requireGarden(run string, spec []byte, status RunStatus) error {
-	policy, err := gardenPolicy(string(spec))
-	if err != nil {
-		return err
-	}
-	if policy == "" {
-		return nil
-	}
-	var evidence gardenEvidence
-	if err := gardenRead(filepath.Join(run, "garden-evidence.json"), &evidence); err != nil {
-		return fmt.Errorf("gardening evidence required: %w", err)
-	}
-	if !status.CandidateCurrent || evidence.Approval != hash(spec) || evidence.Candidate != status.CandidateFingerprint || evidence.Policy != policy {
-		return errors.New("gardening evidence is stale")
-	}
-	return nil
 }

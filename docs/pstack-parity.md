@@ -11,12 +11,12 @@ The pinned upstream directory has 85 files: 34 skills (including 20 individual p
 
 | Unit | Required behavior | Verification |
 | --- | --- | --- |
-| Entry and behavior | Preserve poteto-mode triggers, todo ordering, conditional routing, skip rationale and ownership. | Trace actual skill opens and task actions. |
+| Entry and behavior | Preserve maestro-mode triggers, todo ordering, conditional routing, skip rationale and ownership. | Trace actual skill opens and task actions. |
 | Principles | All 20 named leaf skills, including boundary, idempotence, type discipline, context and deletion. | All links resolve; observe a principle changing a decision. |
 | Playbooks | All 16 original playbooks, including safe pause, pickup, forensic and visual workflows. | Route representative organic prompts; no redundant work on pickup. |
 | Inquiry | how and why, including evidence sources and grounded synthesis. | Read-only diagnosis; distinguish unavailable integrations. |
 | Design | architect, arena and interrogate, including distinct independent outputs and critique. | Isolated candidates, review, synthesis, actual evidence. |
-| Adaptation | reflect, automate-me, figure-it-out, setup-pstack, show-me-your-work. | Real decision log, model configuration, reviewed learning without auto-promoting untrusted transcript content. |
+| Adaptation | reflect, automate-me, figure-it-out, setup-maestro, show-me-your-work. | Real decision log, model configuration, reviewed learning without auto-promoting untrusted transcript content. |
 | Craft | tdd, unslop, typescript-best-practices and language-specific engineering extensions only when useful. | Regression red/green, concise writing, language-specific checks. |
 | Native agent | One pstack wrapper agent that actually reads the router; native delegation, no simulated agents. | Provider event traces. |
 | External dependencies | Cursor-team-kit deslop/control-cli/control-ui; Cursor built-ins babysit/create-skill/loop; Task/model APIs. | Use supported equivalent or explicit capability limitation. No pretend execution. |
@@ -32,6 +32,6 @@ The pinned upstream directory has 85 files: 34 skills (including 20 individual p
 4. Integrate optional Go checks, evidence, eval and existing scheduler; do not rebuild native functionality. Migrate callers before removing obsolete orchestration.
 5. Run local offline validation; then authorized live evaluations for pickup, ambiguous feature, bug reproduction, architectural exploration, competing candidates, audit trail, review and token use. Require measured evidence before calling the port equivalent.
 
-Plugin identity target: pstack. Preserve the familiar poteto-mode workflow name where native invocation allows it. The upstream Cursor plugin remains separately identifiable by its authorship and source; the port does not imply endorsement. C#/.NET rules are project-specific extensions, not replacements for upstream principles.
+Plugin identity target: pstack. Preserve the familiar maestro-mode workflow name where native invocation allows it. The upstream Cursor plugin remains separately identifiable by its authorship and source; the port does not imply endorsement. C#/.NET rules are project-specific extensions, not replacements for upstream principles.
 
 No automatic merge, publication, deployment or permission bypass. Preserve the currently working main branch until the complete candidate is validated.

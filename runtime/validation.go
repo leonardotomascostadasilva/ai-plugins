@@ -75,36 +75,29 @@ func validateRepository(root string) error {
 	if err := readJSON(filepath.Join(root, ".claude-plugin", "marketplace.json"), &marketplace); err != nil {
 		return err
 	}
-	if len(marketplace.Plugins) == 0 {
-		return errors.New("marketplace has no plugins")
+	if len(marketplace.Plugins) != 1 || marketplace.Plugins[0].Name != "maestro" {
+		return errors.New("marketplace must list only maestro")
 	}
-
-	seen := make(map[string]bool)
-	for _, entry := range marketplace.Plugins {
-		if entry.Name == "" || seen[entry.Name] || !strings.HasPrefix(entry.Source, "./") {
-			return fmt.Errorf("invalid or duplicate plugin: %s", entry.Name)
-		}
-		seen[entry.Name] = true
-		plugin, err := confined(root, strings.TrimPrefix(entry.Source, "./"))
-		if err != nil {
-			return err
-		}
-		var manifest struct {
-			Name string `json:"name"`
-		}
-		if err := readJSON(filepath.Join(plugin, ".claude-plugin", "plugin.json"), &manifest); err != nil {
-			return err
-		}
-		if manifest.Name != entry.Name {
-			return fmt.Errorf("plugin name mismatch: %s", entry.Name)
-		}
-		if entry.Name == "pstack" {
-			if err := validatePstack(root, plugin); err != nil {
-				return err
-			}
-		}
+	entry := marketplace.Plugins[0]
+	if !strings.HasPrefix(entry.Source, "./") {
+		return errors.New("invalid maestro plugin source")
 	}
-
+	plugin, err := confined(root, strings.TrimPrefix(entry.Source, "./"))
+	if err != nil {
+		return err
+	}
+	var manifest struct {
+		Name string `json:"name"`
+	}
+	if err := readJSON(filepath.Join(plugin, ".claude-plugin", "plugin.json"), &manifest); err != nil {
+		return err
+	}
+	if manifest.Name != entry.Name {
+		return errors.New("maestro plugin name mismatch")
+	}
+	if err := validatePstack(root, plugin); err != nil {
+		return err
+	}
 	fmt.Println("Marketplace and provider component checks passed")
 	return nil
 }

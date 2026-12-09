@@ -205,6 +205,13 @@ func executeLocked(project, run, action string, options Options) (RunStatus, err
 	digest := hash(spec)
 
 	if mutating {
+		if action == "plan" {
+			planDigest, err := specDigestField(string(spec), "Plan-SHA256")
+			if err != nil {
+				return RunStatus{}, err
+			}
+			options.planDigest = planDigest
+		}
 		if action == "verification" || action == "gate" {
 			approvedChecks, err := checkPolicy(string(spec))
 			if err != nil {
@@ -227,6 +234,22 @@ func executeLocked(project, run, action string, options Options) (RunStatus, err
 			}
 			if !current {
 				return RunStatus{}, errors.New("candidate changed or missing fingerprint; register a new candidate")
+			}
+		}
+		if action == "review" {
+			planDigest, err := specDigestField(string(spec), "Plan-SHA256")
+			if err != nil {
+				return RunStatus{}, err
+			}
+			if planDigest != "" && options.File == "" {
+				return RunStatus{}, errors.New("approved plan requires the candidate-bound agent review file")
+			}
+			if options.File != "" {
+				evidence, err := checkedAgentReview(options.File, run, state, options.Candidate, digest, planDigest != "")
+				if err != nil {
+					return RunStatus{}, err
+				}
+				options.Evidence = evidence
 			}
 		}
 		if action != "status" {

@@ -109,7 +109,7 @@ func testGitRepository(t *testing.T) (string, string) {
 	}
 	git := func(args ...string) string {
 		t.Helper()
-		out, err := deliveryExec(root, "git", args...)
+		out, err := runGit(root, args...)
 		if err != nil {
 			t.Fatal(err)
 		}

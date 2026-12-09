@@ -34,7 +34,6 @@ func TestCLIDispatch(t *testing.T) {
 		{"install"},
 		{"route", "--risk", "invalid"},
 		{"route", "extra"},
-		{"delivery"},
 		{"verify"},
 		{"eval"},
 		{"autopilot"},
@@ -104,11 +103,11 @@ func TestCLIEval(t *testing.T) {
 	if err := run([]string{"eval", writeCLIConfig(t, config), "--cwd", root, "--execute", "--isolated"}); err == nil {
 		t.Fatal("failed isolated evaluation accepted")
 	}
-	out, err := deliveryExec(root, "git", "rev-parse", "HEAD")
+	out, err := runGit(root, "rev-parse", "HEAD")
 	if err != nil || string(out) != head+"\n" {
 		t.Fatalf("original revision changed: %q %v", out, err)
 	}
-	out, err = deliveryExec(root, "git", "status", "--porcelain")
+	out, err = runGit(root, "status", "--porcelain")
 	if err != nil || len(out) != 0 {
 		t.Fatalf("original checkout modified: %q %v", out, err)
 	}

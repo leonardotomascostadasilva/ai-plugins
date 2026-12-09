@@ -1,6 +1,6 @@
 # Evidence-driven Ralph Loop
 
-Invoke $ralph-loop in Codex or /pstack:ralph-loop in Claude Code. Reuse the approved autopilot configuration and existing run state.
+Invoke $ralph-loop in Codex or /maestro:ralph-loop in Claude Code. Reuse the approved autopilot configuration and existing run state.
 
 ```sh
 engineering autopilot . my-run approved-config.json --execute

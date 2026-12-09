@@ -61,31 +61,6 @@ func TestGardenPair(t *testing.T) {
 	}
 }
 
-func TestGardenEvidence(t *testing.T) {
-	run := t.TempDir()
-	spec := []byte("Gardening-SHA256: " + hash([]byte("policy")))
-	status := RunStatus{State: State{CandidateFingerprint: "snapshot"}, CandidateCurrent: true}
-	if err := requireGarden(run, spec, status); err == nil {
-		t.Fatal("missing evidence accepted")
-	}
-	if err := save(filepath.Join(run, "garden-evidence.json"), gardenEvidence{Approval: hash(spec), Candidate: "snapshot", Policy: hash([]byte("policy"))}); err != nil {
-		t.Fatal(err)
-	}
-	if err := requireGarden(run, spec, status); err != nil {
-		t.Fatal(err)
-	}
-	status.CandidateFingerprint = "different"
-	if err := requireGarden(run, spec, status); err == nil {
-		t.Fatal("stale evidence accepted")
-	}
-	if err := os.Remove(filepath.Join(run, "garden-evidence.json")); err != nil {
-		t.Fatal(err)
-	}
-	if err := requireGarden(run, []byte("legacy"), status); err != nil {
-		t.Fatal(err)
-	}
-}
-
 func TestGardenCommandLifecycle(t *testing.T) {
 	root, _ := testGitRepository(t)
 	exe, err := os.Executable()
@@ -132,22 +107,15 @@ func TestGardenCommandLifecycle(t *testing.T) {
 			if locErr != nil {
 				t.Fatal(locErr)
 			}
-			specBytes, readErr := os.ReadFile(spec)
-			if readErr != nil {
-				t.Fatal(readErr)
-			}
-			gateErr := requireGarden(run, specBytes, status)
+			var evidence gardenEvidence
+			evidenceErr := gardenRead(filepath.Join(run, "garden-evidence.json"), &evidence)
 			if mode == "pass" {
-				if err != nil || gateErr != nil {
-					t.Fatalf("valid fixture rejected: %v %v", err, gateErr)
+				if err != nil || evidenceErr != nil || evidence.Candidate != status.CandidateFingerprint ||
+					evidence.Policy != hash(data) || !equals(status.Approval, evidence.Approval) {
+					t.Fatalf("invalid saved gardening evidence: %+v, command=%v, read=%v", evidence, err, evidenceErr)
 				}
-				writeFixture(t, filepath.Join(root, "source.txt"), "changed")
-				status = call("status", Options{})
-				if requireGarden(run, specBytes, status) == nil {
-					t.Fatal("stale fixture evidence accepted")
-				}
-			} else if err == nil || gateErr == nil {
-				t.Fatal("failed positive fixture accepted")
+			} else if err == nil || !os.IsNotExist(evidenceErr) {
+				t.Fatal("failed fixture produced passing evidence")
 			}
 		})
 	}

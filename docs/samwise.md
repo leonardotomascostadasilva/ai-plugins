@@ -1,6 +1,6 @@
 # Samwise-inspired local code gardening
 
-Use $samwise in Codex or /pstack:samwise in Claude Code for a scoped inspection. The provider bridge recommends this skill after a recurring defect is found in review or repair. No Grok account or external gardening service is required.
+Use $samwise in Codex or /maestro:samwise in Claude Code for a scoped inspection. The provider bridge recommends this skill after a recurring defect is found in review or repair. No Grok account or external gardening service is required.
 
 The first version provides manual orchestration guidance, a prevention contract and explicit evidence requirements. The runtime provides explicit PR discovery, persistent finding identities and an opt-in gardening gate. Semantic inspection and scheduler installation remain manual.
 
@@ -16,7 +16,7 @@ Issue #142 tracks deterministic recurrence tracking, CI integration and opt-in p
 
 ## Deterministic prevention gate
 
-For a task that introduces a permanent prevention rule, prepare a reviewed garden.json with a rules array: each rule has key, negative (name and argv), negative_exit (the expected nonzero exit code), and positive (name and argv). Use a real negative fixture and a clean fixture, not arbitrary exit commands. Include Gardening-SHA256: <sha256 of exact config bytes> in the approved run spec before approval. After candidate and review, execute engineering garden PROJECT RUN CONFIG --execute, then the existing strict gate and delivery. The runtime blocks publication on absent or stale gardening evidence when the approved spec contains this policy. Legacy runs without the policy remain compatible. The ledger under .engineering/runs/garden-ledger.json tracks distinct candidate snapshots per key and latest pass status; it does not independently detect semantic recurrence. Do not commit local runtime state. Commands are trusted and explicitly authorized, not sandboxed. The runtime checks expected exit codes but cannot prove the fixture actually represents the defect; reviewers must verify that.
+For a task that introduces a permanent prevention rule, prepare a reviewed garden.json with a rules array: each rule has key, negative (name and argv), negative_exit (the expected nonzero exit code), and positive (name and argv). Use a real negative fixture and a clean fixture, not arbitrary exit commands. Include Gardening-SHA256: <sha256 of exact config bytes> in the approved run spec before approval. After candidate and review, execute engineering garden PROJECT RUN CONFIG --execute, then the strict gate. Check that the gardening evidence matches the candidate before authorized publication. The ledger under .engineering/runs/garden-ledger.json tracks distinct candidate snapshots per key and latest pass status; it does not independently detect semantic recurrence. Do not commit local runtime state. Commands are trusted and explicitly authorized, not sandboxed. The runtime checks expected exit codes but cannot prove the fixture actually represents the defect; reviewers must verify that.
 
 The existing manual scan can use engineering verify with an approved check configuration. PR discovery is available below; native semantic review and scheduler execution require local acceptance.
 

@@ -68,6 +68,9 @@ func inspectDispatch(status RunStatus) dispatchInspection {
 }
 
 func orchestrateCommand(args []string) error {
+	if len(args) > 2 {
+		return coordinateCommand(args)
+	}
 	if len(args) != 2 {
 		return errors.New("usage: engineering orchestrate PROJECT RUN")
 	}

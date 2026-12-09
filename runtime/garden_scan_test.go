@@ -31,7 +31,7 @@ func TestGardenPRDiscovery(t *testing.T) {
 
 func TestGardenScanCommandLifecycle(t *testing.T) {
 	root, _ := testGitRepository(t)
-	if _, err := deliveryExec(root, "git", "remote", "add", "origin", "https://github.com/owner/repo.git"); err != nil {
+	if _, err := runGit(root, "remote", "add", "origin", "https://github.com/owner/repo.git"); err != nil {
 		t.Fatal(err)
 	}
 	installTestProcess(t, "gh")

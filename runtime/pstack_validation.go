@@ -20,8 +20,17 @@ func gitBlobID(data []byte) string {
 	return fmt.Sprintf("%x", h.Sum(nil))
 }
 
+func upstreamActivePath(path string) string {
+	relative := strings.TrimPrefix(path, "pstack/")
+	return strings.NewReplacer(
+		"skills/poteto-mode/", "skills/maestro-mode/",
+		"skills/setup-pstack/", "skills/setup-maestro/",
+		"agents/poteto-agent.md", "agents/maestro-agent.md",
+	).Replace(relative)
+}
+
 func validatePstack(root, plugin string) error {
-	if filepath.Clean(plugin) != filepath.Join(root, "plugins", "pstack") {
+	if filepath.Clean(plugin) != filepath.Join(root, "plugins", "maestro") {
 		return fmt.Errorf("unexpected pstack plugin root")
 	}
 	data, err := os.ReadFile(filepath.Join(root, "docs", "pstack-upstream-inventory.tsv"))
@@ -52,7 +61,7 @@ func validatePstack(root, plugin string) error {
 		default:
 			return fmt.Errorf("unknown pstack inventory status: %s", fields[2])
 		}
-		path, err := confined(plugin, strings.TrimPrefix(fields[0], "pstack/"))
+		path, err := confined(plugin, upstreamActivePath(fields[0]))
 		if err != nil {
 			return err
 		}
@@ -91,12 +100,12 @@ func validatePstack(root, plugin string) error {
 			return fmt.Errorf("invalid pstack skill metadata: %s", name)
 		}
 	}
-	for _, name := range []string{"poteto-mode", "deslop", "control-cli", "control-ui", "no-prose"} {
+	for _, name := range []string{"maestro-mode", "deslop", "control-cli", "control-ui", "no-prose", "refinar-card", "implementar-card", "security-audit"} {
 		if skills[name] == "" {
 			return fmt.Errorf("missing pstack skill: %s", name)
 		}
 	}
-	for _, rel := range []string{"LICENSE.cursor-team-kit", "skills/poteto-mode/references/provider-bridge.md"} {
+	for _, rel := range []string{"LICENSE.cursor-team-kit", "skills/maestro-mode/references/provider-bridge.md", "skills/refinar-card/references/card.md", "skills/implementar-card/references/fluxo.md"} {
 		path, err := confined(plugin, rel)
 		if err != nil {
 			return err
@@ -106,14 +115,14 @@ func validatePstack(root, plugin string) error {
 			return fmt.Errorf("missing pstack port resource: %s", rel)
 		}
 	}
-	agent, err := readComponent(filepath.Join(plugin, "agents", "poteto-agent.md"))
+	agent, err := readComponent(filepath.Join(plugin, "agents", "maestro-agent.md"))
 	if err != nil {
 		return err
 	}
-	if field(agent.header, "name") != "poteto-agent" || agent.body == "" {
+	if field(agent.header, "name") != "maestro-agent" || agent.body == "" {
 		return fmt.Errorf("invalid pstack wrapper agent")
 	}
-	adapter, err := os.ReadFile(filepath.Join(root, "adapters", "pstack", "codex", "agents", "poteto-agent.toml"))
+	adapter, err := os.ReadFile(filepath.Join(root, "adapters", "maestro", "codex", "agents", "maestro-agent.toml"))
 	if err != nil {
 		return err
 	}
@@ -127,7 +136,7 @@ func validatePstack(root, plugin string) error {
 		}
 		fields[key] = decoded
 	}
-	if len(fields) != 3 || fields["name"] != "poteto-agent" || fields["description"] == "" || fields["developer_instructions"] != agent.body {
+	if len(fields) != 3 || fields["name"] != "maestro-agent" || fields["description"] == "" || fields["developer_instructions"] != agent.body {
 		return fmt.Errorf("native pstack wrapper instruction drift")
 	}
 	return nil

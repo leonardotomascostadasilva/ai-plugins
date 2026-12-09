@@ -1,9 +1,11 @@
 # Local orchestration
 
-Inspired by upstream Orchestrate, without Cursor cloud SDK or Slack. The existing scheduler is the sole state owner.
+The Go scheduler owns the specification, approval, task state and candidate. Use `engineering orchestrate PROJECT RUN` to inspect the next action. For Jira work, see the [Pstack workflow diagrams](maestro-fluxo-jira.md) and [implementation skill](../plugins/maestro/skills/implementar-card/references/fluxo.md).
 
-engineering orchestrate PROJECT RUN returns a bounded ready list (32 IDs), full ready count, active task/attempt and next action. It makes no claims or writes and launches no processes. Revalidate state at the claim boundary.
+| Action | Go behavior |
+| --- | --- |
+| `investigate` | Launches two read-only provider sessions and records their handoffs. |
+| `implement` | Claims one approved task and runs its approved tests before and after the correction. |
+| `review` | Launches an independent read-only session against the current candidate and records its handoff. |
 
-Handoff: task ID, attempt, approved spec hash, changed paths, evidence pointers and unresolved blockers. Use existing context and run commands. Independently run approved checks; never accept a worker self-report as proof. Persist evidence before recording completion. Recover only after confirming the old writer stopped.
-
-Independent read-only native agents may work concurrently. Multiple implementation worktrees, deterministic patch reconciliation, conflict recovery and aggregate parallel budget accounting are not implemented. Do not describe this as full upstream parity. Tests and provider acceptance remain required.
+Authorize provider calls before dispatch. Inspect incomplete attempts and confirm the worker stopped before recovery. See the [scheduler commands](local-first.md) for approval, evidence and recovery.

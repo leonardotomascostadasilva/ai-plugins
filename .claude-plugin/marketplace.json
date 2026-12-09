@@ -5,9 +5,9 @@
   },
   "plugins": [
     {
-      "name": "pstack",
-      "source": "./plugins/pstack",
-      "description": "Upstream pstack port with native provider adapters"
+      "name": "maestro",
+      "source": "./plugins/maestro",
+      "description": "Local multi-agent engineering and verification"
     }
   ]
 }

@@ -15,6 +15,10 @@ import (
 // fingerprint covers the project tree, excluding Git metadata and runtime state.
 // It is a cooperative snapshot, not isolation against concurrent edits.
 func fingerprint(project string) (string, error) {
+	return fingerprintExcept(project, nil)
+}
+
+func fingerprintExcept(project string, excluded map[string]bool) (string, error) {
 	root, err := filepath.Abs(project)
 	if err != nil {
 		return "", err
@@ -36,6 +40,9 @@ func fingerprint(project string) (string, error) {
 			return err
 		}
 		name := filepath.ToSlash(relative)
+		if excluded[name] && !entry.IsDir() {
+			return nil
+		}
 		if name == ".git" || name == ".engineering" || strings.HasPrefix(name, ".engineering/") {
 			if entry.IsDir() {
 				return filepath.SkipDir
