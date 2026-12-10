@@ -1,0 +1,48 @@
+{
+  "hooks": {
+    "SessionStart": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "if [ -n \"$MAESTRO_LOG\" ] && command -v maestro >/dev/null 2>&1; then maestro hook codex; fi",
+            "timeout": 3
+          }
+        ]
+      }
+    ],
+    "SessionEnd": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "if [ -n \"$MAESTRO_LOG\" ] && command -v maestro >/dev/null 2>&1; then maestro hook codex; fi",
+            "timeout": 3
+          }
+        ]
+      }
+    ],
+    "SubagentStart": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "if [ -n \"$MAESTRO_LOG\" ] && command -v maestro >/dev/null 2>&1; then maestro hook codex; fi",
+            "timeout": 3
+          }
+        ]
+      }
+    ],
+    "SubagentStop": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "if [ -n \"$MAESTRO_LOG\" ] && command -v maestro >/dev/null 2>&1; then maestro hook codex; fi",
+            "timeout": 3
+          }
+        ]
+      }
+    ]
+  }
+}
