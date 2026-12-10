@@ -1,0 +1,7 @@
+{
+  "name": "maestro",
+  "version": "1.0.0",
+  "description": "Refinement, task slicing, implementation, and behavioral verification for coding agents.",
+  "skills": "./skills/",
+  "hooks": "./hooks/codex.json"
+}

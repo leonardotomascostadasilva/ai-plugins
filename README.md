@@ -1,77 +1,105 @@
 # Maestro
 
-Maestro coordena o trabalho de engenharia local no Claude Code. Use a mesma entrada para refinar um card, discutir a implementação, executar TDD e revisar o resultado. O Go coordena os agentes, as verificações e as evidências. Jira e GitHub entram pelo MCP quando configurados.
+Maestro is a skills-first engineering workflow for Claude Code and Codex. It turns approved requirements into small changes, verifies them against observable behavior, and sends each change through independent review before opening a pull request.
 
-## Comece no Claude Code
+## Workflow
 
-Em um clone local da [branch main](https://github.com/leonardotomascostadasilva/ai-plugins/tree/main), compile o runtime e abra o projeto em que vai trabalhar:
-
-```sh
-maestro_repo=/absolute/path/to/ai-plugins
-maestro_bin="$(mktemp -d)"
-(cd "$maestro_repo/runtime" && go build -o "$maestro_bin/engineering" .)
-cd /absolute/path/to/application
-PATH="$maestro_bin:$PATH" claude --plugin-dir "$maestro_repo/plugins/maestro"
+```mermaid
+flowchart LR
+    Refine --> Tasks --> Implement --> Verify
+    Verify -->|pass| Review["Independent code review"]
+    Verify -->|fail| Implement
+    Review -->|pass| PR["Pull request"]
+    Review -->|fail| Implement
 ```
 
-Inicie com `/maestro:maestro-mode refinar uma ideia`. Se já tiver um card refinado, use `/maestro:maestro-mode implementar ABC-123`. Sem Jira, forneça a descrição do card quando a skill pedir. Você pode encerrar com o candidato revisado localmente ou autorizar a publicação de um draft via MCP.
+## Install
 
-## Jira cards
+Use an up-to-date, authenticated Claude Code or Codex CLI. Clone this repository and run the matching pair of commands from its root.
 
-See the [Jira workflow diagrams](docs/maestro-fluxo-jira.md) for the LLM, Go, Jira and GitHub responsibilities.
-
-In Claude Code, invoke `/maestro:maestro-mode` with the intent to refine or implement. A Jira key or link alone prompts for the choice. The direct entries are `/maestro:refinar-card` and `/maestro:implementar-card`. Refinement accepts an idea, meeting notes, chat excerpts or an existing Jira card. The output is a card description suitable for a fresh session. Implementation starts from the refined description or a Jira key or link and pauses for approval before editing. The workflow runs locally. Jira reads and writes, GitHub draft publication and remote CI inspection use the configured MCP connectors. If remote delivery is unavailable, keep the verified candidate and draft text locally.
-
-For a change that benefits from parallel discovery, the Go coordinator can run two read-only investigations with `engineering orchestrate PROJECT RUN investigate --provider claude --model MODEL --execute`. After approving the approach, run `engineering orchestrate PROJECT RUN implement --file CONFIG --provider claude --model MODEL --execute` for each scheduled task. The Go runtime executes the approved regression checks before and after the fix. Register a candidate after the tasks pass. Run `engineering orchestrate PROJECT RUN review --provider claude --model MODEL --execute` for independent review. Review the handoff before recording approval. Provider calls require authorization.
-
-## Other local workflows
-
-Use the same entry point for independent requests.
-
-- `/maestro:maestro-mode investigar por que o worker fica parado` inspects the code and evidence in read-only mode.
-- `/maestro:maestro-mode corrigir a duplicação de eventos` reproduces the defect before fixing it.
-- `/maestro:maestro-mode refatorar o agendador preservando o comportamento` verifies the existing behavior before and after the structural change.
-- `/maestro:maestro-mode executar de forma autônoma até o teste passar` follows an approved scope and a measurable stop condition.
-
-The independent review of an implementation includes defensive security checks on the candidate diff.
-
-## Referência para Codex
-
-Build the existing local installer, then install the full canonical skill tree and native wrapper agent into a trusted disposable target. Go 1.23+ is needed for development/build only.
+**Claude Code**
 
 ```sh
-cd /absolute/path/to/ai-plugins/runtime
-go build -o /tmp/engineering .
-/tmp/engineering install codex /absolute/path/to/ai-plugins /absolute/path/to/target
-cd /absolute/path/to/target
-codex
+claude plugin marketplace add .
+claude plugin install maestro@maestro-workflow
 ```
 
-Invoke `$maestro-mode <goal>`. Windows: build to an engineering.exe path and invoke it from PowerShell with native paths. Use a fresh project for the local trial. The installer preserves user-owned files and stores its binary under `.agents/skills/maestro-mode/`. It installs the wrapper as a native .codex/agents/maestro-agent.toml and does not rewrite an unmanaged .codex/config.toml. Review any conflicting manually installed skills or old project configuration before retrying. Native agent tools and permissions depend on the installed Codex version and account.
-
-## What is adapted
-
-Maestro deriva do [Pstack de Lauren Tan](https://github.com/poteto/plugins/tree/74dd2291e8e37b12fd6dc49b2acbd655c6bdaf12/pstack). Veja o [inventário de origem](docs/pstack-upstream-inventory.tsv), a [licença MIT](plugins/maestro/LICENSE) e a [licença das três skills incorporadas](plugins/maestro/LICENSE.cursor-team-kit).
-
-Read the [native provider bridge](plugins/maestro/skills/maestro-mode/references/provider-bridge.md). The 16 original playbooks and 20 principle skills remain in the port. The pinned inventory records which files include provider adaptations. Native metadata, the 3 external skills, and packaging are additions. The bridge translates native agents, model preferences, scoped transcript paths, todo lists, controls and looping. Missing cross-model panels, unavailable transcript sources and unsupported tools must be disclosed, not simulated. No automatic merge, deployment, destructive cleanup or permissions bypass.
-
-Use `setup-maestro` to configure supported models; no Cursor-only model names are forced. Keep decisions and checkpoints local unless publishing is authorized. For the original Cursor usage and philosophy see the [upstream README](plugins/maestro/README.md).
-
-## No-prose extension
-
-Invoke `$no-prose` in Codex or `/maestro:no-prose` in Claude Code to audit agent-facing instructions, replace mechanically enforceable prose with executable checks, and evaluate remaining text through blinded A/B/C ablation. This is a local extension, not an upstream skill. It is explicitly invoked; it does not automatically prune instructions, run paid evaluations, or alter the pinned upstream inventory. The existing runtime provides reusable evaluation primitives, not a complete automated ablation harness. See [no-prose](plugins/maestro/skills/no-prose/SKILL.md).
-
-## Validation
-
-From runtime:
+**Codex**
 
 ```sh
-go run . validate ..
+codex plugin marketplace add .
+codex plugin add maestro@maestro-workflow
+```
+
+Start a new session in the consumer repository. Claude Code lists the Maestro commands in its slash menu. Codex lists installed skills in `/skills`. Use the picker to insert the corresponding skill.
+
+**Optional Go utility**
+
+```sh
+go install ./cmd/maestro
+```
+
+Put Go's binary output directory on `PATH`. The skills work independently of the utility.
+
+## Quick start
+
+Suppose a worker CLI needs to reject a zero retry interval with a nonzero exit and a useful error.
+
+| Step | Claude Code | Codex | Input and result |
+| --- | --- | --- | --- |
+| Refine | `/maestro:refine` | Pick **refine** in `/skills` | Describe the retry behavior. Approve the resulting specification and criteria. |
+| Tasks | `/maestro:tasks` | Pick **tasks** | Pass the approved specification. Choose a task with a public CLI check. |
+| Implement | `/maestro:implement` | Pick **implement** | Pass the approved task. Expect the code change and actual test outcomes. |
+| Verify | `/verify` | Pick **verify** | Supply the criteria. Run the executable with zero and a valid interval, and capture exit codes and output. |
+| Review | Start a fresh session and delegate to `maestro:reviewer` | Run `codex review --uncommitted` from a fresh shell when a diff-only review suffices. Use a fresh Codex session for a criteria-aware review. | Send only the approved spec, task, criteria, diff, evidence and repository rules. Expect concrete findings with locations and impact. |
+| Pull request | Ask Claude Code to open it | Ask Codex to open it | Include objective, changes, acceptance criteria, actual verification and review resolutions. Leave merging to the maintainer. |
+
+In a fresh Claude session, request the named reviewer and provide a saved diff or include the patch in the review input. Claude also offers native `/code-review` for diff-focused reviews. For Codex criteria-aware review, open a new `codex` session, supply the same review packet and request findings only. Avoid resuming or forking the implementation session. After a fix, rerun affected checks and review the updated diff. Report a blocker when another cycle cannot make progress.
+
+## Observability
+
+Use the native agent panels or switch between agents in the harness. Claude Code exposes session usage through `/usage` and token categories through its optional OpenTelemetry metrics. For Codex, use `/status` for the current session and inspect the `turn.completed.usage` events from `codex exec --json` for completed noninteractive turns. Codex also exposes optional per-attempt usage and agent IDs in its native `PostModelRequest` hook. Compare equivalent scopes and keep provider totals separate from subagent figures. [Claude monitoring](https://code.claude.com/docs/en/monitoring-usage) · [Codex JSON events](https://learn.chatgpt.com/docs/non-interactive-mode#make-output-machine-readable) · [Codex model-request hooks](https://learn.chatgpt.com/docs/hooks#premodelrequest-and-postmodelrequest)
+
+For a local lifecycle timeline, set an absolute log path before starting the provider. Use a fresh log for each workflow and fresh sessions for stages you want to label. In Codex, review and trust the plugin hook definitions through `/hooks` where required.
+
+```sh
+mkdir -p .maestro
+export MAESTRO_LOG="$PWD/.maestro/worker-retries.jsonl"
+MAESTRO_STAGE=implement claude
+# In a second terminal, set the same MAESTRO_LOG and run:
+maestro status
+```
+
+Illustrative view from another terminal while the session is open:
+
+```text
+MAESTRO
+
+PROVIDER  SESSION  AGENT  NAME     STAGE      MODEL  ELAPSED  LIFECYCLE
+claude    s1       --     session  implement  --     1m24s   open
+claude    s1       a1     Explore  implement  --     12s     ended
+
+Observed wall-clock span: 1m24s
+```
+
+`open` means a start was observed without an end. Aborted sessions or missing hooks can leave open rows, and resumed sessions with the same ID share a row within a log. When the provider signals a resume, elapsed time restarts at that resume. The wall-clock span includes gaps and overlaps. Verify and review outcomes come from the handoff and PR evidence. Lifecycle events do not establish success or provide reliable cross-provider usage, tool counts or retries. Consult native usage and diagnostics for those signals. The local log contains provider, timestamps, IDs, names and available model and stage labels.
+
+## Context efficiency and customization
+
+Keep implementation and review in separate contexts. Pass concise results, failed checks, unmet criteria, blockers and evidence paths. Retrieve original logs when needed. Prefer targeted commands and structured test output, preserving actionable diagnostics. Claude supports structured output replacement for covered tools. Codex supports blocking feedback on covered paths, with limitations on structured replacement. Maestro leaves output intact and uses compact handoffs. [Claude hooks](https://code.claude.com/docs/en/hooks#posttooluse) · [Codex hooks](https://learn.chatgpt.com/docs/hooks#posttooluse)
+
+Edit `AGENTS.md` for shared repository guidance, the relevant `SKILL.md` for one stage, or the reviewer definition for review behavior. Keep language and framework rules in the consumer repository. The workflow and approvals live in the harness. Go reads local lifecycle metadata, and corrections are made manually in Markdown or encoded in deterministic checks.
+
+Maestro's refinement, slicing and implementation patterns draw on [Matt Pocock's skills](https://github.com/mattpocock/skills). The plugin packaging and focused skill layout were informed by [Cursor's plugins](https://github.com/cursor/plugins) and [Lauren Tan's plugins](https://github.com/poteto/plugins).
+
+## Development
+
+```sh
+test -z "$(gofmt -l .)"
 go vet ./...
 go test -race -count=1 ./...
-gofmt -l .
-go test -count=1 -coverprofile=/tmp/maestro-coverage.out .
-go run ./cmd/coveragegate -profile /tmp/maestro-coverage.out
+go build ./cmd/maestro
+python3 -B -m unittest discover -s tests
 ```
 
-Formatting output must be empty. The validator checks all 85 pinned upstream identities and the native wrapper mapping. This is offline structure/installation verification, not proof of provider behavior. Native installation and live acceptance remain required; see [port verification](docs/maestro-native-acceptance.md).
+The checks exercise lifecycle handling with local fixtures and validate plugin layout without model calls. Installation was checked with Claude Code 2.1.316 and Codex 0.169.0. Live model execution and token comparisons were outside the available validation environment.
