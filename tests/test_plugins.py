@@ -16,7 +16,7 @@ class PluginTest(unittest.TestCase):
     def test_shared_skills(self):
         skills = PLUGIN / "skills"
         self.assertEqual({p.name for p in skills.iterdir()},
-                         {"refine", "tasks", "implement", "verify"})
+                         {"flow", "refine", "tasks", "implement", "verify"})
         for directory in skills.iterdir():
             with self.subTest(skill=directory.name):
                 content = (directory / "SKILL.md").read_text()
@@ -26,6 +26,13 @@ class PluginTest(unittest.TestCase):
                 self.assertTrue(body.strip())
                 self.assertLessEqual(len(content), 1100)
                 self.assertLessEqual(len(content.split()), 130)
+
+    def test_flow_links_installed_stages(self):
+        skills = PLUGIN / "skills"
+        flow = skills / "flow" / "SKILL.md"
+        links = re.findall(r"\]\(([^)]+)\)", flow.read_text())
+        self.assertEqual({(flow.parent / link).resolve() for link in links},
+                         set(skills.glob("*/SKILL.md")) - {flow})
 
     def test_provider_manifests(self):
         claude = manifest(PLUGIN / ".claude-plugin" / "plugin.json")

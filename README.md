@@ -43,6 +43,17 @@ Put Go's binary output directory on `PATH`. The skills work independently of the
 
 ## Quick start
 
+Start with `/maestro:flow` in Claude Code or select Maestro’s **flow** from `/skills` in Codex. For example:
+
+```text
+/maestro:flow Fix the worker CLI so --retry 0 exits 2 with a clear error.
+Preserve positive intervals. Verify both cases, get independent review and open a PR.
+```
+
+Flow reads the packaged instructions for each selected stage on demand. A clear approved fix starts at implementation. A larger feature goes through refinement as needed and task planning. Ask for “refinement only” to stop at the specification, or “validate these changes” to run verification and review without editing or publishing. Missing approvals or an unavailable independent reviewer pause delivery.
+
+### Run individual stages
+
 Suppose a worker CLI needs to reject a zero retry interval with a nonzero exit and a useful error.
 
 | Step | Claude Code | Codex | Input and result |
