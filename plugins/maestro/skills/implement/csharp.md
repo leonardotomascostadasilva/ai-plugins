@@ -8,7 +8,7 @@
 - Put the opening brace on the same line as the class, constructor or method signature. Keep a call, its constructor arguments and collection expressions on one line, without breaking arguments across lines.
 - Name tests `Method_Scenario_ExpectedResult`.
 - Use the test framework, assertion and mocking libraries the repository already uses. With none, use xUnit, its `Assert` and NSubstitute.
-- Use `TimeProvider` with `FakeTimeProvider` for time.
+- For time, use `TimeProvider` with `FakeTimeProvider` unless the repository already has its own time abstraction.
 
 ## Example
 

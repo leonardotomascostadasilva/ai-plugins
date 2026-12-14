@@ -8,6 +8,6 @@ Read the task, its specification and relevant repository instructions, and state
 
 Work test-first with [TDD](tdd.md) at seams agreed with the user. For C# tests, follow [the C# conventions](csharp.md) unless the repository defines its own. Use the simplest correct change within scope.
 
-Run typechecking and single test files often, and the full suite once at the end. Commit to the current branch.
+Run typechecking and single test files often, and the full suite once at the end.
 
 Return changed behavior, checks and outcomes, unmet criteria and blockers. Hand off for behavioral verification and independent review. Do not approve your own work.

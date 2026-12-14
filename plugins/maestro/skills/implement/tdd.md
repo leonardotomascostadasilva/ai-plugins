@@ -29,4 +29,4 @@ Mock only at system boundaries: external APIs, time, randomness, and sometimes t
 
 - Red before green: write the failing test, watch it fail for the right reason, then write only enough code to pass.
 - One seam, one test, one minimal implementation per cycle.
-- Refactoring belongs to review, not to the loop.
+- Refactor only after green, within scope, and rerun the tests.
