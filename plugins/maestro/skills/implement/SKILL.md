@@ -1,9 +1,13 @@
 ---
 name: implement
-description: Implement one approved task and report the checks actually run.
+description: Implement one approved task test-first and report the checks actually run.
 disable-model-invocation: true
 ---
 
-Read the task and relevant repository instructions. Use the simplest correct change within scope. Apply test-first development when it clarifies behavior or protects a regression. Run the relevant build, lint and tests.
+Read the task, its specification and relevant repository instructions, and state the task title. Ask when the reference is ambiguous.
 
-Return changed behavior, checks and outcomes, unmet criteria and blockers. Keep detailed evidence in its original artifact and reference it on demand. Hand off for behavioral verification and independent review. Do not approve your own work.
+Work test-first with [TDD](tdd.md) at seams agreed with the user. For C# tests, follow [the C# conventions](csharp.md) unless the repository defines its own. Use the simplest correct change within scope.
+
+Run typechecking and single test files often, and the full suite once at the end.
+
+Return changed behavior, checks and outcomes, unmet criteria and blockers. Hand off for behavioral verification and independent review. Do not approve your own work.
