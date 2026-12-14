@@ -91,7 +91,7 @@ Illustrative view from another terminal while the session is open:
 MAESTRO
 
 PROVIDER  SESSION  AGENT  NAME     STAGE      MODEL  ELAPSED  LIFECYCLE
-claude    s1       --     session  refine     --     6m10s   open
+claude    s1       --     session  --         --     6m10s   open
 claude    s1       a1     Explore  implement  --     12s     ended
 claude    s1       a2     reviewer review     --     40s     open
 
@@ -110,7 +110,7 @@ review     40s      --      --
 Current stage: review
 ```
 
-`open` means a start was observed without an end. Aborted sessions or missing hooks can leave open rows, and resumed sessions with the same ID share a row within a log. When the provider signals a resume, elapsed time restarts at that resume. The wall-clock span includes gaps and overlaps. A row without its own stage label takes the stage marked when it started. `--watch` redraws every two seconds until interrupted. Stage results are the agent's own one-line summaries, capped at 120 characters; the handoff and PR evidence remain the source of truth. Lifecycle events do not establish success or provide reliable cross-provider usage, tool counts or retries. Consult native usage and diagnostics for those signals. The local log contains provider, timestamps, IDs, names, available model and stage labels, and stage result summaries.
+`open` means a start was observed without an end. Aborted sessions or missing hooks can leave open rows, and resumed sessions with the same ID share a row within a log. When the provider signals a resume, elapsed time restarts at that resume. The wall-clock span includes gaps and overlaps. A row without its own stage label takes the stage marked when it started. `--watch` redraws every two seconds until interrupted. Stage results apply to the latest marked stage, the last one wins, and summaries are the agent's own single line capped at 120 characters; the handoff and PR evidence remain the source of truth. Lifecycle events do not establish success or provide reliable cross-provider usage, tool counts or retries. Consult native usage and diagnostics for those signals. The local log contains provider, timestamps, IDs, names, available model and stage labels, and stage result summaries. Lifecycle events never carry outcome or summary fields. Logs with stage marks need this version of `maestro status`.
 
 ## Context efficiency and customization
 

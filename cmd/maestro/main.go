@@ -91,8 +91,9 @@ func watch(ctx context.Context, out io.Writer, path string, interval time.Durati
 	defer ticker.Stop()
 	for {
 		fmt.Fprint(out, "\033[H\033[2J")
+		// A hook may be mid-append; report and keep polling instead of exiting.
 		if err := statusFile(out, path); err != nil && !os.IsNotExist(err) {
-			return err
+			fmt.Fprintln(out, err)
 		}
 		select {
 		case <-ctx.Done():
@@ -133,6 +134,7 @@ func record(path, provider, stage string, input io.Reader, now time.Time) error 
 		return err
 	}
 	e.Provider, e.Stage, e.At = provider, stage, now.UTC()
+	e.Outcome, e.Summary = "", ""
 	if e.Kind != "SessionStart" || e.Source != "resume" {
 		e.Source = ""
 	}

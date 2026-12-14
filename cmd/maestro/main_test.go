@@ -201,9 +201,17 @@ func TestInvalidMarks(t *testing.T) {
 			t.Errorf("accepted %q", args)
 		}
 	}
+	path := filepath.Join(t.TempDir(), "e.jsonl")
 	forged := `{"hook_event_name":"Stage","session_id":"s","stage":"x"}`
-	if err := record(filepath.Join(t.TempDir(), "e.jsonl"), "claude", "", strings.NewReader(forged), time.Now()); err == nil {
+	if err := record(path, "claude", "", strings.NewReader(forged), time.Now()); err == nil {
 		t.Error("hook payload forged a stage mark")
+	}
+	smuggled := `{"hook_event_name":"SessionStart","session_id":"s","outcome":"pass","summary":"private summary"}`
+	if err := record(path, "claude", "", strings.NewReader(smuggled), time.Now()); err != nil {
+		t.Fatal(err)
+	}
+	if log, _ := os.ReadFile(path); bytes.Contains(log, []byte("private")) || bytes.Contains(log, []byte("outcome")) {
+		t.Errorf("hook payload carried result fields: %s", log)
 	}
 	e, err := markEvent("result", []string{"pass", strings.Repeat("é", 200)}, time.Now())
 	if err != nil || len([]rune(e.Summary)) != 120 {
