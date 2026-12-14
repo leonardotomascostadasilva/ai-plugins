@@ -4,13 +4,13 @@ description: Route an explicit Maestro workflow request.
 disable-model-invocation: true
 ---
 
-Read each linked skill only when needed. Respect scope and existing approvals. Pause for missing approvals.
+Read each linked skill only when needed. Respect scope and approvals; pause when one is missing.
 
-- Refinement, ideas or unclear requirements: [refine](../refine/SKILL.md). Stop for refinement-only requests.
-- Approved features: [tasks](../tasks/SKILL.md). Stop for planning-only requests.
-- Approved tasks or well-defined authorized fixes: [implement](../implement/SKILL.md), one at a time.
-- Existing changes or completed implementation: run Claude’s native /verify when available, otherwise [verify](../verify/SKILL.md).
+- No `docs/agents/issue-tracker.md`: offer [setup](../setup/SKILL.md).
+- Ideas or unclear requirements: [refine](../refine/SKILL.md). Stop for refinement-only requests.
+- Approved specs: [tasks](../tasks/SKILL.md). Stop for planning-only requests.
+- Approved tasks or clear authorized fixes: [implement](../implement/SKILL.md), one at a time.
+- Completed changes: Claude's native /verify when available, otherwise [verify](../verify/SKILL.md).
+- Verified changes: independent review in a fresh context with only spec, task, criteria, diff, evidence and repository rules.
 
-After verification passes, obtain independent review in a fresh context with only spec, task, criteria, diff, evidence and repository rules. Validation-only requests end with results, without edits.
-
-For delivery, fix failures within scope, reverify and repeat review. Report blockers when stalled. Open one authorized PR per passing task. Never merge.
+Failed verification or review returns to implement; report blockers when stalled. Validation-only requests end with results, without edits. Open one authorized PR per passing task. Never merge.

@@ -4,6 +4,8 @@ Run [grilling](grilling.md) and actively build the domain model while you do: ch
 
 ## Where the docs live
 
+Follow `docs/agents/domain.md` when it exists.
+
 Most repositories have one context: `GLOSSARY.md` at the root and ADRs in `docs/adr/`. When `GLOSSARY-MAP.md` exists, the repository has several contexts, each with its own `GLOSSARY.md` and `docs/adr/`, and system-wide ADRs stay in the root `docs/adr/`. Infer which context the topic belongs to; ask when unclear. Create files only when there is something to write.
 
 ## During the session
