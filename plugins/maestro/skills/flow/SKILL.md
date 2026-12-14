@@ -12,6 +12,6 @@ Read each linked skill only when needed. Respect scope and approvals; pause when
 - Bugs, failures or regressions: [diagnose](../diagnose/SKILL.md).
 - Approved tasks or clear authorized fixes: [implement](../implement/SKILL.md), one at a time.
 - Completed changes: Claude's native /verify when available, otherwise [verify](../verify/SKILL.md).
-- Verified changes: independent review in a fresh context with only spec, task, criteria, diff, evidence and repository rules.
+- Verified changes: [review](../review/SKILL.md).
 
 Failed verification or review returns to implement; report blockers when stalled. Validation-only requests end with results, without edits. Open one authorized PR per passing task. Never merge.

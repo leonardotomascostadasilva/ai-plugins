@@ -9,7 +9,7 @@ flowchart LR
     Setup -.-> Refine
     Refine --> Tasks --> Implement --> Verify
     Diagnose --> Implement
-    Verify -->|pass| Review["Independent code review"]
+    Verify -->|pass| Review["Review: standards + spec"]
     Verify -->|fail| Implement
     Review -->|pass| PR["Pull request"]
     Review -->|fail| Implement
@@ -66,10 +66,10 @@ Suppose a worker CLI needs to reject a zero retry interval with a nonzero exit a
 | Diagnose | `/maestro:diagnose` | Pick **diagnose** | Report the bug or regression. Diagnose builds a red feedback loop, ranks hypotheses, and lands a regression test with the fix or hands off to Implement or Tasks. |
 | Implement | `/maestro:implement` | Pick **implement** | Pass the approved task. Implement agrees the test seams with you and works red → green; C# tests follow the bundled conventions unless your repository defines its own. Expect the code change and actual test outcomes. |
 | Verify | `/verify` | Pick **verify** | Supply the criteria. Run the executable with zero and a valid interval, and capture exit codes and output. |
-| Review | Start a fresh session and delegate to `maestro:reviewer` | Run `codex review --uncommitted` from a fresh shell when a diff-only review suffices. Use a fresh Codex session for a criteria-aware review. | Send only the approved spec, task, criteria, diff, evidence and repository rules. Expect concrete findings with locations and impact. |
+| Review | `/maestro:review` | Pick **review** | Name the fixed point, usually the base branch. Review runs a Standards reviewer and a Spec reviewer in parallel fresh contexts (`maestro:reviewer` in Claude, fresh sessions in Codex) and reports both axes side by side. |
 | Pull request | Ask Claude Code to open it | Ask Codex to open it | Include objective, changes, acceptance criteria, actual verification and review resolutions. Leave merging to the maintainer. |
 
-In a fresh Claude session, request the named reviewer and provide a saved diff or include the patch in the review input. Claude also offers native `/code-review` for diff-focused reviews. For Codex criteria-aware review, open a new `codex` session, supply the same review packet and request findings only. Avoid resuming or forking the implementation session. After a fix, rerun affected checks and review the updated diff. Report a blocker when another cycle cannot make progress.
+Each reviewer receives only its packet: the diff commands, its axis brief, and the specification or the standards sources plus a code-smell baseline. Hard findings on either axis return the work to implementation. Avoid resuming or forking the implementation session. After a fix, rerun affected checks and review the updated diff. Report a blocker when another cycle cannot make progress.
 
 ## Observability
 
@@ -103,7 +103,7 @@ Observed wall-clock span: 1m24s
 
 Keep implementation and review in separate contexts. Pass concise results, failed checks, unmet criteria, blockers and evidence paths. Retrieve original logs when needed. Prefer targeted commands and structured test output, preserving actionable diagnostics. Claude supports structured output replacement for covered tools. Codex supports blocking feedback on covered paths, with limitations on structured replacement. Maestro leaves output intact and uses compact handoffs. [Claude hooks](https://code.claude.com/docs/en/hooks#posttooluse) · [Codex hooks](https://learn.chatgpt.com/docs/hooks#posttooluse)
 
-Edit `AGENTS.md` for shared repository guidance, the relevant `SKILL.md` for one stage, or the reviewer definition for review behavior. Keep language and framework rules in the consumer repository. The workflow and approvals live in the harness. Go reads local lifecycle metadata, and corrections are made manually in Markdown or encoded in deterministic checks.
+Edit `AGENTS.md` for shared repository guidance, the relevant `SKILL.md` for one stage, or the reviewer definition for review behavior. Keep language and framework rules in the consumer repository; the bundled C# test conventions apply only where it defines none. The workflow and approvals live in the harness. Go reads local lifecycle metadata, and corrections are made manually in Markdown or encoded in deterministic checks.
 
 Maestro's refinement, slicing and implementation patterns draw on [Matt Pocock's skills](https://github.com/mattpocock/skills). The plugin packaging and focused skill layout were informed by [Cursor's plugins](https://github.com/cursor/plugins) and [Lauren Tan's plugins](https://github.com/poteto/plugins).
 
