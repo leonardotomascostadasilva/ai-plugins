@@ -1,15 +1,20 @@
 package main
 
 import (
+	"context"
 	"encoding/json"
 	"fmt"
 	"io"
 	"os"
+	"os/signal"
+	"sort"
 	"strings"
 	"text/tabwriter"
 	"time"
 	"unicode"
 )
+
+const usage = "Set MAESTRO_LOG to a local JSONL path. Usage: maestro status [--watch] | maestro stage <name> | maestro result pass|fail|blocked [summary] | maestro hook claude|codex"
 
 type event struct {
 	Kind     string    `json:"hook_event_name"`
@@ -20,6 +25,8 @@ type event struct {
 	Source   string    `json:"source,omitempty"`
 	Provider string    `json:"provider"`
 	Stage    string    `json:"stage,omitempty"`
+	Outcome  string    `json:"outcome,omitempty"`
+	Summary  string    `json:"summary,omitempty"`
 	At       time.Time `json:"at"`
 }
 
@@ -33,11 +40,32 @@ func main() {
 		}
 		return
 	}
-	if len(args) == 1 && args[0] == "status" && path != "" {
-		f, err := os.Open(path)
-		if err == nil {
-			defer f.Close()
-			err = status(os.Stdout, f, time.Now())
+	if len(args) >= 2 && (args[0] == "stage" || args[0] == "result") {
+		e, err := markEvent(args[0], args[1:], time.Now())
+		if err != nil {
+			fmt.Fprintln(os.Stderr, err)
+			fmt.Fprintln(os.Stderr, usage)
+			os.Exit(2)
+		}
+		if path != "" {
+			// Stage marks are best effort, like lifecycle hooks.
+			if err := appendEvent(path, e); err != nil {
+				fmt.Fprintln(os.Stderr, err)
+			}
+		}
+		return
+	}
+	if len(args) >= 1 && args[0] == "status" && path != "" {
+		var err error
+		switch {
+		case len(args) == 1:
+			err = statusFile(os.Stdout, path)
+		case len(args) == 2 && args[1] == "--watch":
+			ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt)
+			defer stop()
+			err = watch(ctx, os.Stdout, path, 2*time.Second)
+		default:
+			err = fmt.Errorf("unknown status option")
 		}
 		if err != nil {
 			fmt.Fprintln(os.Stderr, err)
@@ -45,8 +73,55 @@ func main() {
 		}
 		return
 	}
-	fmt.Fprintln(os.Stderr, "Set MAESTRO_LOG to a local JSONL path. Usage: maestro status | maestro hook claude|codex")
+	fmt.Fprintln(os.Stderr, usage)
 	os.Exit(2)
+}
+
+func statusFile(out io.Writer, path string) error {
+	f, err := os.Open(path)
+	if err != nil {
+		return err
+	}
+	defer f.Close()
+	return status(out, f, time.Now())
+}
+
+func watch(ctx context.Context, out io.Writer, path string, interval time.Duration) error {
+	ticker := time.NewTicker(interval)
+	defer ticker.Stop()
+	for {
+		fmt.Fprint(out, "\033[H\033[2J")
+		if err := statusFile(out, path); err != nil && !os.IsNotExist(err) {
+			return err
+		}
+		select {
+		case <-ctx.Done():
+			return nil
+		case <-ticker.C:
+		}
+	}
+}
+
+func markEvent(kind string, args []string, now time.Time) (event, error) {
+	e := event{Provider: "maestro", At: now.UTC()}
+	switch kind {
+	case "stage":
+		if len(args) != 1 {
+			return e, fmt.Errorf("stage takes one name")
+		}
+		e.Kind, e.Stage = "Stage", args[0]
+	case "result":
+		e.Kind, e.Outcome = "Result", args[0]
+		summary := []rune(strings.Join(args[1:], " "))
+		if len(summary) > 120 {
+			summary = summary[:120]
+		}
+		e.Summary = string(summary)
+	}
+	if !e.valid() {
+		return e, fmt.Errorf("invalid %s", kind)
+	}
+	return e, nil
 }
 
 func record(path, provider, stage string, input io.Reader, now time.Time) error {
@@ -61,9 +136,13 @@ func record(path, provider, stage string, input io.Reader, now time.Time) error 
 	if e.Kind != "SessionStart" || e.Source != "resume" {
 		e.Source = ""
 	}
-	if !e.valid() {
+	if !e.valid() || e.Provider == "maestro" {
 		return fmt.Errorf("incomplete or unsupported lifecycle event")
 	}
+	return appendEvent(path, e)
+}
+
+func appendEvent(path string, e event) error {
 	data, err := json.Marshal(e)
 	if err != nil {
 		return err
@@ -78,6 +157,13 @@ func record(path, provider, stage string, input io.Reader, now time.Time) error 
 }
 
 func (e event) valid() bool {
+	switch e.Kind {
+	case "Stage":
+		return e.Provider == "maestro" && !e.At.IsZero() && e.Stage != "" && len(e.Stage) <= 40
+	case "Result":
+		return e.Provider == "maestro" && !e.At.IsZero() &&
+			(e.Outcome == "pass" || e.Outcome == "fail" || e.Outcome == "blocked")
+	}
 	if e.Session == "" || e.At.IsZero() || (e.Provider != "claude" && e.Provider != "codex") {
 		return false
 	}
@@ -100,6 +186,7 @@ type activity struct {
 func status(out io.Writer, log io.Reader, now time.Time) error {
 	activities := map[[3]string]*activity{}
 	var ordered []*activity
+	var marks []event
 	decoder := json.NewDecoder(log)
 	for {
 		var e event
@@ -111,6 +198,10 @@ func status(out io.Writer, log io.Reader, now time.Time) error {
 		}
 		if !e.valid() {
 			return fmt.Errorf("invalid lifecycle event in telemetry log")
+		}
+		if e.Provider == "maestro" {
+			marks = append(marks, e)
+			continue
 		}
 		key := [3]string{e.Provider, e.Session, e.Agent}
 		row := activities[key]
@@ -143,6 +234,17 @@ func status(out io.Writer, log io.Reader, now time.Time) error {
 					row.Stage = available(row.Stage, e.Stage)
 				}
 			}
+		}
+	}
+
+	sort.SliceStable(marks, func(i, j int) bool { return marks[i].At.Before(marks[j].At) })
+	for _, row := range ordered {
+		at := row.start
+		if at.IsZero() {
+			at = row.end
+		}
+		if row.Stage == "" {
+			row.Stage = stageAt(marks, at)
 		}
 	}
 
@@ -184,7 +286,55 @@ func status(out io.Writer, log io.Reader, now time.Time) error {
 	if !first.IsZero() && !last.Before(first) {
 		fmt.Fprintf(w, "\nObserved wall-clock span: %s\n", last.Sub(first).Truncate(time.Second))
 	}
+	stages(w, marks, now)
 	return w.Flush()
+}
+
+// stageAt returns the stage marked most recently at or before t.
+func stageAt(marks []event, t time.Time) string {
+	stage := ""
+	for _, m := range marks {
+		if m.Kind == "Stage" && !m.At.After(t) {
+			stage = m.Stage
+		}
+	}
+	return stage
+}
+
+func stages(w io.Writer, marks []event, now time.Time) {
+	var current *event
+	type segment struct {
+		stage, outcome, summary string
+		start                   time.Time
+	}
+	var segments []segment
+	for i := range marks {
+		m := marks[i]
+		switch {
+		case m.Kind == "Stage":
+			segments = append(segments, segment{stage: m.Stage, start: m.At})
+			current = &marks[i]
+		case len(segments) > 0:
+			last := &segments[len(segments)-1]
+			last.outcome, last.summary = m.Outcome, m.Summary
+		}
+	}
+	if current == nil {
+		return
+	}
+	fmt.Fprint(w, "\nSTAGES\n\nSTAGE\tELAPSED\tRESULT\tSUMMARY\n")
+	for i, s := range segments {
+		end := now
+		if i+1 < len(segments) {
+			end = segments[i+1].start
+		}
+		elapsed := "--"
+		if !end.Before(s.start) {
+			elapsed = end.Sub(s.start).Truncate(time.Second).String()
+		}
+		fmt.Fprintf(w, "%s\t%s\t%s\t%s\n", display(s.stage), elapsed, display(s.outcome), display(s.summary))
+	}
+	fmt.Fprintf(w, "\nCurrent stage: %s\n", display(current.Stage))
 }
 
 func available(value, fallback string) string {
