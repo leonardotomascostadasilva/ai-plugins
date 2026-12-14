@@ -2,6 +2,7 @@
 
 ## Rules
 
+- One test class in one file per production class: `OrderService.cs` → `OrderServiceTests.cs` with `OrderServiceTests`. Before creating a test file, look for the existing one and add to it. Never split one class's tests across several test classes or files, such as by method or scenario.
 - Every `[Fact]` and `[Theory]` builds its own setup inside the test. No shared setup in the test class constructor, fields, `IClassFixture`, base classes or helper methods such as `CreateSut()` or builders. Repeat the setup instead.
 - Every test has exactly the three markers `//Arrange`, `//Act` and `//Assert`, each on its own line, with a blank line between sections. No other comments in tests.
 - Prefer primary constructors in production code and test doubles.
