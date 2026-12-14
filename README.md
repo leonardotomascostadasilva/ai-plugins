@@ -67,7 +67,7 @@ Suppose a worker CLI needs to reject a zero retry interval with a nonzero exit a
 | Implement | `/maestro:implement` | Pick **implement** | Pass the approved task. Implement agrees the test seams with you and works red → green; C# tests follow the bundled conventions unless your repository defines its own. Expect the code change and actual test outcomes. |
 | Verify | `/verify` | Pick **verify** | Supply the criteria. Run the executable with zero and a valid interval, and capture exit codes and output. |
 | Review | `/maestro:review` | Pick **review** | Name the fixed point, usually the base branch. Review runs a Standards reviewer and a Spec reviewer in parallel fresh contexts (`maestro:reviewer` in Claude, fresh sessions in Codex) and reports both axes side by side. |
-| Pull request | Ask Claude Code to open it | Ask Codex to open it | Include objective, changes, acceptance criteria, actual verification and review resolutions. Leave merging to the maintainer. |
+| Pull request | `/maestro:pr` | Pick **pr** | Writes the body: summary with the smallest useful diagram, acceptance criteria with evidence, before and after, review resolutions per axis, and merge danger. Leave merging to the maintainer. |
 
 Each reviewer receives only its packet: the diff commands, its axis brief, and the specification or the standards sources plus a code-smell baseline. Hard findings on either axis return the work to implementation. Avoid resuming or forking the implementation session. After a fix, rerun affected checks and review the updated diff. Report a blocker when another cycle cannot make progress.
 

@@ -14,4 +14,4 @@ Read each linked skill only when needed. Respect scope and approvals; pause when
 - Completed changes: Claude's native /verify when available, otherwise [verify](../verify/SKILL.md).
 - Verified changes: [review](../review/SKILL.md).
 
-Failed verification or review returns to implement; report blockers when stalled. Validation-only requests end with results, without edits. Open one authorized PR per passing task. Never merge.
+Failed verification or review returns to implement; report blockers when stalled. Validation-only requests end with results, without edits. Open one authorized PR per passing task with [pr](../pr/SKILL.md). Never merge.
