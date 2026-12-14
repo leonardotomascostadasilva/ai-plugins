@@ -75,14 +75,14 @@ Each reviewer receives only its packet: the diff commands, its axis brief, and t
 
 Use the native agent panels or switch between agents in the harness. Claude Code exposes session usage through `/usage` and token categories through its optional OpenTelemetry metrics. For Codex, use `/status` for the current session and inspect the `turn.completed.usage` events from `codex exec --json` for completed noninteractive turns. Codex also exposes optional per-attempt usage and agent IDs in its native `PostModelRequest` hook. Compare equivalent scopes and keep provider totals separate from subagent figures. [Claude monitoring](https://code.claude.com/docs/en/monitoring-usage) · [Codex JSON events](https://learn.chatgpt.com/docs/non-interactive-mode#make-output-machine-readable) · [Codex model-request hooks](https://learn.chatgpt.com/docs/hooks#premodelrequest-and-postmodelrequest)
 
-For a local lifecycle timeline, set an absolute log path before starting the provider. Use a fresh log for each workflow and fresh sessions for stages you want to label. In Codex, review and trust the plugin hook definitions through `/hooks` where required.
+For a local lifecycle timeline, set an absolute log path before starting the provider. Use a fresh log for each workflow. Flow marks each stage with `maestro stage <name>` and records verify and review outcomes with `maestro result`, so one session shows its stages as they change. `MAESTRO_STAGE` still labels a whole session when you run stages separately. In Codex, review and trust the plugin hook definitions through `/hooks` where required.
 
 ```sh
 mkdir -p .maestro
 export MAESTRO_LOG="$PWD/.maestro/worker-retries.jsonl"
-MAESTRO_STAGE=implement claude
+claude
 # In a second terminal, set the same MAESTRO_LOG and run:
-maestro status
+maestro status --watch
 ```
 
 Illustrative view from another terminal while the session is open:
@@ -91,13 +91,26 @@ Illustrative view from another terminal while the session is open:
 MAESTRO
 
 PROVIDER  SESSION  AGENT  NAME     STAGE      MODEL  ELAPSED  LIFECYCLE
-claude    s1       --     session  implement  --     1m24s   open
+claude    s1       --     session  --         --     6m10s   open
 claude    s1       a1     Explore  implement  --     12s     ended
+claude    s1       a2     reviewer review     --     40s     open
 
-Observed wall-clock span: 1m24s
+Observed wall-clock span: 6m10s
+
+STAGES
+
+STAGE      ELAPSED  RESULT  SUMMARY
+refine     2m3s     --      --
+implement  1m30s    --      --
+verify     25s      fail    2 acceptance checks failing
+implement  1m2s     --      --
+verify     30s      pass    --
+review     40s      --      --
+
+Current stage: review
 ```
 
-`open` means a start was observed without an end. Aborted sessions or missing hooks can leave open rows, and resumed sessions with the same ID share a row within a log. When the provider signals a resume, elapsed time restarts at that resume. The wall-clock span includes gaps and overlaps. Verify and review outcomes come from the handoff and PR evidence. Lifecycle events do not establish success or provide reliable cross-provider usage, tool counts or retries. Consult native usage and diagnostics for those signals. The local log contains provider, timestamps, IDs, names and available model and stage labels.
+`open` means a start was observed without an end. Aborted sessions or missing hooks can leave open rows, and resumed sessions with the same ID share a row within a log. When the provider signals a resume, elapsed time restarts at that resume. The wall-clock span includes gaps and overlaps. A row without its own stage label takes the stage marked when it started. `--watch` redraws every two seconds until interrupted. Stage results apply to the latest marked stage, the last one wins, and summaries are the agent's own single line capped at 120 characters; the handoff and PR evidence remain the source of truth. Lifecycle events do not establish success or provide reliable cross-provider usage, tool counts or retries. Consult native usage and diagnostics for those signals. The local log contains provider, timestamps, IDs, names, available model and stage labels, and stage result summaries. Lifecycle events never carry outcome or summary fields. Logs with stage marks need this version of `maestro status`.
 
 ## Context efficiency and customization
 

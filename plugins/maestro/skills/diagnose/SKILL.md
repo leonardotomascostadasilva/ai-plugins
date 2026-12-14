@@ -10,7 +10,7 @@ Follow [the phases](phases.md) in order; skip one only with a stated reason. Rea
 2. Reproduce and minimise.
 3. Rank three to five falsifiable hypotheses and show them.
 4. Instrument one variable at a time with tagged logs.
-5. Write the regression test at a correct seam, then fix.
+5. Write the regression test at a correct seam. Fix it here when small; otherwise hand the red test to tasks.
 6. Clean up.
 
-Hand small fixes to implement, larger ones to tasks. Report the confirmed cause, evidence and the loop command.
+Report the confirmed cause, evidence and the loop command.
