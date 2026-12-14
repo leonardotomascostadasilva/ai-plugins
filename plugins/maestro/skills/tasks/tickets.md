@@ -2,6 +2,8 @@
 
 ## Where cards go
 
+Read `docs/agents/issue-tracker.md` for the repository's tracker commands. When it is missing, suggest running [setup](../setup/SKILL.md) and fall back to local files.
+
 - **Issue tracker** (GitHub, Linear, Jira and others): one issue per ticket in dependency order, so blockers have real ids. Use native blocking links where the tracker has them, otherwise a **Blocked by** section. Make each ticket a sub-issue of the source issue when there is one. Apply `ready-for-agent` unless the repository says otherwise.
 - **No tracker configured**: one file per ticket at `.scratch/<feature-slug>/issues/<NN>-<slug>.md`, numbered from `01` with blockers first. Never one combined file.
 

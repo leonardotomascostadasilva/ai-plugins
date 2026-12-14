@@ -16,7 +16,7 @@ class PluginTest(unittest.TestCase):
     def test_shared_skills(self):
         skills = PLUGIN / "skills"
         self.assertEqual({p.name for p in skills.iterdir()},
-                         {"flow", "refine", "tasks", "implement", "verify"})
+                         {"flow", "setup", "refine", "tasks", "diagnose", "implement", "verify", "review", "pr"})
         for directory in skills.iterdir():
             with self.subTest(skill=directory.name):
                 content = (directory / "SKILL.md").read_text()
