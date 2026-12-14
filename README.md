@@ -58,7 +58,7 @@ Suppose a worker CLI needs to reject a zero retry interval with a nonzero exit a
 
 | Step | Claude Code | Codex | Input and result |
 | --- | --- | --- | --- |
-| Refine | `/maestro:refine` | Pick **refine** in `/skills` | Describe the retry behavior. Approve the resulting specification and criteria. |
+| Refine | `/maestro:refine` | Pick **refine** in `/skills` | Describe the retry behavior. Refine picks grilling, grilling with docs (glossary and ADRs) or wayfinder (multi-session decision map). Approve the resulting specification and criteria. |
 | Tasks | `/maestro:tasks` | Pick **tasks** | Pass the approved specification. Choose a task with a public CLI check. |
 | Implement | `/maestro:implement` | Pick **implement** | Pass the approved task. Expect the code change and actual test outcomes. |
 | Verify | `/verify` | Pick **verify** | Supply the criteria. Run the executable with zero and a valid interval, and capture exit codes and output. |
