@@ -59,7 +59,7 @@ Suppose a worker CLI needs to reject a zero retry interval with a nonzero exit a
 | Step | Claude Code | Codex | Input and result |
 | --- | --- | --- | --- |
 | Refine | `/maestro:refine` | Pick **refine** in `/skills` | Describe the retry behavior. Approve the resulting specification and criteria. |
-| Tasks | `/maestro:tasks` | Pick **tasks** | Pass the approved specification. Choose a task with a public CLI check. |
+| Tasks | `/maestro:tasks` | Pick **tasks** | Pass the approved specification. Approve the tracer-bullet breakdown, then Tasks publishes one card per ticket with blocking links. Choose a task with a public CLI check. |
 | Implement | `/maestro:implement` | Pick **implement** | Pass the approved task. Expect the code change and actual test outcomes. |
 | Verify | `/verify` | Pick **verify** | Supply the criteria. Run the executable with zero and a valid interval, and capture exit codes and output. |
 | Review | Start a fresh session and delegate to `maestro:reviewer` | Run `codex review --uncommitted` from a fresh shell when a diff-only review suffices. Use a fresh Codex session for a criteria-aware review. | Send only the approved spec, task, criteria, diff, evidence and repository rules. Expect concrete findings with locations and impact. |
