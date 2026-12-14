@@ -60,7 +60,7 @@ Suppose a worker CLI needs to reject a zero retry interval with a nonzero exit a
 | Step | Claude Code | Codex | Input and result |
 | --- | --- | --- | --- |
 | Setup | `/maestro:setup` | Pick **setup** | Run once per consumer repository. Confirm the issue tracker and domain docs layout; Setup writes `docs/agents/` and a Maestro block in `CLAUDE.md` or `AGENTS.md`. |
-| Refine | `/maestro:refine` | Pick **refine** in `/skills` | Describe the retry behavior. Refine picks grilling, grilling with docs (glossary and ADRs) or wayfinder (multi-session decision map). Approve the resulting specification and criteria. |
+| Refine | `/maestro:refine` | Pick **refine** in `/skills` | Describe the retry behavior. Refine picks grilling, grilling with docs (glossary and ADRs), wayfinder (multi-session decision map) or to spec (synthesize an already settled conversation). Approve the resulting specification and criteria. |
 | Tasks | `/maestro:tasks` | Pick **tasks** | Pass the approved specification. Approve the tracer-bullet breakdown, then Tasks publishes one card per ticket with blocking links. Choose a task with a public CLI check. |
 | Implement | `/maestro:implement` | Pick **implement** | Pass the approved task. Implement agrees the test seams with you and works red → green; C# tests follow the bundled conventions unless your repository defines its own. Expect the code change and actual test outcomes. |
 | Verify | `/verify` | Pick **verify** | Supply the criteria. Run the executable with zero and a valid interval, and capture exit codes and output. |
