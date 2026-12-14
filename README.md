@@ -8,7 +8,8 @@ Maestro is a skills-first engineering workflow for Claude Code and Codex. It tur
 flowchart LR
     Setup -.-> Refine
     Refine --> Tasks --> Implement --> Verify
-    Verify -->|pass| Review["Independent code review"]
+    Diagnose --> Implement
+    Verify -->|pass| Review["Review: standards + spec"]
     Verify -->|fail| Implement
     Review -->|pass| PR["Pull request"]
     Review -->|fail| Implement
@@ -62,25 +63,26 @@ Suppose a worker CLI needs to reject a zero retry interval with a nonzero exit a
 | Setup | `/maestro:setup` | Pick **setup** | Run once per consumer repository. Confirm the issue tracker and domain docs layout; Setup writes `docs/agents/` and a Maestro block in `CLAUDE.md` or `AGENTS.md`. |
 | Refine | `/maestro:refine` | Pick **refine** in `/skills` | Describe the retry behavior. Refine picks grilling, grilling with docs (glossary and ADRs), wayfinder (multi-session decision map) or to spec (synthesize an already settled conversation). Approve the resulting specification and criteria. |
 | Tasks | `/maestro:tasks` | Pick **tasks** | Pass the approved specification. Approve the tracer-bullet breakdown, then Tasks publishes one card per ticket with blocking links. Choose a task with a public CLI check. |
+| Diagnose | `/maestro:diagnose` | Pick **diagnose** | Report the bug or regression. Diagnose builds a red feedback loop, ranks hypotheses, and lands a regression test with the fix or hands off to Implement or Tasks. |
 | Implement | `/maestro:implement` | Pick **implement** | Pass the approved task. Implement agrees the test seams with you and works red → green; C# tests follow the bundled conventions unless your repository defines its own. Expect the code change and actual test outcomes. |
 | Verify | `/verify` | Pick **verify** | Supply the criteria. Run the executable with zero and a valid interval, and capture exit codes and output. |
-| Review | Start a fresh session and delegate to `maestro:reviewer` | Run `codex review --uncommitted` from a fresh shell when a diff-only review suffices. Use a fresh Codex session for a criteria-aware review. | Send only the approved spec, task, criteria, diff, evidence and repository rules. Expect concrete findings with locations and impact. |
-| Pull request | Ask Claude Code to open it | Ask Codex to open it | Include objective, changes, acceptance criteria, actual verification and review resolutions. Leave merging to the maintainer. |
+| Review | `/maestro:review` | Pick **review** | Name the fixed point, usually the base branch. Review runs a Standards reviewer and a Spec reviewer in parallel fresh contexts (`maestro:reviewer` in Claude, fresh sessions in Codex) and reports both axes side by side. |
+| Pull request | `/maestro:pr` | Pick **pr** | Writes the body: summary with the smallest useful diagram, acceptance criteria with evidence, before and after, review resolutions per axis, and merge danger. Leave merging to the maintainer. |
 
-In a fresh Claude session, request the named reviewer and provide a saved diff or include the patch in the review input. Claude also offers native `/code-review` for diff-focused reviews. For Codex criteria-aware review, open a new `codex` session, supply the same review packet and request findings only. Avoid resuming or forking the implementation session. After a fix, rerun affected checks and review the updated diff. Report a blocker when another cycle cannot make progress.
+Each reviewer receives only its packet: the diff commands, its axis brief, and the specification or the standards sources plus a code-smell baseline. Hard findings on either axis return the work to implementation. Avoid resuming or forking the implementation session. After a fix, rerun affected checks and review the updated diff. Report a blocker when another cycle cannot make progress.
 
 ## Observability
 
 Use the native agent panels or switch between agents in the harness. Claude Code exposes session usage through `/usage` and token categories through its optional OpenTelemetry metrics. For Codex, use `/status` for the current session and inspect the `turn.completed.usage` events from `codex exec --json` for completed noninteractive turns. Codex also exposes optional per-attempt usage and agent IDs in its native `PostModelRequest` hook. Compare equivalent scopes and keep provider totals separate from subagent figures. [Claude monitoring](https://code.claude.com/docs/en/monitoring-usage) · [Codex JSON events](https://learn.chatgpt.com/docs/non-interactive-mode#make-output-machine-readable) · [Codex model-request hooks](https://learn.chatgpt.com/docs/hooks#premodelrequest-and-postmodelrequest)
 
-For a local lifecycle timeline, set an absolute log path before starting the provider. Use a fresh log for each workflow and fresh sessions for stages you want to label. In Codex, review and trust the plugin hook definitions through `/hooks` where required.
+For a local lifecycle timeline, set an absolute log path before starting the provider. Use a fresh log for each workflow. Flow marks each stage with `maestro stage <name>` and records verify and review outcomes with `maestro result`, so one session shows its stages as they change. `MAESTRO_STAGE` still labels a whole session when you run stages separately. In Codex, review and trust the plugin hook definitions through `/hooks` where required.
 
 ```sh
 mkdir -p .maestro
 export MAESTRO_LOG="$PWD/.maestro/worker-retries.jsonl"
-MAESTRO_STAGE=implement claude
+claude
 # In a second terminal, set the same MAESTRO_LOG and run:
-maestro status
+maestro status --watch
 ```
 
 Illustrative view from another terminal while the session is open:
@@ -89,19 +91,32 @@ Illustrative view from another terminal while the session is open:
 MAESTRO
 
 PROVIDER  SESSION  AGENT  NAME     STAGE      MODEL  ELAPSED  LIFECYCLE
-claude    s1       --     session  implement  --     1m24s   open
+claude    s1       --     session  --         --     6m10s   open
 claude    s1       a1     Explore  implement  --     12s     ended
+claude    s1       a2     reviewer review     --     40s     open
 
-Observed wall-clock span: 1m24s
+Observed wall-clock span: 6m10s
+
+STAGES
+
+STAGE      ELAPSED  RESULT  SUMMARY
+refine     2m3s     --      --
+implement  1m30s    --      --
+verify     25s      fail    2 acceptance checks failing
+implement  1m2s     --      --
+verify     30s      pass    --
+review     40s      --      --
+
+Current stage: review
 ```
 
-`open` means a start was observed without an end. Aborted sessions or missing hooks can leave open rows, and resumed sessions with the same ID share a row within a log. When the provider signals a resume, elapsed time restarts at that resume. The wall-clock span includes gaps and overlaps. Verify and review outcomes come from the handoff and PR evidence. Lifecycle events do not establish success or provide reliable cross-provider usage, tool counts or retries. Consult native usage and diagnostics for those signals. The local log contains provider, timestamps, IDs, names and available model and stage labels.
+`open` means a start was observed without an end. Aborted sessions or missing hooks can leave open rows, and resumed sessions with the same ID share a row within a log. When the provider signals a resume, elapsed time restarts at that resume. The wall-clock span includes gaps and overlaps. A row without its own stage label takes the stage marked when it started. `--watch` redraws every two seconds until interrupted. Stage results apply to the latest marked stage, the last one wins, and summaries are the agent's own single line capped at 120 characters; the handoff and PR evidence remain the source of truth. Lifecycle events do not establish success or provide reliable cross-provider usage, tool counts or retries. Consult native usage and diagnostics for those signals. The local log contains provider, timestamps, IDs, names, available model and stage labels, and stage result summaries. Lifecycle events never carry outcome or summary fields. Logs with stage marks need this version of `maestro status`.
 
 ## Context efficiency and customization
 
 Keep implementation and review in separate contexts. Pass concise results, failed checks, unmet criteria, blockers and evidence paths. Retrieve original logs when needed. Prefer targeted commands and structured test output, preserving actionable diagnostics. Claude supports structured output replacement for covered tools. Codex supports blocking feedback on covered paths, with limitations on structured replacement. Maestro leaves output intact and uses compact handoffs. [Claude hooks](https://code.claude.com/docs/en/hooks#posttooluse) · [Codex hooks](https://learn.chatgpt.com/docs/hooks#posttooluse)
 
-Edit `AGENTS.md` for shared repository guidance, the relevant `SKILL.md` for one stage, or the reviewer definition for review behavior. Keep language and framework rules in the consumer repository. The workflow and approvals live in the harness. Go reads local lifecycle metadata, and corrections are made manually in Markdown or encoded in deterministic checks.
+Edit `AGENTS.md` for shared repository guidance, the relevant `SKILL.md` for one stage, or the reviewer definition for review behavior. Keep language and framework rules in the consumer repository; the bundled C# test conventions apply only where it defines none. The workflow and approvals live in the harness. Go reads local lifecycle metadata, and corrections are made manually in Markdown or encoded in deterministic checks.
 
 Maestro's refinement, slicing and implementation patterns draw on [Matt Pocock's skills](https://github.com/mattpocock/skills). The plugin packaging and focused skill layout were informed by [Cursor's plugins](https://github.com/cursor/plugins) and [Lauren Tan's plugins](https://github.com/poteto/plugins).
 

@@ -134,3 +134,87 @@ func TestResumedSession(t *testing.T) {
 		}
 	}
 }
+
+func TestStages(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "events.jsonl")
+	start := time.Unix(1000, 0)
+	for _, fixture := range []struct {
+		offset time.Duration
+		kind   string
+		args   []string
+	}{
+		{time.Second, "stage", []string{"refine"}},
+		{4 * time.Second, "stage", []string{"implement"}},
+		{9 * time.Second, "stage", []string{"verify"}},
+		{10 * time.Second, "result", []string{"fail", "2", "tests", "failing"}},
+		{12 * time.Second, "stage", []string{"implement"}},
+		{15 * time.Second, "stage", []string{"verify"}},
+		{16 * time.Second, "result", []string{"pass"}},
+		{17 * time.Second, "stage", []string{"review"}},
+	} {
+		e, err := markEvent(fixture.kind, fixture.args, start.Add(fixture.offset))
+		if err != nil {
+			t.Fatal(err)
+		}
+		if err := appendEvent(path, e); err != nil {
+			t.Fatal(err)
+		}
+	}
+	for _, fixture := range []struct {
+		offset  time.Duration
+		payload string
+	}{
+		{0, `{"hook_event_name":"SessionStart","session_id":"s"}`},
+		{5 * time.Second, `{"hook_event_name":"SubagentStart","session_id":"s","agent_id":"a","agent_type":"Explore"}`},
+		{6 * time.Second, `{"hook_event_name":"SubagentStop","session_id":"s","agent_id":"a"}`},
+		{18 * time.Second, `{"hook_event_name":"SubagentStart","session_id":"s","agent_id":"r","agent_type":"reviewer"}`},
+	} {
+		if err := record(path, "claude", "", strings.NewReader(fixture.payload), start.Add(fixture.offset)); err != nil {
+			t.Fatal(err)
+		}
+	}
+	log, err := os.ReadFile(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var out bytes.Buffer
+	if err := status(&out, bytes.NewReader(log), start.Add(20*time.Second)); err != nil {
+		t.Fatal(err)
+	}
+	report := strings.Join(strings.Fields(out.String()), " ")
+	for _, want := range []string{
+		"claude s -- session -- -- 20s open",
+		"claude s a Explore implement -- 1s ended",
+		"claude s r reviewer review -- 2s open",
+		"STAGE ELAPSED RESULT SUMMARY refine 3s -- -- implement 5s -- -- verify 3s fail 2 tests failing implement 3s -- -- verify 2s pass -- review 3s -- --",
+		"Current stage: review",
+	} {
+		if !strings.Contains(report, want) {
+			t.Errorf("missing %q in %s", want, report)
+		}
+	}
+}
+
+func TestInvalidMarks(t *testing.T) {
+	for _, args := range [][]string{{"stage"}, {"stage", "a", "b"}, {"result", "maybe"}, {"stage", strings.Repeat("x", 41)}} {
+		if _, err := markEvent(args[0], args[1:], time.Now()); err == nil {
+			t.Errorf("accepted %q", args)
+		}
+	}
+	path := filepath.Join(t.TempDir(), "e.jsonl")
+	forged := `{"hook_event_name":"Stage","session_id":"s","stage":"x"}`
+	if err := record(path, "claude", "", strings.NewReader(forged), time.Now()); err == nil {
+		t.Error("hook payload forged a stage mark")
+	}
+	smuggled := `{"hook_event_name":"SessionStart","session_id":"s","outcome":"pass","summary":"private summary"}`
+	if err := record(path, "claude", "", strings.NewReader(smuggled), time.Now()); err != nil {
+		t.Fatal(err)
+	}
+	if log, _ := os.ReadFile(path); bytes.Contains(log, []byte("private")) || bytes.Contains(log, []byte("outcome")) {
+		t.Errorf("hook payload carried result fields: %s", log)
+	}
+	e, err := markEvent("result", []string{"pass", strings.Repeat("é", 200)}, time.Now())
+	if err != nil || len([]rune(e.Summary)) != 120 {
+		t.Errorf("summary not truncated: %v %d", err, len([]rune(e.Summary)))
+	}
+}
