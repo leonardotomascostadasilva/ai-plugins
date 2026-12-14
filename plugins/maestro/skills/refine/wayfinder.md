@@ -14,7 +14,7 @@ Every map and ticket is an issue with a title. In everything a person reads, ref
 
 ## The map
 
-One issue labelled `wayfinder:map`, with its tickets as child issues. Use the tracker in `docs/agents/issue-tracker.md`, written by [setup](../setup/SKILL.md), for children, blocking, frontier, claim and resolve. With no tracker, use `.scratch/<effort>/map.md` and one file per ticket under `.scratch/<effort>/tickets/`.
+One issue labelled `wayfinder:map`, with its tickets as child issues. Use the tracker in `docs/agents/issue-tracker.md`, written by [setup](../setup/SKILL.md), for children, blocking, frontier, claim and resolve. With no tracker, use `.scratch/<effort>/map.md` and one file per ticket at `.scratch/<effort>/issues/<NN>-<slug>.md`.
 
 The map is an **index**, not a store: each decision lives in exactly one place, its ticket. The map gists and links. Open tickets are not listed; they are found by query.
 

@@ -7,9 +7,10 @@ disable-model-invocation: true
 Inspect relevant code and repository rules, then pick one mode and say which:
 
 - [grilling](grilling.md): the default, for a plan that fits one session.
-- [grilling with docs](docs.md): grilling, plus when domain terms are fuzzy or a decision deserves an ADR.
-- [wayfinder](wayfinder.md): the way is foggy and the work needs more than one session.
+- [grilling with docs](docs.md): fuzzy domain terms or an ADR-worthy decision.
+- [wayfinder](wayfinder.md): foggy work needing more than one session.
+- [to spec](spec.md): the conversation already settled it; synthesize without interviewing.
 
-Switch modes when the conversation shows a better fit. Resolve facts from the code yourself. Surface risky or irreversible decisions.
+Switch modes when a better fit shows. Look facts up yourself. Surface risky or irreversible decisions.
 
-Return a short specification with objective, scope, decisions, observable acceptance criteria and unresolved blockers. Stop before implementation.
+Return a specification with objective, scope, decisions, observable acceptance criteria and blockers. Stop before implementation.
