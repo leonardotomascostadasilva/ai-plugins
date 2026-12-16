@@ -1,13 +1,17 @@
 ---
 name: implement
-description: Implement one approved task test-first and report the checks actually run.
+description: Implement a piece of work based on a spec or set of tickets.
 disable-model-invocation: true
 ---
 
-Read the task, its specification and relevant repository instructions, and state the task title. Ask when the reference is ambiguous.
+Implement the work described by the user in the spec or tickets.
 
-Work test-first with [TDD](tdd.md) at seams agreed with the user. For C# tests, follow [the C# conventions](csharp.md) unless the repository defines its own. Use the simplest correct change within scope.
+If the user passes a ticket reference, fetch it (and its spec, if any) from the issue tracker and state its title before starting. If the reference is ambiguous, ask.
 
-Run typechecking and single test files often, and the full suite once at the end.
+Follow [tdd](tdd.md) where possible, at pre-agreed seams. For C# tests, follow [the C# conventions](csharp.md) unless the repository defines its own.
 
-Return changed behavior, checks and outcomes, unmet criteria and blockers. Hand off for behavioral verification and independent review. Do not approve your own work.
+Run typechecking regularly, single test files regularly, and the full test suite once at the end.
+
+Once done, commit your work to the current branch.
+
+Then run [review](../review/SKILL.md) on all commits made in this session. Commit any fixes on top.

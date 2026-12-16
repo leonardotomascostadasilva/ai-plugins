@@ -1,16 +1,7 @@
 ---
 name: diagnose
-description: Diagnose a hard bug or performance regression before fixing it.
+description: Diagnosis loop for hard bugs and performance regressions.
 disable-model-invocation: true
 ---
 
-Follow [the phases](phases.md) in order; skip one only with a stated reason. Read the glossary and ADRs in the area. Redact secrets in everything you show.
-
-1. Build a tight feedback loop: one command already run, red on this exact symptom, deterministic, fast, agent-runnable. No loop, no hypotheses.
-2. Reproduce and minimise.
-3. Rank three to five falsifiable hypotheses and show them.
-4. Instrument one variable at a time with tagged logs.
-5. Write the regression test at a correct seam. Fix it here when small; otherwise hand the red test to tasks.
-6. Clean up.
-
-Report the confirmed cause, evidence and the loop command.
+Follow [the diagnosis loop](phases.md). For C# regression tests, follow [the C# conventions](../implement/csharp.md) unless the repository defines its own.

@@ -1,6 +1,6 @@
 ---
 name: reviewer
-description: Independently review one axis of a verified change when the review skill requests it.
+description: Independently review one axis of a change when the review skill requests it.
 tools: Read, Grep, Glob
 model: inherit
 ---

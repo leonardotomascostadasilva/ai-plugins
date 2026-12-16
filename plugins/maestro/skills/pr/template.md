@@ -1,68 +1,159 @@
-# Pull request template
+Use this template for writing the PR body:
 
 ```markdown
 ## Summary
 
-<objective in one line>
-
-<diagram, diff sketch or tree>
-
-## Acceptance criteria
-
-- [x] <criterion>: <command or interaction and observed result>
+<diagram, diff-sketch, or tree>
 
 ## Evidence
 
-- **Before:** <failing test run, output or screenshot>
-  **After:** <passing test run, output or screenshot>
+- **Before:** <screenshot/output/failing test run>
+  **After:** <screenshot/output/passing test run>
 
-## Review
-
-- **Standards:** <findings and resolution, or "passed">
-- **Spec:** <findings and resolution, or "passed">
-
-## Merge danger
+## Merge Danger
 
 **Door:** <one-way or two-way>
 
-**Blast radius:** <one word>
+<optional: description>
 
-<optional: ramifications of merging>
+**Blast Radius:** <one-word description>
+
+<optional: potential ramifications of merge>
 ```
 
-## Summary views
+## Sections
 
-Pick the smallest view that makes the point; one is usually enough, rarely all.
+Skip all preambles and keep prose brief. Use the user's domain language from `GLOSSARY.md`.
 
-- **Pseudocode** for logic or an algorithm.
-- **Call tree** for runtime control flow:
+### Summary
+
+Pick the smallest view that makes the key point clear.
+
+- Show logic or an algorithm as pseudocode:
 
 ```text
-submitOrder
-  validateCart
-  chargePayment
-  publishOrderPlaced
+on(save)
+  if content is unchanged
+    return cached result
+  write new content
+  return fresh result
 ```
 
-- **Shallow file tree** for file responsibilities or a broad refactor.
-- **Mermaid** for interaction or data flow between components.
-- **Diff sketch** when the point is what changes in a shape that already exists:
+- Show runtime control flow as a call tree:
+
+```text
+submitForm
+  createSession
+    persistPrompt
+    launchAgent
+  navigateToSession
+```
+
+- Show UI structure as a component tree, including state and module boundaries that matter:
+
+```text
+<SessionPage> (apps/example/src/routes/session.tsx)
+  useSessionEvents()
+  <SessionToolbar>
+    <RunSkillButton> (packages/ui)
+```
+
+- Show file responsibility or a broad refactor as a shallow file tree:
+
+```text
+src/
+├── commands/       # parses user actions
+├── sessions/       # owns session state
+└── transport/      # sends API requests
+```
+
+- Show component interaction, control flow, or data flow with Mermaid:
+
+```mermaid
+sequenceDiagram
+    participant User
+    participant UI
+    participant Daemon
+    User->>UI: choose command
+    UI->>Daemon: send expanded prompt
+    Daemon-->>UI: stream result
+```
+
+- Use `diff` when the point is what changes and the surrounding shape already exists. Match the diff shape to the topic.
+
+For a component change:
 
 ```diff
- submitOrder
-   validateCart
-+  reserveStock
-   chargePayment
+ <SessionPage>
+   useSessionEvents()
+   <SessionToolbar>
++    <RunSkillButton />
+   <SessionTimeline>
++    <SkillResultCard />
 ```
 
-- **Whole block** when most of it is new or a copyable target shape helps.
+For a file-layout change:
 
-Place each view next to the sentence it supports, keeping only the calls, files and boundaries that answer the question.
+```diff
+ src/
+ ├── commands/
++│   └── show-me.ts       # expands the slash command
+ ├── sessions/
+-└── transport.ts
++└── transport/
++    ├── client.ts
++    └── stream.ts
+```
 
-## Evidence
+For a call-tree or call-stack change:
 
-Screenshots are best for visual changes when the environment supports them. Otherwise show execution: the test that failed and now passes, command output. Never claim a check you did not run; name the checks you could not run.
+```diff
+ submitForm
+   createSession
+     persistPrompt
++    expandSkillMention
+     launchAgent
+-  navigateToSession
++  navigateToSession
++    subscribeToEvents
+```
 
-## Merge danger
+For a state or control-flow change:
 
-A two-way door is cheap to roll back. Destructive actions, migrations and hard-to-reverse decisions are one-way doors. The blast radius names what could break: consumers, data, layout, performance.
+```diff
+ on(save)
+-  write content
++  if content is unchanged
++    return cached result
++  write new content
++  invalidate cache
+```
+
+- Show the whole block when most of it is new, when omitted context would hide ownership or order, or when the user needs a copyable target shape:
+
+```ts
+function expandSkill(command: string): string {
+  const skillName = command.slice(1);
+  return `use the ${skillName} skill`;
+}
+```
+
+#### Guidance
+
+Place each visual next to the short text it supports. Keep only the calls, files, props, states, and boundaries needed to answer the user's current question or the options to resolve the current discussion point.
+
+You may use one of these, you may use several, it is unlikely you will use all of them. Use your judgement and don't overwhelm the user.
+
+### Evidence
+
+Concrete evidence that the change works. Show a before and after.
+
+Screenshots are S-tier - when the environment is set up for it and the change is visual.
+
+Execution-based evidence is A-tier. Test results, console output. Show the exact test that now fails and passes, using pseudocode.
+
+### Merge Danger
+
+Describe whether it's a one-way or two-way door. You can walk back through two-way doors, but not one-way doors. A PR that is cheap to roll back is lower risk. Changes that involve destructive actions or hard-to-reverse decisions are one-way doors.
+
+The blast radius is the potential impact or scope of the changes introduced by this PR. Consider all possibilities. Examples are layout shift, breakages for consumers, mobile responsiveness, etc.

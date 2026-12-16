@@ -10,8 +10,8 @@ Read linked skills only when needed. Respect scope and approvals; pause when one
 - Unclear requirements: [refine](../refine/SKILL.md). Stop for refinement-only requests.
 - Approved specs: [tasks](../tasks/SKILL.md). Stop for planning-only requests.
 - Bugs or regressions: [diagnose](../diagnose/SKILL.md).
-- Approved tasks or clear authorized fixes: [implement](../implement/SKILL.md), one at a time.
-- Completed changes: native /verify when available, else [verify](../verify/SKILL.md).
-- Verified changes: [review](../review/SKILL.md).
+- Approved tasks or clear authorized fixes: [implement](../implement/SKILL.md), one at a time; it commits and runs review.
+- Implemented changes: native /verify when available, else [verify](../verify/SKILL.md).
+- Validation-only requests: verify, then [review](../review/SKILL.md), and end with results.
 
-Failures return to implement; report blockers when stalled. Validation-only requests end with results. Open one authorized PR per passing task with [pr](../pr/SKILL.md). Never merge.
+Failures return to implement; report blockers when stalled. Open one authorized PR per passing task with [pr](../pr/SKILL.md). Never merge.

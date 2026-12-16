@@ -7,12 +7,12 @@ Maestro is a skills-first engineering workflow for Claude Code and Codex. It tur
 ```mermaid
 flowchart LR
     Setup -.-> Refine
-    Refine --> Tasks --> Implement --> Verify
+    Refine --> Tasks --> Implement
     Diagnose --> Implement
-    Verify -->|pass| Review["Review: standards + spec"]
+    Implement --> Review["Review: standards + spec"]
+    Review -->|fixes committed| Verify
+    Verify -->|pass| PR["Pull request"]
     Verify -->|fail| Implement
-    Review -->|pass| PR["Pull request"]
-    Review -->|fail| Implement
 ```
 
 ## Install
@@ -61,15 +61,15 @@ Suppose a worker CLI needs to reject a zero retry interval with a nonzero exit a
 | Step | Claude Code | Codex | Input and result |
 | --- | --- | --- | --- |
 | Setup | `/maestro:setup` | Pick **setup** | Run once per consumer repository. Confirm the issue tracker and domain docs layout; Setup writes `docs/agents/` and a Maestro block in `CLAUDE.md` or `AGENTS.md`. |
-| Refine | `/maestro:refine` | Pick **refine** in `/skills` | Describe the retry behavior. Refine picks grilling, grilling with docs (glossary and ADRs), wayfinder (multi-session decision map) or to spec (synthesize an already settled conversation). Approve the resulting specification and criteria. |
+| Refine | `/maestro:refine` | Pick **refine** in `/skills` | Describe the retry behavior. Refine picks grilling, grilling with docs (grilling plus domain modeling: glossary and ADRs), wayfinder (multi-session decision map, with research and prototype tickets) or to spec (synthesize an already settled conversation). Approve the resulting specification and criteria. |
 | Tasks | `/maestro:tasks` | Pick **tasks** | Pass the approved specification. Approve the tracer-bullet breakdown, then Tasks publishes one card per ticket with blocking links. Choose a task with a public CLI check. |
-| Diagnose | `/maestro:diagnose` | Pick **diagnose** | Report the bug or regression. Diagnose builds a red feedback loop, ranks hypotheses, and lands a regression test with the fix or hands off to Implement or Tasks. |
-| Implement | `/maestro:implement` | Pick **implement** | Pass the approved task. Implement agrees the test seams with you and works red → green; C# tests follow the bundled conventions unless your repository defines its own. Expect the code change and actual test outcomes. |
+| Diagnose | `/maestro:diagnose` | Pick **diagnose** | Report the bug or regression. Diagnose builds a red feedback loop, minimises it, ranks hypotheses, instruments, and lands a regression test with the fix. |
+| Implement | `/maestro:implement` | Pick **implement** | Pass the approved task. Implement agrees the test seams with you and works red → green; C# tests follow the bundled conventions unless your repository defines its own. It commits, runs Review on the session's commits and commits the fixes on top. |
 | Verify | `/verify` | Pick **verify** | Supply the criteria. Run the executable with zero and a valid interval, and capture exit codes and output. |
 | Review | `/maestro:review` | Pick **review** | Name the fixed point, usually the base branch. Review runs a Standards reviewer and a Spec reviewer in parallel fresh contexts (`maestro:reviewer` in Claude, fresh sessions in Codex) and reports both axes side by side. |
-| Pull request | `/maestro:pr` | Pick **pr** | Writes the body: summary with the smallest useful diagram, acceptance criteria with evidence, before and after, review resolutions per axis, and merge danger. Leave merging to the maintainer. |
+| Pull request | `/maestro:pr` | Pick **pr** | Writes the body: summary with the smallest useful diagram, before and after evidence, and merge danger. Leave merging to the maintainer. |
 
-Each reviewer receives only its packet: the diff commands, its axis brief, and the specification or the standards sources plus a code-smell baseline. Hard findings on either axis return the work to implementation. Avoid resuming or forking the implementation session. After a fix, rerun affected checks and review the updated diff. Report a blocker when another cycle cannot make progress.
+Each reviewer receives only its packet: the diff commands, its axis brief, and the specification or the standards sources plus a code-smell baseline. Implement commits fixes for the findings on top and then hands off to verification; verification failures return the work to implementation. Report a blocker when another cycle cannot make progress.
 
 ## Observability
 
@@ -118,7 +118,7 @@ Keep implementation and review in separate contexts. Pass concise results, faile
 
 Edit `AGENTS.md` for shared repository guidance, the relevant `SKILL.md` for one stage, or the reviewer definition for review behavior. Keep language and framework rules in the consumer repository; the bundled C# test conventions apply only where it defines none. The workflow and approvals live in the harness. Go reads local lifecycle metadata, and corrections are made manually in Markdown or encoded in deterministic checks.
 
-Maestro's refinement, slicing and implementation patterns draw on [Matt Pocock's skills](https://github.com/mattpocock/skills). The plugin packaging and focused skill layout were informed by [Cursor's plugins](https://github.com/cursor/plugins) and [Lauren Tan's plugins](https://github.com/poteto/plugins).
+Maestro's refine, tasks, implement, diagnose, review, pr and setup instructions are copied from [Matt Pocock's skills](https://github.com/mattpocock/skills) (MIT, see `plugins/maestro/LICENSE-mattpocock-skills`), with only cross-references adapted and the TypeScript test examples rewritten in C#. The plugin packaging and focused skill layout were informed by [Cursor's plugins](https://github.com/cursor/plugins) and [Lauren Tan's plugins](https://github.com/poteto/plugins).
 
 ## Development
 
