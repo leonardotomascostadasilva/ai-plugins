@@ -1,0 +1,50 @@
+# Workflow
+
+How the Maestro skills chain together, and where the optional Go utility observes them.
+
+```mermaid
+flowchart TB
+    subgraph Skills["Skills (Claude Code / Codex)"]
+        direction LR
+        Setup["setup<br/>(once per repo)"] -.-> Refine
+        Refine["refine<br/>grilling · domain-modeling<br/>wayfinder · to spec"] --> Tasks["tasks<br/>to-tickets"]
+        Tasks --> Implement
+        Diagnose["diagnose<br/>diagnosing-bugs"] --> Implement
+        subgraph Implement["implement"]
+            direction TB
+            TDD["tdd: red → green<br/>(C#: csharp.md)"] --> Commit["commit"]
+            Commit --> Review["review<br/>Standards ‖ Spec<br/>(two reviewers in parallel)"]
+            Review --> Fixes["commit fixes on top"]
+        end
+        Implement --> Verify["verify<br/>(or native /verify)"]
+        Verify -->|pass| PR["pr<br/>Summary · Evidence · Merge Danger"]
+        Verify -->|fail| Implement
+    end
+
+    subgraph Go["maestro (Go, optional, local observability)"]
+        direction LR
+        Hooks["maestro hook claude|codex<br/>SessionStart/End · SubagentStart/Stop"]
+        Marks["maestro stage NAME<br/>maestro result pass|fail|blocked"]
+        Log[("MAESTRO_LOG<br/>.jsonl")]
+        Status["maestro status --watch<br/>(second terminal)"]
+        Hooks --> Log
+        Marks --> Log
+        Log --> Status
+    end
+
+    Skills -. "plugin hooks<br/>(when MAESTRO_LOG is set and maestro is on PATH)" .-> Hooks
+    Skills -. "flow marks each stage, review included" .-> Marks
+```
+
+## Skills
+
+The skills do all the work. Implement follows Matt Pocock's `implement`: it works test-first, commits, runs the two-axis review on the session's commits and commits the fixes on top. Verification runs after that; a failure returns the work to implement, a pass goes to the pull request. Diagnose enters at implement with a red regression test.
+
+## Go
+
+The `maestro` utility only observes; it never decides anything in the flow.
+
+- The plugin hooks call `maestro hook` when a session or subagent starts and ends.
+- Flow records stage marks with `maestro stage` and outcomes with `maestro result`.
+- Everything lands in the JSONL file named by `MAESTRO_LOG`; `maestro status --watch` renders the stage timeline.
+- Without the binary or `MAESTRO_LOG`, the hooks do nothing and the skills work the same.

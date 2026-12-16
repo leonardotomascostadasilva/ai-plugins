@@ -15,6 +15,8 @@ flowchart LR
     Verify -->|fail| Implement
 ```
 
+See [the workflow doc](docs/workflow.md) for each stage's skills and where the Go utility observes them.
+
 ## Install
 
 Use an up-to-date, authenticated Claude Code or Codex CLI. Clone this repository and run the matching pair of commands from its root.
