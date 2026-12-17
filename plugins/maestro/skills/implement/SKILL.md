@@ -14,4 +14,4 @@ Run typechecking regularly, single test files regularly, and the full test suite
 
 Once done, commit your work to the current branch.
 
-Then run [review](../review/SKILL.md) on all commits made in this session. Commit any fixes on top.
+Then run [review](../review/SKILL.md) on all commits made in this session. Commit any fixes on top. After a failed verify, run a follow-up review.

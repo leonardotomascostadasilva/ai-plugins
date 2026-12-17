@@ -17,6 +17,27 @@ The diff is `git diff --merge-base <fixed-point>` plus the untracked files (`git
 
 Before going further, confirm the fixed point resolves (`git rev-parse <fixed-point>`) and the diff is non-empty. A bad ref or empty diff should fail here, not inside two parallel sub-agents.
 
+Then write the commit list and the whole diff, untracked files included, to one packet file inside the git directory, where it never shows up as an untracked change:
+
+```sh
+DIFF="$(git rev-parse --path-format=absolute --git-path maestro-review.diff)"
+( cd "$(git rev-parse --show-toplevel)"
+  git log --oneline <fixed-point>..HEAD
+  git diff --merge-base <fixed-point>
+  git ls-files -z --others --exclude-standard | xargs -0 -r -n1 git diff --no-index -- /dev/null
+) > "$DIFF"; true
+```
+
+Run it from the repository root (the subshell does this) so untracked files outside the current directory are included and paths stay root-relative.
+
+The sub-agents are read-only and cannot run git, so they get this path, not the commands. Compute it once and give the same path to both: neither re-derives the diff and you don't paste it twice.
+
+#### Follow-up review
+
+When a full review already ran in this conversation and further commits followed (fixes after a failed verify), review only what is new. `$(git rev-parse --git-path maestro-reviewed)` holds two SHAs: the full review's fixed point and the reviewed `HEAD`. Run a follow-up only when you wrote that record in this conversation, its first SHA equals `git rev-parse <fixed-point>` for the current work, and its second is an ancestor of `HEAD` (`git merge-base --is-ancestor`). Then use the second SHA as the fixed point for the packet. Otherwise, or when the user names a fixed point, run a full review. Uncommitted changes are always included, because `git diff --merge-base` compares against the working tree.
+
+In a follow-up, reuse the spec source named in the previous report instead of searching commit messages again. Give both sub-agents the previous report, `$(git rev-parse --path-format=absolute --git-path maestro-review.md)`, and add to each brief: "Also report which earlier findings this change resolves and which remain." The Spec sub-agent treats requirements the earlier report found implemented as settled unless the new diff touches them.
+
 ### 2. Identify the spec source
 
 Look for the originating spec, in this order:
@@ -56,13 +77,13 @@ Issue both sub-agent calls together, in the foreground, and aggregate the report
 
 **Standards sub-agent prompt** should include:
 
-- Both diff commands and the commit list.
+- The packet file path from step 1.
 - The list of standards-source files you found in step 3, **plus the smell baseline from step 3** pasted in full (the sub-agent has no other access to it).
 - The brief: "Report, per file/hunk where relevant, (a) every place the diff violates a documented standard: cite the standard (file + the rule); and (b) any baseline smell you spot: name it and quote the hunk. Distinguish hard violations from judgement calls: documented-standard breaches can be hard, but baseline smells are always judgement calls, and a documented repo standard overrides the baseline. Skip anything tooling enforces."
 
 **Spec sub-agent prompt** should include:
 
-- Both diff commands and the commit list.
+- The packet file path from step 1.
 - The path or fetched contents of the spec.
 - The brief: "Report: (a) requirements the spec asked for that are missing or partial; (b) behaviour in the diff that wasn't asked for (scope creep); (c) requirements that look implemented but where the implementation looks wrong. Quote the spec line for each finding."
 
@@ -73,6 +94,8 @@ If the spec is missing, skip the Spec sub-agent and note this in the final repor
 Present the two reports under `## Standards` and `## Spec` headings, verbatim or lightly cleaned. Do **not** merge or rerank findings, because the two axes are deliberately separate (see _Why two axes_).
 
 End with a one-line summary: total findings per axis, and the worst issue _within each axis_ (if any). Don't pick a single winner across axes: that's the reranking the separation exists to prevent.
+
+Write the aggregated report, naming the spec source it used, to `$(git rev-parse --git-path maestro-review.md)`. Write `<full review's fixed-point SHA> <reviewed HEAD SHA>` to `$(git rev-parse --git-path maestro-reviewed)`; a follow-up keeps the first SHA and updates the second. These files live in the git directory, never in the working tree.
 
 ## Why two axes
 
