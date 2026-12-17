@@ -1,6 +1,6 @@
 ---
 name: setup
-description: Configure a consumer repository once: its issue tracker, triage labels and domain docs layout.
+description: Configure a consumer repository once: its issue tracker, triage labels, domain docs, ADR location, coding standards and the AGENTS.md/CLAUDE.md layout.
 disable-model-invocation: true
 ---
 
