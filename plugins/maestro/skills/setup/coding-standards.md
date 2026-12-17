@@ -21,7 +21,7 @@ Team decisions a reviewer would reject a PR over and that no tool enforces:
 
 ## Drafting
 
-Draft rules only from evidence found while exploring: ADRs under `docs/adr/` that constrain how code is written, an existing `CONTRIBUTING.md` or `CODING_STANDARDS.md`, the `CHANGELOG.md` format, and conventions the code already follows consistently. Start with 8 to 15 rules. Write only the rules the user confirms, in the language they choose.
+Draft rules only from evidence found while exploring: ADRs under `docs/adr/` that constrain how code is written, an existing `CONTRIBUTING.md` or `CODING_STANDARDS.md`, the `CHANGELOG.md` format, and conventions the code already follows consistently. Start with 8 to 15 rules. Write only the rules the user confirms. Rules may be in any language, but keep the heading `## Coding standards` and the ID prefixes in English: review and re-runs of setup find the section by that heading.
 
 If the user confirms none, write the section with its one-line intro and no rules; the review then relies on the ADRs and the smell baseline.
 

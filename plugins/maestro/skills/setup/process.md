@@ -32,7 +32,7 @@ Look at the current repo to understand its starting state. Read whatever exists;
 - `git remote -v` and `.git/config`: is this a GitHub repo? Which one?
 - `AGENTS.md` and `CLAUDE.md` at the repo root: does either exist? Is there already an `## Agent skills` or `## Coding standards` section in either? Is `CLAUDE.md` already just `@AGENTS.md`?
 - `GLOSSARY.md` and `GLOSSARY-MAP.md` at the repo root, and the legacy `CONTEXT.md` / `CONTEXT-MAP.md`. If a legacy file exists and is a glossary of domain terms (not, say, the agent context file `CLAUDE.md` links to), offer to `git mv` it to its `GLOSSARY` name and rewrite those names in `docs/agents/domain.md`.
-- `docs/adr/` and any `src/*/docs/adr/` directories, and decision records sitting elsewhere (for example directly under `docs/`). Offer to `git mv` stray ADRs into `docs/adr/` as `NNNN-slug.md`, keeping their existing order.
+- `docs/adr/` and any `src/*/docs/adr/` directories, and decision records sitting elsewhere in the repo (for example directly under `docs/`); context-scoped `src/<context>/docs/adr/` records stay where they are. Note every reference to stray ADRs (other ADRs, `CHANGELOG.md`, `AGENTS.md`/`CLAUDE.md`, code comments).
 - Standards evidence: `CONTRIBUTING.md`, `CODING_STANDARDS.md`, `CHANGELOG.md`, linter and formatter configs (what tooling already enforces), and ADRs that constrain how code is written
 - `docs/agents/`: does this skill's prior output already exist?
 - `.scratch/`: a sign that a local-markdown issue tracker convention is already in use
@@ -72,13 +72,24 @@ The defaults are the five canonical roles, each label string equal to its name: 
 
 Offer **multi-context** (a root `GLOSSARY-MAP.md` pointing to per-context `GLOSSARY.md` files) only when exploration found several bounded contexts. Then confirm which layout they want.
 
-**Section D: Coding standards.** Skip it when `AGENTS.md` already has a `## Coding standards` section the user wants to keep. Otherwise draft rules from the standards evidence, following [coding-standards.md](./coding-standards.md), and ask the user to keep, edit or drop each one and which language to write them in.
+**Section D: ADR location.** Skip it when no stray ADRs were found. Otherwise list them with their proposed names and ask one question:
+
+> Move these ADRs into `docs/adr/`? (recommended: **yes**)
+
+Number them after the highest existing number in `docs/adr/`, keeping their current order, and plan to rewrite every reference found during exploration to the new paths.
+
+**Section E: Coding standards.** Skip it when `AGENTS.md` or `CLAUDE.md` already has a `## Coding standards` section the user wants to keep. Otherwise draft rules from the standards evidence, following [coding-standards.md](./coding-standards.md), write them in the language the repo's docs already use, and ask one question:
+
+> Keep these N drafted rules? (recommended: **yes**, or name the ones to change)
+
+Detailed edits happen on the draft in step 3.
 
 ### 3. Confirm and edit
 
 Show the user a draft of:
 
 - The `## Agent skills` block and the `## Coding standards` section for `AGENTS.md`, and the `CLAUDE.md` change (see step 4)
+- The ADR moves and the reference rewrites, when Section D ran
 - The contents of `docs/agents/issue-tracker.md`, `docs/agents/domain.md`, and `docs/agents/triage-labels.md` (the last only when `triage` is installed)
 
 Let them edit before writing.
@@ -89,6 +100,7 @@ Let them edit before writing.
 
 - Neither exists: create `AGENTS.md`, and `CLAUDE.md` containing only `@AGENTS.md`.
 - Only `AGENTS.md`: create `CLAUDE.md` containing only `@AGENTS.md`.
+- `CLAUDE.md` is only `@AGENTS.md` but `AGENTS.md` is missing: create `AGENTS.md`.
 - `CLAUDE.md` has content of its own: propose moving that content into `AGENTS.md` (merging with any already there) and reducing `CLAUDE.md` to `@AGENTS.md`. Show the result before writing. If the user declines, write the blocks into `CLAUDE.md` instead and leave both files as they are.
 
 If an `## Agent skills` block or `## Coding standards` section already exists, update it in-place rather than appending a duplicate. Don't overwrite user edits to the surrounding sections. Place `## Coding standards` after `## Agent skills`.
@@ -128,7 +140,7 @@ Then write the docs files using the seed templates in this skill folder as a sta
 
 For "other" issue trackers, write `docs/agents/issue-tracker.md` from scratch using the user's description.
 
-Move any stray ADRs the user agreed to with `git mv`.
+When Section D ran, move the ADRs with `git mv` and rewrite the references to their new paths.
 
 ### 5. Done
 
