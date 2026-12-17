@@ -5,8 +5,23 @@ Scaffold the per-repo configuration that the engineering skills assume:
 - **Issue tracker**: where issues live (GitHub by default; local markdown is also supported out of the box)
 - **Triage labels**: the strings used for the five canonical triage roles
 - **Domain docs**: where `GLOSSARY.md` and ADRs live, and the consumer rules for reading them
+- **Coding standards**: the numbered rules the review's Standards axis cites
 
 This is a prompt-driven skill, not a deterministic script. Explore, present what you found, confirm with the user, then write.
+
+## Target layout
+
+```
+/
+├── AGENTS.md        ← `## Agent skills` block + `## Coding standards` section
+├── CLAUDE.md        ← only `@AGENTS.md`
+├── CHANGELOG.md     ← if the repo keeps one
+└── docs/
+    ├── adr/         ← ADRs, `NNNN-slug.md`
+    └── agents/      ← issue-tracker.md, domain.md, triage-labels.md
+```
+
+`AGENTS.md` is the single source both Claude Code and Codex read; `CLAUDE.md` only imports it. Standards live in that one section, not in per-stage files.
 
 ## Process
 
@@ -15,9 +30,10 @@ This is a prompt-driven skill, not a deterministic script. Explore, present what
 Look at the current repo to understand its starting state. Read whatever exists; don't assume:
 
 - `git remote -v` and `.git/config`: is this a GitHub repo? Which one?
-- `AGENTS.md` and `CLAUDE.md` at the repo root: does either exist? Is there already an `## Agent skills` section in either?
+- `AGENTS.md` and `CLAUDE.md` at the repo root: does either exist? Is there already an `## Agent skills` or `## Coding standards` section in either? Is `CLAUDE.md` already just `@AGENTS.md`?
 - `GLOSSARY.md` and `GLOSSARY-MAP.md` at the repo root, and the legacy `CONTEXT.md` / `CONTEXT-MAP.md`. If a legacy file exists and is a glossary of domain terms (not, say, the agent context file `CLAUDE.md` links to), offer to `git mv` it to its `GLOSSARY` name and rewrite those names in `docs/agents/domain.md`.
-- `docs/adr/` and any `src/*/docs/adr/` directories
+- `docs/adr/` and any `src/*/docs/adr/` directories, and decision records sitting elsewhere (for example directly under `docs/`). Offer to `git mv` stray ADRs into `docs/adr/` as `NNNN-slug.md`, keeping their existing order.
+- Standards evidence: `CONTRIBUTING.md`, `CODING_STANDARDS.md`, `CHANGELOG.md`, linter and formatter configs (what tooling already enforces), and ADRs that constrain how code is written
 - `docs/agents/`: does this skill's prior output already exist?
 - `.scratch/`: a sign that a local-markdown issue tracker convention is already in use
 - Is the `triage` skill installed? (a `triage` skill folder alongside this one, or `triage` in your available skills.) This decides whether Section B runs at all.
@@ -56,26 +72,26 @@ The defaults are the five canonical roles, each label string equal to its name: 
 
 Offer **multi-context** (a root `GLOSSARY-MAP.md` pointing to per-context `GLOSSARY.md` files) only when exploration found several bounded contexts. Then confirm which layout they want.
 
+**Section D: Coding standards.** Skip it when `AGENTS.md` already has a `## Coding standards` section the user wants to keep. Otherwise draft rules from the standards evidence, following [coding-standards.md](./coding-standards.md), and ask the user to keep, edit or drop each one and which language to write them in.
+
 ### 3. Confirm and edit
 
 Show the user a draft of:
 
-- The `## Agent skills` block to add to whichever of `CLAUDE.md` / `AGENTS.md` is being edited (see step 4 for selection rules)
+- The `## Agent skills` block and the `## Coding standards` section for `AGENTS.md`, and the `CLAUDE.md` change (see step 4)
 - The contents of `docs/agents/issue-tracker.md`, `docs/agents/domain.md`, and `docs/agents/triage-labels.md` (the last only when `triage` is installed)
 
 Let them edit before writing.
 
 ### 4. Write
 
-**Pick the file to edit:**
+**Arrange the agent files** into the target layout:
 
-- If `CLAUDE.md` exists, edit it.
-- Else if `AGENTS.md` exists, edit it.
-- If neither exists, ask the user which one to create; don't pick for them.
+- Neither exists: create `AGENTS.md`, and `CLAUDE.md` containing only `@AGENTS.md`.
+- Only `AGENTS.md`: create `CLAUDE.md` containing only `@AGENTS.md`.
+- `CLAUDE.md` has content of its own: propose moving that content into `AGENTS.md` (merging with any already there) and reducing `CLAUDE.md` to `@AGENTS.md`. Show the result before writing. If the user declines, write the blocks into `CLAUDE.md` instead and leave both files as they are.
 
-Never create `AGENTS.md` when `CLAUDE.md` already exists (or vice versa); always edit the one that's already there.
-
-If an `## Agent skills` block already exists in the chosen file, update its contents in-place rather than appending a duplicate. Don't overwrite user edits to the surrounding sections.
+If an `## Agent skills` block or `## Coding standards` section already exists, update it in-place rather than appending a duplicate. Don't overwrite user edits to the surrounding sections. Place `## Coding standards` after `## Agent skills`.
 
 The block:
 
@@ -108,9 +124,12 @@ Then write the docs files using the seed templates in this skill folder as a sta
 - [issue-tracker-local.md](./issue-tracker-local.md): local-markdown issue tracker
 - [triage-labels.md](./triage-labels.md): label mapping (only if `triage` is installed)
 - [domain.md](./domain.md): domain doc consumer rules + layout
+- [coding-standards.md](./coding-standards.md): the `## Coding standards` section of `AGENTS.md`
 
 For "other" issue trackers, write `docs/agents/issue-tracker.md` from scratch using the user's description.
 
+Move any stray ADRs the user agreed to with `git mv`.
+
 ### 5. Done
 
-Tell the user the setup is complete. Mention they can edit `docs/agents/*.md` directly later; re-running this skill is only necessary if they want to switch issue trackers or restart from scratch.
+Tell the user the setup is complete and show the resulting layout. Mention they can edit `docs/agents/*.md` and the `## Coding standards` section directly later, adding a rule whenever the same fix is requested twice; re-running this skill is only necessary if they want to switch issue trackers or restart from scratch.
