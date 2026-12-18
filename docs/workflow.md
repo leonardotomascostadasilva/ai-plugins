@@ -40,11 +40,15 @@ flowchart TB
 
 The skills do all the work. Implement follows Matt Pocock's `implement`: it works test-first, commits, runs the two-axis review on the session's commits and commits the fixes on top. Verification runs after that; a failure returns the work to implement, a pass goes to the pull request. Diagnose enters at implement with a red regression test.
 
+Token-audit stands outside the flow: run it on its own in a consumer repository. Its script reports token-consumption findings deterministically, and fixes wait for approval.
+
 ## Go
 
-The `maestro` utility only observes; it never decides anything in the flow.
+The `maestro` utility observes the flow and trims command output; it never decides anything in the flow.
 
 - The plugin hooks call `maestro hook` when a session or subagent starts and ends.
 - Flow records stage marks with `maestro stage` and outcomes with `maestro result`.
 - Everything lands in the JSONL file named by `MAESTRO_LOG`; `maestro status --watch` renders the stage timeline.
+- For Claude, the log keeps each session's transcript path, and status reads the token usage from those transcripts to show tokens per row and per stage.
+- `maestro run -- <command>` keeps a command's full output in a log and prints a short digest; implement and verify use it when the binary is installed.
 - Without the binary or `MAESTRO_LOG`, the hooks do nothing and the skills work the same.

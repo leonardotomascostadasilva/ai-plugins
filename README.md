@@ -92,33 +92,38 @@ Illustrative view from another terminal while the session is open:
 ```text
 MAESTRO
 
-PROVIDER  SESSION  AGENT  NAME     STAGE      MODEL  ELAPSED  LIFECYCLE
-claude    s1       --     session  --         --     6m10s   open
-claude    s1       a1     Explore  implement  --     12s     ended
-claude    s1       a2     reviewer review     --     40s     open
+PROVIDER  SESSION  AGENT  NAME      STAGE      MODEL              ELAPSED  IN      CACHED  OUT    LIFECYCLE
+claude    s1       --     session   --         claude-opus-5-5    6m10s    61.2k   2.4M    18.3k  open
+claude    s1       a1     Explore   implement  claude-opus-5-5    12s      14.0k   41.5k   1.2k   ended
+claude    s1       a2     reviewer  review     claude-sonnet-5-5  40s      22.7k   96.0k   2.9k   open
 
 Observed wall-clock span: 6m10s
+Observed tokens (in, cached, out): 97.9k, 2.5M, 22.4k
 
 STAGES
 
-STAGE      ELAPSED  RESULT  SUMMARY
-refine     2m3s     --      --
-implement  1m30s    --      --
-verify     25s      fail    2 acceptance checks failing
-implement  1m2s     --      --
-verify     30s      pass    --
-review     40s      --      --
+STAGE      ELAPSED  IN      CACHED  OUT    RESULT  SUMMARY
+refine     2m3s     18.4k   610.2k  6.1k   --      --
+implement  1m30s    30.1k   702.8k  5.9k   --      --
+verify     25s      6.2k    280.4k  1.1k   fail    2 acceptance checks failing
+implement  1m2s     12.5k   395.0k  2.6k   --      --
+verify     30s      5.0k    301.7k  1.0k   pass    --
+review     40s      25.7k   247.4k  5.7k   --      --
 
 Current stage: review
 ```
 
-`open` means a start was observed without an end. Aborted sessions or missing hooks can leave open rows, and resumed sessions with the same ID share a row within a log. When the provider signals a resume, elapsed time restarts at that resume. The wall-clock span includes gaps and overlaps. A row without its own stage label takes the stage marked when it started. `--watch` redraws every two seconds until interrupted. Stage results apply to the latest marked stage, the last one wins, and summaries are the agent's own single line capped at 120 characters; the handoff and PR evidence remain the source of truth. Lifecycle events do not establish success or provide reliable cross-provider usage, tool counts or retries. Consult native usage and diagnostics for those signals. The local log contains provider, timestamps, IDs, names, available model and stage labels, and stage result summaries. Lifecycle events never carry outcome or summary fields. Logs with stage marks need this version of `maestro status`.
+`open` means a start was observed without an end. Aborted sessions or missing hooks can leave open rows, and resumed sessions with the same ID share a row within a log. When the provider signals a resume, elapsed time restarts at that resume. The wall-clock span includes gaps and overlaps. A row without its own stage label takes the stage marked when it started. `--watch` redraws every two seconds until interrupted. Stage results apply to the latest marked stage, the last one wins, and summaries are the agent's own single line capped at 120 characters; the handoff and PR evidence remain the source of truth. Lifecycle events do not establish success or provide tool counts or retries. Consult native usage and diagnostics for those signals. The local log contains provider, timestamps, IDs, names, available model and stage labels, stage result summaries and, for Claude, the local transcript path from the hook.
+
+Token columns come from Claude Code's own transcripts, read by `maestro status` each time it renders; Codex rows show `--`. `IN` is uncached input plus cache writes, `CACHED` is cache reads, which are billed at a fraction of input, and `OUT` is output, thinking included. A response written as several transcript lines counts once. A session row counts only its own responses and each subagent row counts its own transcript. When transcripts overlap, as after `/clear`, a response counts once, in the first row that shows it, so rows add up without double counting. Stage totals assign each response to the stage marked most recently before it, whichever row it came from; responses before the first mark belong to no stage, so stage totals can be smaller than the overall total. The MODEL column falls back to the transcript's model when the hook gives none. Only usage fields are read; prompts and replies never enter the log. Treat the figures as local estimates and reconcile with `/usage` or OpenTelemetry for billing. Lifecycle events never carry outcome or summary fields. Logs with stage marks need this version of `maestro status`.
 
 ## Context efficiency and customization
 
-Keep implementation and review in separate contexts. Pass concise results, failed checks, unmet criteria, blockers and evidence paths. Retrieve original logs when needed. Prefer targeted commands and structured test output, preserving actionable diagnostics. Claude supports structured output replacement for covered tools. Codex supports blocking feedback on covered paths, with limitations on structured replacement. Maestro leaves output intact and uses compact handoffs. [Claude hooks](https://code.claude.com/docs/en/hooks#posttooluse) · [Codex hooks](https://learn.chatgpt.com/docs/hooks#posttooluse)
+Keep implementation and review in separate contexts. Pass concise results, failed checks, unmet criteria, blockers and evidence paths. Retrieve original logs when needed. Prefer targeted commands and structured test output, preserving actionable diagnostics. Claude supports structured output replacement for covered tools. Codex supports blocking feedback on covered paths, with limitations on structured replacement. Maestro uses compact handoffs. With the Go utility installed, implement and verify run builds and suites through `maestro run -- <command>`, which saves the full output to a log in the git directory (`MAESTRO_RUN_DIR` overrides it), prints only the summary on success or the failing lines with five lines of context, the summary and the last 15 lines on failure, and returns the command's exit code (126 when not executable, 127 when missing, 128 plus the signal when killed). The log path is printed, so nothing is lost, and the newest 50 logs are kept. Wrap pipes or `&&` chains in `sh -c '…'`. [Claude hooks](https://code.claude.com/docs/en/hooks#posttooluse) · [Codex hooks](https://learn.chatgpt.com/docs/hooks#posttooluse)
 
-Edit `AGENTS.md` for shared repository guidance, the relevant `SKILL.md` for one stage, or the reviewer definition for review behavior. Keep language and framework rules in the consumer repository; the bundled C# test conventions apply only where it defines none. The workflow and approvals live in the harness. Go reads local lifecycle metadata, and corrections are made manually in Markdown or encoded in deterministic checks.
+To find what costs tokens in a consumer repository, run `/maestro:token-audit` in Claude Code or pick **token-audit** in Codex. It stands outside flow. A read-only script checks, deterministically, the size of always-loaded instructions (root files, unscoped `.claude/rules` and up to five levels of `@imports`) and of nested `CLAUDE.md` or `AGENTS.md` files, committed generated or large text files that diffs show in full (skipped until the first commit), build output whose artifacts are committed, that git does not ignore or that Read can still open, missing or verbose test commands, and configured MCP servers. The agent reports the findings by severity, applies fixes only after approval and reruns the script to show which cleared. Pair it with the token columns of `maestro status` to see the effect.
+
+Edit `AGENTS.md` for shared repository guidance, the relevant `SKILL.md` for one stage, or the reviewer definition for review behavior. Keep language and framework rules in the consumer repository; the bundled C# test conventions apply only where it defines none. The workflow and approvals live in the harness. Go reads local lifecycle metadata and trims command output, and corrections are made manually in Markdown or encoded in deterministic checks.
 
 Maestro's refine, tasks, implement, diagnose, review, pr and setup instructions are copied from [Matt Pocock's skills](https://github.com/mattpocock/skills) (MIT, see `plugins/maestro/LICENSE-mattpocock-skills`), with cross-references adapted, the TypeScript test examples rewritten in C#, and setup extended to scaffold the `AGENTS.md` layout and coding standards that review cites. The plugin packaging and focused skill layout were informed by [Cursor's plugins](https://github.com/cursor/plugins) and [Lauren Tan's plugins](https://github.com/poteto/plugins).
 
@@ -132,4 +137,4 @@ go build ./cmd/maestro
 python3 -B -m unittest discover -s tests
 ```
 
-The checks exercise lifecycle handling with local fixtures and validate plugin layout without model calls. Installation was checked with Claude Code 2.1.316 and Codex 0.169.0. Live model execution and token comparisons were outside the available validation environment.
+The checks exercise lifecycle handling with local fixtures and validate plugin layout without model calls. Installation was checked with Claude Code 2.1.316 and Codex 0.169.0. Token columns were checked against real Claude Code transcripts; live model comparisons between workflow variants were outside the available validation environment.
