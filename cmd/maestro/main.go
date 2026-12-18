@@ -1,12 +1,15 @@
 package main
 
 import (
+	"bufio"
+	"bytes"
 	"context"
 	"encoding/json"
 	"fmt"
 	"io"
 	"os"
 	"os/signal"
+	"path/filepath"
 	"sort"
 	"strings"
 	"text/tabwriter"
@@ -17,17 +20,21 @@ import (
 const usage = "Set MAESTRO_LOG to a local JSONL path. Usage: maestro status [--watch] | maestro stage <name> | maestro result pass|fail|blocked [summary] | maestro hook claude|codex"
 
 type event struct {
-	Kind     string    `json:"hook_event_name"`
-	Session  string    `json:"session_id"`
-	Agent    string    `json:"agent_id,omitempty"`
-	Name     string    `json:"agent_type,omitempty"`
-	Model    string    `json:"model,omitempty"`
-	Source   string    `json:"source,omitempty"`
-	Provider string    `json:"provider"`
-	Stage    string    `json:"stage,omitempty"`
-	Outcome  string    `json:"outcome,omitempty"`
-	Summary  string    `json:"summary,omitempty"`
-	At       time.Time `json:"at"`
+	Kind     string `json:"hook_event_name"`
+	Session  string `json:"session_id"`
+	Agent    string `json:"agent_id,omitempty"`
+	Name     string `json:"agent_type,omitempty"`
+	Model    string `json:"model,omitempty"`
+	Source   string `json:"source,omitempty"`
+	Provider string `json:"provider"`
+	Stage    string `json:"stage,omitempty"`
+	Outcome  string `json:"outcome,omitempty"`
+	Summary  string `json:"summary,omitempty"`
+	// Transcript is the local path of the provider's own transcript. Only its
+	// token usage is read, and only by status; no transcript content is logged.
+	Transcript      string    `json:"transcript_path,omitempty"`
+	AgentTranscript string    `json:"agent_transcript_path,omitempty"`
+	At              time.Time `json:"at"`
 }
 
 func main() {
@@ -135,6 +142,7 @@ func record(path, provider, stage string, input io.Reader, now time.Time) error 
 	}
 	e.Provider, e.Stage, e.At = provider, stage, now.UTC()
 	e.Outcome, e.Summary = "", ""
+	e.Transcript, e.AgentTranscript = transcriptPath(e), ""
 	if e.Kind != "SessionStart" || e.Source != "resume" {
 		e.Source = ""
 	}
@@ -183,6 +191,7 @@ type activity struct {
 	event
 	start, end time.Time
 	resume     time.Time
+	samples    []sample
 }
 
 func status(out io.Writer, log io.Reader, now time.Time) error {
@@ -223,6 +232,7 @@ func status(out io.Writer, log io.Reader, now time.Time) error {
 				e.Name = available(e.Name, row.Name)
 				e.Model = available(e.Model, row.Model)
 				e.Stage = available(e.Stage, row.Stage)
+				e.Transcript = available(e.Transcript, row.Transcript)
 				row.event = e
 			}
 		case "SessionEnd", "SubagentStop":
@@ -234,12 +244,15 @@ func status(out io.Writer, log io.Reader, now time.Time) error {
 					row.Name = available(row.Name, e.Name)
 					row.Model = available(row.Model, e.Model)
 					row.Stage = available(row.Stage, e.Stage)
+					row.Transcript = available(row.Transcript, e.Transcript)
 				}
 			}
 		}
 	}
 
 	sort.SliceStable(marks, func(i, j int) bool { return marks[i].At.Before(marks[j].At) })
+	var all []sample
+	counted := map[string]bool{}
 	for _, row := range ordered {
 		at := row.start
 		if at.IsZero() {
@@ -248,11 +261,28 @@ func status(out io.Writer, log io.Reader, now time.Time) error {
 		if row.Stage == "" {
 			row.Stage = stageAt(marks, at)
 		}
+		if row.Transcript != "" {
+			// A missing or unreadable transcript only leaves the counts empty.
+			samples, _ := readUsage(row.Transcript, row.Agent == "")
+			// Transcripts can overlap, for example after /clear: a response
+			// counts once, in the first row that shows it.
+			for _, x := range samples {
+				if x.id != "" && counted[x.id] {
+					continue
+				}
+				counted[x.id] = x.id != ""
+				row.samples = append(row.samples, x)
+			}
+			all = append(all, row.samples...)
+			if row.Model == "" {
+				row.Model = lastModel(row.samples)
+			}
+		}
 	}
 
 	w := tabwriter.NewWriter(out, 0, 4, 2, ' ', 0)
 	fmt.Fprint(w, "MAESTRO\n\n")
-	fmt.Fprintln(w, "PROVIDER\tSESSION\tAGENT\tNAME\tSTAGE\tMODEL\tELAPSED\tLIFECYCLE")
+	fmt.Fprintln(w, "PROVIDER\tSESSION\tAGENT\tNAME\tSTAGE\tMODEL\tELAPSED\tIN\tCACHED\tOUT\tLIFECYCLE")
 	var first, last time.Time
 	for _, row := range ordered {
 		currentStart := row.start
@@ -281,14 +311,17 @@ func status(out io.Writer, log io.Reader, now time.Time) error {
 		if row.Agent == "" {
 			name = "session"
 		}
-		fmt.Fprintf(w, "%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\n",
+		fmt.Fprintf(w, "%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\n",
 			row.Provider, display(row.Session), display(row.Agent), display(name),
-			display(row.Stage), display(row.Model), elapsed, state)
+			display(row.Stage), display(row.Model), elapsed, sum(row.samples, nil), state)
 	}
 	if !first.IsZero() && !last.Before(first) {
 		fmt.Fprintf(w, "\nObserved wall-clock span: %s\n", last.Sub(first).Truncate(time.Second))
 	}
-	stages(w, marks, now)
+	if len(all) > 0 {
+		fmt.Fprintf(w, "Observed tokens (in, cached, out): %s\n", strings.ReplaceAll(sum(all, nil), "\t", ", "))
+	}
+	stages(w, marks, all, now)
 	return w.Flush()
 }
 
@@ -303,7 +336,7 @@ func stageAt(marks []event, t time.Time) string {
 	return stage
 }
 
-func stages(w io.Writer, marks []event, now time.Time) {
+func stages(w io.Writer, marks []event, samples []sample, now time.Time) {
 	var current *event
 	type segment struct {
 		stage, outcome, summary string
@@ -324,17 +357,23 @@ func stages(w io.Writer, marks []event, now time.Time) {
 	if current == nil {
 		return
 	}
-	fmt.Fprint(w, "\nSTAGES\n\nSTAGE\tELAPSED\tRESULT\tSUMMARY\n")
+	fmt.Fprint(w, "\nSTAGES\n\nSTAGE\tELAPSED\tIN\tCACHED\tOUT\tRESULT\tSUMMARY\n")
 	for i, s := range segments {
 		end := now
+		next := time.Time{}
 		if i+1 < len(segments) {
-			end = segments[i+1].start
+			end, next = segments[i+1].start, segments[i+1].start
 		}
 		elapsed := "--"
 		if !end.Before(s.start) {
 			elapsed = end.Sub(s.start).Truncate(time.Second).String()
 		}
-		fmt.Fprintf(w, "%s\t%s\t%s\t%s\n", display(s.stage), elapsed, display(s.outcome), display(s.summary))
+		// Usage belongs to the stage marked most recently before each response.
+		in := func(x sample) bool {
+			return !x.at.Before(s.start) && (next.IsZero() || x.at.Before(next))
+		}
+		fmt.Fprintf(w, "%s\t%s\t%s\t%s\t%s\n", display(s.stage), elapsed, sum(samples, in),
+			display(s.outcome), display(s.summary))
 	}
 	fmt.Fprintf(w, "\nCurrent stage: %s\n", display(current.Stage))
 }
@@ -353,4 +392,148 @@ func display(value string) string {
 		}
 		return r
 	}, available(value, "--"))
+}
+
+// transcriptPath keeps the Claude transcript that holds this row's usage.
+// Codex transcripts use another format and are not read.
+func transcriptPath(e event) string {
+	if e.Provider != "claude" {
+		return ""
+	}
+	path := e.Transcript
+	if e.Agent != "" {
+		path = e.AgentTranscript
+		if path == "" && strings.HasSuffix(e.Transcript, ".jsonl") {
+			// Claude keeps a subagent's transcript beside the session's.
+			path = filepath.Join(strings.TrimSuffix(e.Transcript, ".jsonl"), "subagents", "agent-"+e.Agent+".jsonl")
+		}
+	}
+	if !filepath.IsAbs(path) || filepath.Ext(path) != ".jsonl" {
+		return ""
+	}
+	return filepath.Clean(path)
+}
+
+// sample is the usage of one model response.
+type sample struct {
+	id                 string
+	at                 time.Time
+	model              string
+	in, cached, output int64
+}
+
+type transcriptLine struct {
+	Sidechain bool      `json:"isSidechain"`
+	At        time.Time `json:"timestamp"`
+	Message   struct {
+		ID    string `json:"id"`
+		Model string `json:"model"`
+		Usage *struct {
+			Input      int64 `json:"input_tokens"`
+			CacheWrite int64 `json:"cache_creation_input_tokens"`
+			CacheRead  int64 `json:"cache_read_input_tokens"`
+			Output     int64 `json:"output_tokens"`
+		} `json:"usage"`
+	} `json:"message"`
+}
+
+type usageEntry struct {
+	size    int64
+	mod     time.Time
+	samples []sample
+}
+
+// usageCache spares status --watch from re-reading unchanged transcripts.
+var usageCache = map[[2]string]usageEntry{}
+
+// readUsage returns the samples of a transcript, re-reading it only when its
+// size or modification time changed.
+func readUsage(path string, session bool) ([]sample, error) {
+	info, err := os.Stat(path)
+	if err != nil {
+		return nil, err
+	}
+	key := [2]string{path, fmt.Sprint(session)}
+	if c, ok := usageCache[key]; ok && c.size == info.Size() && c.mod.Equal(info.ModTime()) {
+		return c.samples, nil
+	}
+	samples, err := parseUsage(path, session)
+	if err == nil {
+		usageCache[key] = usageEntry{info.Size(), info.ModTime(), samples}
+	}
+	return samples, err
+}
+
+// parseUsage returns one sample per model response in a Claude transcript.
+// A response written as several lines counts once, with its last usage.
+// A session transcript skips sidechain lines, which subagent rows count.
+func parseUsage(path string, session bool) ([]sample, error) {
+	f, err := os.Open(path)
+	if err != nil {
+		return nil, err
+	}
+	defer f.Close()
+	var samples []sample
+	index := map[string]int{}
+	reader := bufio.NewReaderSize(f, 1<<16)
+	for {
+		line, err := reader.ReadBytes('\n')
+		// Only lines that carry usage are decoded; the rest are skipped unread.
+		if len(line) > 0 && bytes.Contains(line, []byte(`"usage"`)) {
+			var t transcriptLine
+			if json.Unmarshal(line, &t) == nil && t.Message.Usage != nil && !(session && t.Sidechain) {
+				u := t.Message.Usage
+				x := sample{id: t.Message.ID, at: t.At, model: t.Message.Model,
+					in: u.Input + u.CacheWrite, cached: u.CacheRead, output: u.Output}
+				if i, seen := index[t.Message.ID]; seen && t.Message.ID != "" {
+					x.at = samples[i].at
+					samples[i] = x
+				} else {
+					index[t.Message.ID] = len(samples)
+					samples = append(samples, x)
+				}
+			}
+		}
+		if err == io.EOF {
+			return samples, nil
+		}
+		if err != nil {
+			return samples, err
+		}
+	}
+}
+
+func lastModel(samples []sample) string {
+	for i := len(samples) - 1; i >= 0; i-- {
+		if samples[i].model != "" && !strings.HasPrefix(samples[i].model, "<") {
+			return samples[i].model
+		}
+	}
+	return ""
+}
+
+// sum renders the in, cached and out totals of the samples that keep accepts,
+// tab-separated, or dashes when there are none.
+func sum(samples []sample, keep func(sample) bool) string {
+	var in, cached, output int64
+	n := 0
+	for _, x := range samples {
+		if keep == nil || keep(x) {
+			in, cached, output, n = in+x.in, cached+x.cached, output+x.output, n+1
+		}
+	}
+	if n == 0 {
+		return "--\t--\t--"
+	}
+	return compact(in) + "\t" + compact(cached) + "\t" + compact(output)
+}
+
+func compact(n int64) string {
+	switch {
+	case n >= 1_000_000:
+		return fmt.Sprintf("%.1fM", float64(n)/1e6)
+	case n >= 1_000:
+		return fmt.Sprintf("%.1fk", float64(n)/1e3)
+	}
+	return fmt.Sprint(n)
 }

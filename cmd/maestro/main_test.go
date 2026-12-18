@@ -43,9 +43,9 @@ func TestLifecycle(t *testing.T) {
 	}
 	report := strings.Join(strings.Fields(out.String()), " ")
 	for _, want := range []string{
-		"claude s -- session verify -- 8s ended",
-		"claude s a Explore verify -- 4s ended",
-		"codex s a reviewer verify test-model 7s open",
+		"claude s -- session verify -- 8s -- -- -- ended",
+		"claude s a Explore verify -- 4s -- -- -- ended",
+		"codex s a reviewer verify test-model 7s -- -- -- open",
 		"Observed wall-clock span: 10s",
 	} {
 		if strings.Count(report, want) != 1 {
@@ -65,7 +65,7 @@ func TestMissingEvents(t *testing.T) {
 		t.Fatal(err)
 	}
 	report := strings.Join(strings.Fields(out.String()), " ")
-	for _, want := range []string{"codex s a -- -- -- -- ended", "codex s b -- -- -- -- unknown", "Observed wall-clock span: 2s"} {
+	for _, want := range []string{"codex s a -- -- -- -- -- -- -- ended", "codex s b -- -- -- -- -- -- -- unknown", "Observed wall-clock span: 2s"} {
 		if !strings.Contains(report, want) {
 			t.Errorf("missing %q in %s", want, report)
 		}
@@ -128,7 +128,7 @@ func TestResumedSession(t *testing.T) {
 		t.Fatal(err)
 	}
 	report := strings.Join(strings.Fields(out.String()), " ")
-	for _, want := range []string{"codex s -- session -- -- 5s open", "codex s a -- -- -- 4s open"} {
+	for _, want := range []string{"codex s -- session -- -- 5s -- -- -- open", "codex s a -- -- -- 4s -- -- -- open"} {
 		if !strings.Contains(report, want) {
 			t.Errorf("missing %q in %s", want, report)
 		}
@@ -183,10 +183,10 @@ func TestStages(t *testing.T) {
 	}
 	report := strings.Join(strings.Fields(out.String()), " ")
 	for _, want := range []string{
-		"claude s -- session -- -- 20s open",
-		"claude s a Explore implement -- 1s ended",
-		"claude s r reviewer review -- 2s open",
-		"STAGE ELAPSED RESULT SUMMARY refine 3s -- -- implement 5s -- -- verify 3s fail 2 tests failing implement 3s -- -- verify 2s pass -- review 3s -- --",
+		"claude s -- session -- -- 20s -- -- -- open",
+		"claude s a Explore implement -- 1s -- -- -- ended",
+		"claude s r reviewer review -- 2s -- -- -- open",
+		"STAGE ELAPSED IN CACHED OUT RESULT SUMMARY refine 3s -- -- -- -- -- implement 5s -- -- -- -- -- verify 3s -- -- -- fail 2 tests failing implement 3s -- -- -- -- -- verify 2s -- -- -- pass -- review 3s -- -- -- -- --",
 		"Current stage: review",
 	} {
 		if !strings.Contains(report, want) {
@@ -216,5 +216,88 @@ func TestInvalidMarks(t *testing.T) {
 	e, err := markEvent("result", []string{"pass", strings.Repeat("é", 200)}, time.Now())
 	if err != nil || len([]rune(e.Summary)) != 120 {
 		t.Errorf("summary not truncated: %v %d", err, len([]rune(e.Summary)))
+	}
+}
+
+func TestTokenUsage(t *testing.T) {
+	dir := t.TempDir()
+	session := filepath.Join(dir, "s.jsonl")
+	agent := filepath.Join(dir, "s", "subagents", "agent-r.jsonl")
+	if err := os.MkdirAll(filepath.Dir(agent), 0o700); err != nil {
+		t.Fatal(err)
+	}
+	line := func(at, id, model string, sidechain bool, in, write, read, out int) string {
+		return fmt.Sprintf(`{"type":"assistant","isSidechain":%t,"timestamp":"2026-06-01T00:00:%sZ","message":{"id":%q,"model":%q,"content":[{"type":"text","text":"private reply"}],"usage":{"input_tokens":%d,"cache_creation_input_tokens":%d,"cache_read_input_tokens":%d,"output_tokens":%d}}}`,
+			sidechain, at, id, model, in, write, read, out) + "\n"
+	}
+	transcript := `{"type":"user","timestamp":"2026-06-01T00:00:00Z","message":{"content":"private prompt"}}` + "\n" +
+		// One response split over two lines counts once, with its last usage.
+		line("01", "m1", "claude-opus", false, 10, 990, 0, 5) +
+		line("01", "m1", "claude-opus", false, 10, 990, 0, 500) +
+		// Sidechain lines belong to the subagent's own row.
+		line("02", "x", "claude-opus", true, 7000, 0, 0, 7000) +
+		line("11", "m2", "claude-opus", false, 1, 0, 2000, 300) +
+		"{not json\n"
+	if err := os.WriteFile(session, []byte(transcript), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(agent, []byte(line("12", "a1", "claude-sonnet", true, 2, 0, 3000, 40)), 0o600); err != nil {
+		t.Fatal(err)
+	}
+
+	path := filepath.Join(dir, "events.jsonl")
+	start := time.Date(2026, 6, 1, 0, 0, 0, 0, time.UTC)
+	hook := func(provider, payload string, offset time.Duration) {
+		t.Helper()
+		if err := record(path, provider, "", strings.NewReader(payload), start.Add(offset)); err != nil {
+			t.Fatal(err)
+		}
+	}
+	mark := func(kind string, args []string, offset time.Duration) {
+		t.Helper()
+		e, err := markEvent(kind, args, start.Add(offset))
+		if err != nil {
+			t.Fatal(err)
+		}
+		if err := appendEvent(path, e); err != nil {
+			t.Fatal(err)
+		}
+	}
+	mark("stage", []string{"implement"}, 0)
+	hook("claude", fmt.Sprintf(`{"hook_event_name":"SessionStart","session_id":"s","transcript_path":%q}`, session), 0)
+	mark("stage", []string{"review"}, 10*time.Second)
+	hook("claude", fmt.Sprintf(`{"hook_event_name":"SubagentStart","session_id":"s","agent_id":"r","agent_type":"reviewer","transcript_path":%q}`, session), 11*time.Second)
+	hook("claude", fmt.Sprintf(`{"hook_event_name":"SubagentStop","session_id":"s","agent_id":"r","transcript_path":%q}`, session), 13*time.Second)
+	// A session that shares the transcript, as after /clear, counts nothing twice.
+	hook("claude", fmt.Sprintf(`{"hook_event_name":"SessionStart","session_id":"s2","transcript_path":%q}`, session), 14*time.Second)
+	// Relative paths and Codex transcripts are not kept.
+	hook("claude", `{"hook_event_name":"SubagentStart","session_id":"s","agent_id":"q","transcript_path":"s.jsonl"}`, 14*time.Second)
+	hook("codex", fmt.Sprintf(`{"hook_event_name":"SessionStart","session_id":"c","transcript_path":%q}`, session), 14*time.Second)
+
+	log, err := os.ReadFile(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if bytes.Contains(log, []byte("private")) || bytes.Count(log, []byte(`"transcript_path"`)) != 4 {
+		t.Fatalf("unexpected log: %s", log)
+	}
+	var out bytes.Buffer
+	if err := status(&out, bytes.NewReader(log), start.Add(20*time.Second)); err != nil {
+		t.Fatal(err)
+	}
+	report := strings.Join(strings.Fields(out.String()), " ")
+	for _, want := range []string{
+		"claude s -- session implement claude-opus 20s 1.0k 2.0k 800 open",
+		"claude s r reviewer review claude-sonnet 2s 2 3.0k 40 ended",
+		"claude s q -- review -- 6s -- -- -- open",
+		"claude s2 -- session review -- 6s -- -- -- open",
+		"codex c -- session review -- 6s -- -- -- open",
+		"Observed tokens (in, cached, out): 1.0k, 5.0k, 840",
+		"implement 10s 1.0k 0 500 -- --",
+		"review 10s 3 5.0k 340 -- --",
+	} {
+		if !strings.Contains(report, want) {
+			t.Errorf("missing %q in %s", want, report)
+		}
 	}
 }
