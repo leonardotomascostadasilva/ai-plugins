@@ -1,6 +1,6 @@
 {
   "name": "maestro",
-  "version": "1.3.0",
+  "version": "1.4.0",
   "description": "Setup, refinement, task slicing, diagnosis, test-first implementation, verification, two-axis review, PR writing and a token audit for coding agents.",
   "author": {
     "name": "Maestro maintainers"
