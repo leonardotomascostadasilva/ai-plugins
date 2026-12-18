@@ -140,3 +140,63 @@ func TestRunExitCodesAndLogs(t *testing.T) {
 		t.Errorf("kept %d logs, want %d", len(logs), keepLogs)
 	}
 }
+
+func TestDigestPrefersRealFailuresOverLogNoise(t *testing.T) {
+	var lines []string
+	for i := 0; i < 150; i++ {
+		lines = append(lines, fmt.Sprintf("test_case_%03d ... ok", i),
+			fmt.Sprintf("ERROR:billing:ERROR negative item -1 at index %d", i%3),
+			"WARNING:billing:legacy tax table in use; ERROR rate fallback=0.0")
+	}
+	lines = append(lines, "ERROR: test_crash (tests.test_legacy.TestRounding.test_crash)",
+		"Traceback (most recent call last):")
+	for i := 0; i < 12; i++ {
+		lines = append(lines, `  File "billing/core.py", line 9, in _layer`, "    return _layer(n - 1, v)")
+	}
+	lines = append(lines, `  File "billing/core.py", line 13, in invoice_total`, "    if it < 0:",
+		"TypeError: '<' not supported between instances of 'str' and 'int'")
+	for i := 0; i < 30; i++ {
+		lines = append(lines, fmt.Sprintf("trailer %d", i))
+	}
+
+	got := digest(lines, false)
+	text := strings.Join(got, "\n")
+	for _, want := range []string{"ERROR: test_crash", "Traceback", "line 13, in invoice_total", "TypeError: '<'", "ERROR negative item"} {
+		if !strings.Contains(text, want) {
+			t.Errorf("digest lacks %q:\n%s", want, text)
+		}
+	}
+	// Only context lines around a block repeat it; the old digest showed dozens.
+	if n := strings.Count(text, "ERROR negative item"); n > 4 {
+		t.Errorf("repeated log noise shown %d times:\n%s", n, text)
+	}
+	if len(got) > 60 {
+		t.Errorf("digest has %d lines:\n%s", len(got), text)
+	}
+}
+
+func TestDigestKeepsEveryRepeatedCompilerError(t *testing.T) {
+	var noise []string
+	for i := 0; i < 100; i++ {
+		noise = append(noise, fmt.Sprintf("WARN retry %d: java.net.ConnectException", i))
+	}
+	for name, c := range map[string]struct {
+		lines []string
+		want  []string
+	}{
+		"cargo": {[]string{"error[E0308]: mismatched types", " --> src/main.rs:3:5", "x", "x", "x", "x", "x",
+			"error[E0308]: mismatched types", " --> src/lib.rs:3:5"}, []string{"src/main.rs", "src/lib.rs"}},
+		"rust test": {[]string{"thread 'a' panicked at src/lib.rs:4:5:", "assertion `left == right` failed", "  left: 1", " right: 2", "x", "x", "x",
+			"thread 'b' panicked at src/lib.rs:9:5:", "assertion `left == right` failed", "  left: 7", " right: 8"}, []string{"left: 1", "left: 7"}},
+		"eslint": {[]string{"/app/a.js", "  10:5  error  'x' is not defined  no-undef", "x", "x", "x", "x", "x", "/app/b.js",
+			"  10:5  error  'x' is not defined  no-undef"}, []string{"/app/a.js", "/app/b.js"}},
+		"javac before noise": {append([]string{"Foo.java:10: error: cannot find symbol"}, noise...), []string{"Foo.java:10: error"}},
+	} {
+		got := strings.Join(digest(c.lines, false), "\n")
+		for _, want := range c.want {
+			if !strings.Contains(got, want) {
+				t.Errorf("%s digest lacks %q:\n%s", name, want, got)
+			}
+		}
+	}
+}

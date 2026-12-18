@@ -92,23 +92,32 @@ func runDir() string {
 
 var (
 	ansi    = regexp.MustCompile(`\x1b\[[0-9;?]*[A-Za-z]`)
-	problem = regexp.MustCompile(`(?i)\b(error|errors|fail|failed|failure|failures|failing|exception|panic|fatal|assert\w*|traceback)\b|` +
-		// Typed errors (TypeError, NullReferenceException), Go test failures,
-		// pytest's E lines and jest's failure bullets.
-		`(?-i:\b[A-Z]\w*(Error|Exception)\b)|_test\.go:\d+:|^E\s|●|✗|✘|×`)
+	problem = regexp.MustCompile(`(?i)\b(error|errors|fail|failed|failure|failures|failing|exception|panic|fatal|assert\w*|traceback)\b`)
+	// A strong problem is a failure for certain, not a word in a log line:
+	// typed errors (TypeError, NullReferenceException), tracebacks, panics,
+	// compiler codes (CS1002, TS2345), Go test failures, pytest's E lines,
+	// unittest's FAIL and ERROR headers, jest's failure bullets, compiler
+	// and linter errors (cargo, gcc, javac, eslint), Rust panics and
+	// assertions, and RSpec's Failure/Error.
+	strong = regexp.MustCompile(`\b[A-Z]\w*(Error|Exception)\b|\bTraceback\b|^panic:|\berror [A-Z]+\d+:|_test\.go:\d+:|^--- FAIL|^E\s|^(FAIL|ERROR): |●|✗|✘|×|` +
+		`^error(\[\w+\])?:|:\d+(:\d+)?: (fatal )?error\b|^\s*\d+:\d+\s+error\s|\bpanicked at\b|^assertion\b.*\bfailed|Failure/Error:`)
+	// A trace's last line names the exception; the frame above it says where.
+	raised = regexp.MustCompile(`^[A-Z]\w*(Error|Exception)\b`)
+	digits = regexp.MustCompile(`\d+`)
 	// A count of zero reports no problem: "0 errors", "Failed: 0".
 	zero    = regexp.MustCompile(`(?i)(\b0\s+(error|errors|failed|failures|failing)\b|\b(error|errors|failed|failures|failing)\s*[:=]\s*0\b)`)
 	summary = regexp.MustCompile(`(?i)\b(passed|failed|skipped|total|tests? run|test result|build succeeded|build failed)\b|\b(warning|error)\(s\)|^(ok|FAIL|PASS)\b`)
 )
 
 const (
-	problemLines = 80
-	contextAfter = 5
-	tailLines    = 15
-	summaryLines = 10
-	shownWidth   = 500  // characters of a line the digest prints
-	keptWidth    = 8192 // characters of a line kept for matching
-	keepLogs     = 50
+	problemLines  = 80
+	contextAfter  = 5
+	contextBefore = 3 // before a raised exception: the innermost frame
+	tailLines     = 15
+	summaryLines  = 10
+	shownWidth    = 500  // characters of a line the digest prints
+	keptWidth     = 8192 // characters of a line kept for matching
+	keepLogs      = 50
 )
 
 // digest picks the lines worth reading from a command's output.
@@ -132,13 +141,28 @@ func digest(lines []string, ok bool) []string {
 		}
 	}
 	if !ok {
+		// Strong problems spend the budget first; weak ones, such as a log
+		// line that says ERROR, fill what is left, each shape only once.
 		shown := 0
-		for i, line := range lines {
-			if shown >= problemLines {
-				break
-			}
-			if problem.MatchString(line) && !zero.MatchString(line) {
-				for j := i; j <= i+contextAfter && j < len(lines); j++ {
+		seen := map[string]bool{}
+		for _, isStrong := range []bool{true, false} {
+			for i, line := range lines {
+				if shown >= problemLines {
+					break
+				}
+				if zero.MatchString(line) || strong.MatchString(line) != isStrong {
+					continue
+				}
+				shape := digits.ReplaceAllString(line, "#")
+				if !isStrong && (!problem.MatchString(line) || seen[shape]) {
+					continue
+				}
+				seen[shape] = true
+				from := i
+				if raised.MatchString(line) {
+					from = max(0, i-contextBefore)
+				}
+				for j := from; j <= i+contextAfter && j < len(lines); j++ {
 					if !keep[j] {
 						keep[j] = true
 						shown++
