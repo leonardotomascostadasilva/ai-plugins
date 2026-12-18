@@ -60,5 +60,6 @@ class PluginTest(unittest.TestCase):
     def test_read_only_reviewer(self):
         content = (PLUGIN / "agents" / "reviewer.md").read_text()
         self.assertRegex(content, r"(?m)^tools: Read, Grep, Glob$")
+        self.assertRegex(content, r"(?m)^model: sonnet$")
         self.assertLessEqual(len(content), 800)
         self.assertLessEqual(len(re.findall(r"\S+", content)), 90)

@@ -71,7 +71,7 @@ Suppose a worker CLI needs to reject a zero retry interval with a nonzero exit a
 | Review | `/maestro:review` | Pick **review** | Name the fixed point, usually the base branch. Review runs a Standards reviewer and a Spec reviewer in parallel fresh contexts (`maestro:reviewer` in Claude, fresh sessions in Codex) and reports both axes side by side. |
 | Pull request | `/maestro:pr` | Pick **pr** | Writes the body: summary with the smallest useful diagram, before and after evidence, and merge danger. Leave merging to the maintainer. |
 
-Each reviewer receives only its packet: the diff commands, its axis brief, and the specification or the standards sources plus a code-smell baseline. Implement commits fixes for the findings on top and then hands off to verification; verification failures return the work to implementation. Report a blocker when another cycle cannot make progress.
+Each reviewer receives only its packet: one diff file written inside the git directory, its axis brief, and the specification or the standards sources plus a code-smell baseline. In Claude the reviewer runs on Sonnet; change `model` in `agents/reviewer.md` to trade cost for depth. After a failed verify, review covers only the commits since the last review and checks the earlier findings. Implement commits fixes for the findings on top and then hands off to verification; verification failures return the work to implementation. Report a blocker when another cycle cannot make progress.
 
 ## Observability
 
