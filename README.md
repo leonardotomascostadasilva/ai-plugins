@@ -137,4 +137,6 @@ go build ./cmd/maestro
 python3 -B -m unittest discover -s tests
 ```
 
+`bash scripts/token-bench.sh` (needs pytest) measures, without model calls, how much test output `maestro run` keeps out of the context on a throwaway project with a failing suite. `AGENTS.md` lists the full verification.
+
 The checks exercise lifecycle handling with local fixtures and validate plugin layout without model calls. Installation was checked with Claude Code 2.1.316 and Codex 0.169.0. Token columns were checked against real Claude Code transcripts; live model comparisons between workflow variants were outside the available validation environment.
