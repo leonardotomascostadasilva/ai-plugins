@@ -50,5 +50,5 @@ The `maestro` utility observes the flow and trims command output; it never decid
 - Flow records stage marks with `maestro stage` and outcomes with `maestro result`.
 - Everything lands in the JSONL file named by `MAESTRO_LOG`; `maestro status --watch` renders the stage timeline.
 - For Claude, the log keeps each session's transcript path, and status reads the token usage from those transcripts to show tokens per row and per stage.
-- `maestro run -- <command>` keeps a command's full output in a log and prints a short digest; implement and verify use it when the binary is installed.
+- `maestro run -- <command>` keeps a command's full output in a log and prints a short digest; implement, diagnose and verify use it when the binary is installed.
 - Without the binary or `MAESTRO_LOG`, the hooks do nothing and the skills work the same.
