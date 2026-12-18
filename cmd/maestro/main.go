@@ -17,7 +17,7 @@ import (
 	"unicode"
 )
 
-const usage = "Set MAESTRO_LOG to a local JSONL path. Usage: maestro status [--watch] | maestro stage <name> | maestro result pass|fail|blocked [summary] | maestro hook claude|codex"
+const usage = "Set MAESTRO_LOG to a local JSONL path. Usage: maestro status [--watch] | maestro stage <name> | maestro result pass|fail|blocked [summary] | maestro hook claude|codex | maestro run [--] <command> [args...]"
 
 type event struct {
 	Kind     string `json:"hook_event_name"`
@@ -40,6 +40,13 @@ type event struct {
 func main() {
 	args := os.Args[1:]
 	path := os.Getenv("MAESTRO_LOG")
+	if len(args) >= 1 && args[0] == "run" {
+		command := args[1:]
+		if len(command) > 0 && command[0] == "--" {
+			command = command[1:]
+		}
+		os.Exit(run(os.Stdout, runDir(), command, time.Now))
+	}
 	if len(args) == 2 && args[0] == "hook" {
 		if path != "" {
 			// A telemetry error must never affect provider execution or model context.

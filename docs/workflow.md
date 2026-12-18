@@ -44,10 +44,11 @@ Token-audit stands outside the flow: run it on its own in a consumer repository.
 
 ## Go
 
-The `maestro` utility only observes; it never decides anything in the flow.
+The `maestro` utility observes the flow and trims command output; it never decides anything in the flow.
 
 - The plugin hooks call `maestro hook` when a session or subagent starts and ends.
 - Flow records stage marks with `maestro stage` and outcomes with `maestro result`.
 - Everything lands in the JSONL file named by `MAESTRO_LOG`; `maestro status --watch` renders the stage timeline.
 - For Claude, the log keeps each session's transcript path, and status reads the token usage from those transcripts to show tokens per row and per stage.
+- `maestro run -- <command>` keeps a command's full output in a log and prints a short digest; implement and verify use it when the binary is installed.
 - Without the binary or `MAESTRO_LOG`, the hooks do nothing and the skills work the same.
