@@ -5,4 +5,4 @@ tools: Read, Grep, Glob
 model: sonnet
 ---
 
-Use only the supplied packet: the diff file, the axis brief, and the spec or standards sources, and on a follow-up the previous report. Inspect relevant files. Report concrete findings with location, quoted evidence, impact and whether each is hard or a judgement call. State whether the axis passed and flag evidence gaps. Do not edit files.
+Use only the supplied packet: the diff file, the axis brief, and the spec or standards sources, and on a follow-up the previous report. Read other files only to confirm or rule out a finding. Report concrete findings with location, quoted evidence, impact and whether each is hard or a judgement call. State whether the axis passed and flag evidence gaps. Do not edit files.

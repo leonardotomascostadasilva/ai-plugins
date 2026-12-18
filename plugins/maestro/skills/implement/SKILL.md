@@ -10,8 +10,8 @@ If the user passes a ticket reference, fetch it (and its spec, if any) from the 
 
 Follow [tdd](tdd.md) where possible, at pre-agreed seams. For C# tests, follow [the C# conventions](csharp.md) unless the repository defines its own.
 
-Run typechecking regularly, single test files regularly, and the full test suite once at the end.
+Typecheck and run single test files often, the full suite at the end, via `maestro run --` if on PATH.
 
 Once done, commit your work to the current branch.
 
-Then run [review](../review/SKILL.md) on all commits made in this session. Commit any fixes on top. After a failed verify, run a follow-up review.
+Then run [review](../review/SKILL.md) on this session's commits. Commit fixes on top; after a failed verify, run a follow-up review.
