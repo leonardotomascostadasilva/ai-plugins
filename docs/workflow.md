@@ -40,6 +40,8 @@ flowchart TB
 
 The skills do all the work. Implement follows Matt Pocock's `implement`: it works test-first, commits, runs the two-axis review on the session's commits and commits the fixes on top. Verification runs after that; a failure returns the work to implement, a pass goes to the pull request. Diagnose enters at implement with a red regression test.
 
+Token-audit stands outside the flow: run it on its own in a consumer repository. Its script reports token-consumption findings deterministically, and fixes wait for approval.
+
 ## Go
 
 The `maestro` utility only observes; it never decides anything in the flow.
