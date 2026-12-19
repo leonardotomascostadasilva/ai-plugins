@@ -2,6 +2,7 @@ package main
 
 import (
 	"bytes"
+	"fmt"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -262,5 +263,64 @@ func TestCheckStopsWhatItStarted(t *testing.T) {
 			}
 			time.Sleep(50 * time.Millisecond)
 		}
+	}
+}
+
+// Boundaries that mutation testing (gremlins --diff) showed no test pinned.
+func TestCheckBoundaries(t *testing.T) {
+	for _, c := range []struct {
+		text string
+		ok   bool
+	}{
+		{"id: a\nrun: true\nexit: 255\n", true},
+		{"id: a\nrun: true\nexit: 256\n", false},
+		{"id: a\nrun: true\nexit: -1\n", false},
+		{"   ```checks\nid: a\nrun: true\n   ```\n", true},                              // three spaces still open a fence
+		{"    ```checks\nid: a\nrun: true\n    ```\n", false},                           // four make it plain text, not a check
+		{"```\nid: quoted\nrun: true\n```\n\n```checks\nid: a\nrun: true\n```\n", true}, // a bare fence is not a checks block
+		{"id: a\nrun: echo " + strings.Repeat("x", 100*1024) + "\n", true},              // lines past 64 KB
+	} {
+		checks, err := parseChecks(strings.NewReader(c.text))
+		if (err == nil) != c.ok || (c.ok && (len(checks) != 1 || checks[0].ID != "a")) {
+			t.Errorf("%.60q: got %+v, %v", c.text, checks, err)
+		}
+	}
+
+	dir := t.TempDir()
+	record := filepath.Join(dir, "approved")
+	for range 2 {
+		if err := approve(record, "abc"); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if data, _ := os.ReadFile(record); string(data) != "abc\n" {
+		t.Fatalf("approving twice wrote %q", data)
+	}
+
+	// A run keeps at most keepLogs check logs, its own included.
+	logs := filepath.Join(dir, "logs")
+	if err := os.MkdirAll(filepath.Join(logs, "checks"), 0o700); err != nil {
+		t.Fatal(err)
+	}
+	for i := range keepLogs + 10 {
+		if err := os.WriteFile(filepath.Join(logs, "checks", fmt.Sprintf("2000%04d-old.log", i)), nil, 0o600); err != nil {
+			t.Fatal(err)
+		}
+	}
+	file := filepath.Join(dir, "c.md")
+	if err := os.WriteFile(file, []byte("id: a\nrun: true\n\nid: b\nrun: true\n"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	o := checkOptions{File: file}
+	checks, _ := parseChecks(strings.NewReader("id: a\nrun: true\n\nid: b\nrun: true\n"))
+	if err := approve(record, fingerprint(checks)); err != nil {
+		t.Fatal(err)
+	}
+	if code := runChecks(&bytes.Buffer{}, o, record, dir, logs, time.Now); code != checkPass {
+		t.Fatalf("run: %d", code)
+	}
+	kept, _ := filepath.Glob(filepath.Join(logs, "checks", "*.log"))
+	if len(kept) != keepLogs {
+		t.Fatalf("kept %d logs, want %d", len(kept), keepLogs)
 	}
 }
