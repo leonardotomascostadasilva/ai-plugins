@@ -1,7 +1,7 @@
 {
   "name": "maestro",
-  "version": "3.0.0",
-  "description": "A maestro agent that coordinates skills for refinement, tasks, diagnosis, test-first implementation, verification, two-axis review and PRs, with a guard hook.",
+  "version": "3.1.0",
+  "description": "A maestro agent that coordinates skills for refinement, tasks, diagnosis, test-first implementation, verification, two-axis review, PRs and an unattended ticket factory, with a guard hook.",
   "author": {
     "name": "Maestro maintainers"
   }

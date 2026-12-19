@@ -16,3 +16,4 @@ Scaffolds for every document the skills write, in the style of Obsidian template
 | [ticket.md](ticket.md) | tasks | `.scratch/{{feature-slug}}/issues/{{NN}}-{{slug}}.md` |
 | [issue.md](issue.md) | tasks | the issue tracker |
 | [pr.md](pr.md) | pr | the pull request body |
+| [handoff.md](handoff.md) | maestro, at the end of each window | `$(git rev-parse --git-path maestro-handoff.md)` |
