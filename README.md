@@ -64,7 +64,7 @@ Suppose a worker CLI needs to reject a zero retry interval with a nonzero exit a
 | --- | --- | --- | --- |
 | Setup | `/maestro:setup` | Pick **setup** | Run once per consumer repository. Confirm the issue tracker, domain docs and coding standards; Setup writes `docs/agents/`, an `AGENTS.md` with the Maestro block and a numbered `## Coding standards` section, a `CLAUDE.md` that only imports it, and moves ADRs into `docs/adr/`. |
 | Refine | `/maestro:refine` | Pick **refine** in `/skills` | Describe the retry behavior. Refine picks grilling, grilling with docs (grilling plus domain modeling: glossary and ADRs), wayfinder (multi-session decision map, with research and prototype tickets) or to spec (synthesize an already settled conversation). Interviews end in to spec: approve the specification and criteria, and it is published as an issue; Refine then offers Tasks to break that issue into sub-issues. |
-| Tasks | `/maestro:tasks` | Pick **tasks** | Pass the approved specification. Approve the tracer-bullet breakdown, then Tasks publishes one card per ticket with blocking links. Choose a task with a public CLI check. |
+| Tasks | `/maestro:tasks` | Pick **tasks** | Pass the approved specification. Approve the tracer-bullet breakdown and each ticket's `checks`, then Tasks publishes one card per ticket with blocking links and records the approval with `maestro check --approve`. Choose a task with a public CLI check. |
 | Diagnose | `/maestro:diagnose` | Pick **diagnose** | Report the bug or regression. Diagnose builds a red feedback loop, minimises it, ranks hypotheses, instruments, and lands a regression test with the fix. |
 | Implement | `/maestro:implement` | Pick **implement** | Pass the approved task. Implement agrees the test seams with you and works red → green; C# tests follow the bundled conventions unless your repository defines its own. It commits, runs Review on the session's commits and commits the fixes on top. |
 | Verify | `/verify` | Pick **verify** | Supply the criteria. Run the executable with zero and a valid interval, and capture exit codes and output. |
@@ -126,6 +126,21 @@ To find what costs tokens in a consumer repository, run `/maestro:token-audit` i
 Edit `AGENTS.md` for shared repository guidance, the relevant `SKILL.md` for one stage, or the reviewer definition for review behavior. Keep language and framework rules in the consumer repository; the bundled C# test conventions apply only where it defines none. The workflow and approvals live in the harness. Go reads local lifecycle metadata and trims command output, and corrections are made manually in Markdown or encoded in deterministic checks.
 
 Maestro's refine, tasks, implement, diagnose, review, pr and setup instructions are copied from [Matt Pocock's skills](https://github.com/mattpocock/skills) (MIT, see `plugins/maestro/LICENSE-mattpocock-skills`), with cross-references adapted, the TypeScript test examples rewritten in C#, and setup extended to scaffold the `AGENTS.md` layout and coding standards that review cites. The plugin packaging and focused skill layout were informed by [Cursor's plugins](https://github.com/cursor/plugins) and [Lauren Tan's plugins](https://github.com/poteto/plugins).
+
+### Deterministic acceptance checks
+
+Verification spends the fewest tokens when a program, not the model, gives the verdict. Following the loop of Anthropic's [Rattle](https://github.com/anthropics/rattle) (a contract, a checker that names each open goal, and done meaning exit 0), Tasks writes every criterion a command can observe as a check in a `checks` block of its ticket:
+
+```checks
+id: retry-zero
+run: ./worker --retry 0
+exit: 2
+contains: retry interval must be positive
+```
+
+`maestro check <file>` reads the `checks` blocks of a Markdown file (or a whole plain file), runs each `run` through `sh -c` from the top of the working tree, in file order, stops whatever a check leaves running (on Unix; on Windows only the shell), and keeps each output in a log of its own under `maestro run`'s log directory. When all pass it prints one line. Otherwise it prints each open check's id, the reason (exit code, missing or unwanted text, timeout), the command, the log path and at most 30 lines of digest, so the agent works only on what is open. Exit codes: 0 all pass, 1 some open, 2 a wrong call or file, 3 not approved. `--only <id-prefix>` reruns a subset while implementing.
+
+`maestro check --approve <file>` records, after the user approves the tickets, a fingerprint of what the checks demand (ids, commands, exit codes, texts and timeouts; not layout or prose) in the repository's common git directory, shared by its worktrees. Check gives no verdict on checks whose fingerprint was never approved, so a check edited to pass withholds the verdict instead of passing. The approval itself rests on the skills: they run `--approve` only after the user approves, as Rattle's own skill says never to get a pass by weakening a contract. Expectations match the whole output without colour codes; leading and trailing spaces in a value are ignored, and an empty `contains` or `absent` is an error. Flow sends a ticket with checks to Maestro's verify rather than the native `/verify`. Criteria only a person can judge stay in prose, marked *(manual)*, and verify handles them as before.
 
 ## Development
 
