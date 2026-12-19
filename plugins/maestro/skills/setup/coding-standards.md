@@ -32,7 +32,32 @@ id: t1-tests-change
 run: grep -E '^tests/' "$MAESTRO_CHANGED"
 ```
 
-Review runs them with two files in the environment: `$MAESTRO_DIFF`, the review packet (commit list and unified diff, untracked files included), and `$MAESTRO_CHANGED`, one added or modified path per line, relative to the root (deleted files are left out). Both cover the whole change since the review's fixed point, follow-ups included. Checking only what the change adds keeps old violations from failing every review. Prefer the repository's own linter, or `ast-grep`/`semgrep` with a rule file under `docs/agents/`, to a regex. For a forbidden pattern, expect `exit: 1` from `grep`: no match is a pass, while a missing file (exit 2) stays open instead of passing. Never negate a command with `!`, which turns an error into a pass. Leave a rule without a check when only a person can judge it.
+Review runs them with `$MAESTRO_BASE`, the commit the change starts from, and two files in the environment: `$MAESTRO_DIFF`, the review packet (commit list and unified diff, untracked files included), and `$MAESTRO_CHANGED`, one added or modified path per line, relative to the root (deleted files are left out). Both cover the whole change since the review's fixed point, follow-ups included. Checking only what the change adds keeps old violations from failing every review. Prefer the repository's own linter, or `ast-grep`/`semgrep` with a rule file under `docs/agents/`, to a regex. For a forbidden pattern, expect `exit: 1` from `grep`: no match is a pass, while a missing file (exit 2) stays open instead of passing. Never negate a command with `!`, which turns an error into a pass. Leave a rule without a check when only a person can judge it.
+
+### Mutation testing
+
+A test rule such as T1 says the tests must catch a broken change; a reviewer can only guess whether they do. Mutation testing decides it: a tool breaks the changed code in small ways (`>` into `>=`, a return value into a constant) and reports each mutant the tests still pass. Run it on the change only, since a whole-project run takes far too long for a review. It covers only part of a test rule, so name the check `partial`, give it a long `timeout`, and offer it only when the repository's stack has a tool below that the user agrees to install. These recipes were run against real projects:
+
+```text
+# Go: gremlins
+id: t1-partial-mutants
+run: gremlins unleash --diff "$MAESTRO_BASE" --threshold-efficacy 90 -S lt ./...
+timeout: 900
+
+# Rust: cargo-mutants
+id: t1-partial-mutants
+run: cargo mutants --in-diff "$MAESTRO_DIFF" --output "$(git rev-parse --git-dir)"
+timeout: 900
+
+# Python: mutmut 3, with source_paths set under [tool.mutmut] and mutants/ in .gitignore
+id: t1-partial-mutants
+run: mods=$(sed -n 's#^src/\(.*\)\.py$#\1#p' "$MAESTRO_CHANGED" | tr / . | sed 's/$/.*/'); [ -z "$mods" ] || { mutmut run $mods && mutmut results; }
+absent: survived
+absent: no tests
+timeout: 900
+```
+
+Each prints the surviving mutants with their file and line, and fails the check when one survives: gremlins exits 10 under the efficacy threshold, cargo-mutants exits 2 on a missed mutant, and mutmut exits 0, so its check reads the results instead. Some mutants change nothing a test could see (a buffer's initial size, an equivalent comparison), so for gremlins agree a threshold below 100 with the user rather than chasing them. For another stack, use its tool's own diff or file scoping in the same way (Stryker for JavaScript and .NET, PIT for the JVM), and confirm on a weak test that a surviving mutant fails the check before you rely on it.
 
 Show the checks with the rules. Once the user confirms them, write the file and, with `maestro` on PATH, run `maestro check --approve docs/agents/standards.md`. Each clone approves once; a changed check needs approval again.
 

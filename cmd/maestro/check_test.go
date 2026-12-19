@@ -334,3 +334,27 @@ func TestCheckBoundaries(t *testing.T) {
 		t.Fatalf("kept %d logs, want %d", len(kept), keepLogs)
 	}
 }
+
+// Each mutation-testing recipe setup offers is a valid check on its own.
+func TestDocumentedMutationRecipesParse(t *testing.T) {
+	data, err := os.ReadFile(filepath.Join("..", "..", "plugins", "maestro", "skills", "setup", "coding-standards.md"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	_, section, ok := strings.Cut(string(data), "### Mutation testing")
+	if !ok {
+		t.Fatal("no mutation testing section")
+	}
+	_, block, _ := strings.Cut(section, "```text\n")
+	block, _, _ = strings.Cut(block, "```")
+	recipes := strings.Split(strings.TrimSpace(block), "\n\n")
+	if len(recipes) != 3 {
+		t.Fatalf("want the Go, Rust and Python recipes, got %d", len(recipes))
+	}
+	for _, recipe := range recipes {
+		checks, err := parseChecks(strings.NewReader(recipe))
+		if err != nil || len(checks) != 1 || !strings.HasPrefix(checks[0].ID, "t1-partial-") || checks[0].Timeout != 900*time.Second {
+			t.Errorf("%v %+v in:\n%s", err, checks, recipe)
+		}
+	}
+}

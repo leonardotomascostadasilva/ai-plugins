@@ -62,6 +62,7 @@ When `docs/agents/standards.md` has a `checks` block and `maestro` is on PATH, r
 
 ```sh
 ROOT="$(git rev-parse --show-toplevel)"
+BASE="$(git rev-parse <full-fixed-point>)"
 STD_DIFF="$(git rev-parse --path-format=absolute --git-path maestro-standards.diff)"
 CHANGED="$(git rev-parse --path-format=absolute --git-path maestro-standards.changed)"
 ( cd "$ROOT"
@@ -72,7 +73,7 @@ CHANGED="$(git rev-parse --path-format=absolute --git-path maestro-standards.cha
   git -c core.quotePath=false diff --name-only --diff-filter=d --merge-base <full-fixed-point>
   git -c core.quotePath=false ls-files --others --exclude-standard
 ) > "$CHANGED"
-MAESTRO_DIFF="$STD_DIFF" MAESTRO_CHANGED="$CHANGED" maestro check "$ROOT/docs/agents/standards.md"
+MAESTRO_BASE="$BASE" MAESTRO_DIFF="$STD_DIFF" MAESTRO_CHANGED="$CHANGED" maestro check "$ROOT/docs/agents/standards.md"
 ```
 
 - **Exit 0**: every enforced rule holds. Report the passing line under Standards.
