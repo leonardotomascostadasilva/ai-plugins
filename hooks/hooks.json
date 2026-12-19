@@ -6,7 +6,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "sh \"${CLAUDE_PLUGIN_ROOT}/hooks/wrap.sh\"",
+            "command": "python3 \"${CLAUDE_PLUGIN_ROOT}/hooks/wrap.py\"",
             "timeout": 5
           }
         ]

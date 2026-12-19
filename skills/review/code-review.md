@@ -58,7 +58,7 @@ On top of whatever the repo documents, the Standards axis always carries the **s
 
 #### Run the enforced standards
 
-When `docs/agents/standards.md` has a `checks` block, run its checks with `check.sh`, at the path the review skill gives, before starting the sub-agents. They always judge the whole change, so `<full-fixed-point>` is the fixed point of the full review, also in a follow-up, where the packet covers only the new commits. Run it as one command, since it does not rely on step 1's variables:
+When `docs/agents/standards.md` has a `checks` block, run its checks with `check.py`, at the path the review skill gives, before starting the sub-agents. They always judge the whole change, so `<full-fixed-point>` is the fixed point of the full review, also in a follow-up, where the packet covers only the new commits. Run it as one command, since it does not rely on step 1's variables:
 
 ```sh
 ROOT="$(git rev-parse --show-toplevel)"
@@ -73,7 +73,7 @@ CHANGED="$(git rev-parse --path-format=absolute --git-path maestro-standards.cha
   git -c core.quotePath=false diff --name-only --diff-filter=d --merge-base <full-fixed-point>
   git -c core.quotePath=false ls-files --others --exclude-standard
 ) > "$CHANGED"
-MAESTRO_BASE="$BASE" MAESTRO_DIFF="$STD_DIFF" MAESTRO_CHANGED="$CHANGED" bash <check.sh> "$ROOT/docs/agents/standards.md"
+MAESTRO_BASE="$BASE" MAESTRO_DIFF="$STD_DIFF" MAESTRO_CHANGED="$CHANGED" python3 <check.py> "$ROOT/docs/agents/standards.md"
 ```
 
 - **Exit 0**: every enforced rule holds. Report the passing line under Standards.

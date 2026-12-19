@@ -17,7 +17,7 @@ Usage: factory.py [--dry-run] [--timeout MIN] <ticket>... [-- <claude args>]
 
 A ticket counts as done only when its session ends with
 "MAESTRO-RESULT: done", it leaves no uncommitted changes, and the factory's
-own run of check.sh on the ticket's checks block passes. The factory stops at
+own run of check.py on the ticket's checks block passes. The factory stops at
 the first ticket that is not done, because later ones may depend on it. Each
 result goes to a ledger in the git directory; rerunning the same command skips
 the tickets already done. Exit: 0 all done, 1 a ticket blocked or failed,
@@ -37,7 +37,7 @@ import time
 from datetime import datetime
 from pathlib import Path
 
-CHECK_SH = Path(__file__).resolve().parents[2] / "verify" / "scripts" / "check.sh"
+CHECK_PY = Path(__file__).resolve().parents[2] / "verify" / "scripts" / "check.py"
 DEFAULT_CLAUDE_ARGS = ["--permission-mode", "acceptEdits"]
 LEDGER_FIELDS = ["ticket", "status", "time", "cost_usd", "session", "log", "reason"]
 
@@ -184,16 +184,16 @@ def ticket_text(ticket, root, state):
 
 
 def gate(ticket, root, state, log):
-    """Runs check.sh on the ticket. Returns (passed, note)."""
+    """Runs check.py on the ticket. Returns (passed, note)."""
     path = ticket_text(ticket, root, state)
     if path is None:
         return True, "checks not run: ticket body not found"
     if not CHECKS_FENCE.search(path.read_text()):
         return True, "no checks block"
-    proc = subprocess.run(["bash", str(CHECK_SH), str(path)], cwd=root, capture_output=True, text=True)
+    proc = subprocess.run([sys.executable, str(CHECK_PY), str(path)], cwd=root, capture_output=True, text=True)
     with log.open("a") as f:
-        f.write("\n--- check.sh\n" + proc.stdout + proc.stderr)
-    last = (proc.stdout.strip().splitlines() or ["check.sh gave no output"])[-1]
+        f.write("\n--- check.py\n" + proc.stdout + proc.stderr)
+    last = (proc.stdout.strip().splitlines() or ["check.py gave no output"])[-1]
     return proc.returncode == 0, last
 
 

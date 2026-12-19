@@ -3,7 +3,7 @@ name: factory
 description: Run approved tickets one at a time, each in a fresh headless session, so the user never has to /clear between them. Maestro stage; only on request.
 ---
 
-The factory runs each ticket's implement, verify and review in its own `claude -p --agent maestro:maestro` session and stops at the first ticket that does not end done. A ticket counts as done only when its session says so, it leaves nothing uncommitted, and the factory's own run of `check.sh` on its `checks` block passes. Use it only for tickets the user approved, with their `checks`.
+The factory runs each ticket's implement, verify and review in its own `claude -p --agent maestro:maestro` session and stops at the first ticket that does not end done. A ticket counts as done only when its session says so, it leaves nothing uncommitted, and the factory's own run of `check.py` on its `checks` block passes. Use it only for tickets the user approved, with their `checks`.
 
 Before starting, confirm:
 
