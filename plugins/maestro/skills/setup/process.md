@@ -6,6 +6,7 @@ Scaffold the per-repo configuration that the engineering skills assume:
 - **Triage labels**: the strings used for the five canonical triage roles
 - **Domain docs**: where `GLOSSARY.md` and ADRs live, and the consumer rules for reading them
 - **Coding standards**: the numbered rules the review's Standards axis cites
+- **Guard rails**: no commit on the default branch and no secret in git, enforced by git, the remote and Claude's permissions
 
 This is a prompt-driven skill, not a deterministic script. Explore, present what you found, confirm with the user, then write.
 
@@ -36,6 +37,7 @@ Look at the current repo to understand its starting state. Read whatever exists;
 - Standards evidence: `CONTRIBUTING.md`, `CODING_STANDARDS.md`, `CHANGELOG.md`, linter and formatter configs (what tooling already enforces), and ADRs that constrain how code is written
 - `docs/agents/`: does this skill's prior output already exist?
 - `.scratch/`: a sign that a local-markdown issue tracker convention is already in use
+- Guard rails already in place: `core.hooksPath` and `.git/hooks/pre-commit`, a `pre-commit` or Husky config, the `.gitignore` entries for `.env` and `appsettings.*.Local.json`, `permissions.deny` in `.claude/settings.json`, and the default branch's protection (`gh api "repos/{owner}/{repo}/rulesets"`, or `glab api "projects/:id/protected_branches"`). Note any secret file that git already tracks.
 - Is the `triage` skill installed? (a `triage` skill folder alongside this one, or `triage` in your available skills.) This decides whether Section B runs at all.
 - [Bounded contexts](https://martinfowler.com/bliki/BoundedContext.html), in the DDD sense. Almost every repo has just one.
 
@@ -84,12 +86,21 @@ Number them after the highest existing number in `docs/adr/`, keeping their curr
 
 Detailed edits happen on the draft in step 3.
 
+**Section F: Guard rails.** Skip the layers already in place. Otherwise propose the rest of [guard-rails.md](./guard-rails.md) and ask one question:
+
+> Add the guard rails: a pre-commit hook against commits on the default branch and staged secrets, the `.gitignore` entries and Claude's deny rules? (recommended: **yes**)
+
+When the repository has an existing hook manager (Husky, `pre-commit`, lefthook), add the same checks there instead of `core.hooksPath`. When `.git/hooks/pre-commit` exists, merge its checks into `.githooks/pre-commit`, because `core.hooksPath` turns it off. When exploration found a tracked secret file, tell the user: untracking it does not remove it from history, so the secret must be rotated. Ask separately about branch protection, because it changes the remote project:
+
+> Protect the default branch on GitHub/GitLab, so it only changes through pull requests? (recommended: **yes**)
+
 ### 3. Confirm and edit
 
 Show the user a draft of:
 
 - The `## Agent skills` block and the `## Coding standards` section for `AGENTS.md`, and the `CLAUDE.md` change (see step 4)
 - The ADR moves and the reference rewrites, when Section D ran
+- The guard-rail files and the exact branch-protection command, when Section F ran
 - The contents of `docs/agents/issue-tracker.md`, `docs/agents/domain.md`, and `docs/agents/triage-labels.md` (the last only when `triage` is installed)
 
 Let them edit before writing.
@@ -141,6 +152,8 @@ Then write the docs files using the seed templates in this skill folder as a sta
 For "other" issue trackers, write `docs/agents/issue-tracker.md` from scratch using the user's description.
 
 When Section D ran, move the ADRs with `git mv` and rewrite the references to their new paths.
+
+When Section F ran, write the guard-rail files from [guard-rails.md](./guard-rails.md), run `git config core.hooksPath .githooks`, and add that command to the setup steps in `AGENTS.md`. Done when the hook refuses the default branch: on it, `sh .githooks/pre-commit` exits 1 with the reason. Run the branch-protection command only if the user approved it, then show its result.
 
 ### 5. Done
 
