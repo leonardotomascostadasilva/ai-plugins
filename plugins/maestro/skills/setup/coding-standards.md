@@ -19,6 +19,23 @@ Team decisions a reviewer would reject a PR over and that no tool enforces:
 - Generic advice ("clean code", "SOLID"): the review's smell baseline covers it, and it can't be checked
 - The text of an ADR: point to it (`follow ADR-0004`) instead of copying it
 
+## Enforce what a command can check
+
+A rule a command can decide costs no review tokens and never depends on a reviewer noticing it. For each confirmed rule that a command can check on the changed code (a forbidden pattern, a layer importing another, a change with no test file in it), add a check to `docs/agents/standards.md`, in the format of the tickets' `checks` blocks. The check's `id` starts with the rule's ID in lowercase, so review reports it as that rule:
+
+```checks
+id: x1-no-secrets
+run: grep -nE '^\+.*(Password|ConnectionString) *=' "$MAESTRO_DIFF"
+exit: 1
+
+id: t1-tests-change
+run: grep -E '^tests/' "$MAESTRO_CHANGED"
+```
+
+Review runs them with two files in the environment: `$MAESTRO_DIFF`, the review packet (commit list and unified diff, untracked files included), and `$MAESTRO_CHANGED`, one changed path per line, relative to the root. Checking only what the change adds keeps old violations from failing every review. Prefer the repository's own linter, or `ast-grep`/`semgrep` with a rule file under `docs/agents/`, to a regex. For a forbidden pattern, expect `exit: 1` from `grep`: no match is a pass, while a missing file (exit 2) stays open instead of passing. Never negate a command with `!`, which turns an error into a pass. Leave a rule without a check when only a person can judge it.
+
+Show the checks with the rules. Once the user confirms them, write the file and, with `maestro` on PATH, run `maestro check --approve docs/agents/standards.md`. Each clone approves once; a changed check needs approval again.
+
 ## Drafting
 
 Draft rules only from evidence found while exploring: ADRs under `docs/adr/` that constrain how code is written, an existing `CONTRIBUTING.md` or `CODING_STANDARDS.md`, the `CHANGELOG.md` format, and conventions the code already follows consistently. Start with 8 to 15 rules. Write only the rules the user confirms. Rules may be in any language, but keep the heading `## Coding standards` and the ID prefixes in English: review and re-runs of setup find the section by that heading.

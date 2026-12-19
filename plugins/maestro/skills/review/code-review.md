@@ -56,6 +56,26 @@ On top of whatever the repo documents, the Standards axis always carries the **s
 - **The repo overrides.** A documented repo standard always wins; where it endorses something the baseline would flag, suppress the smell.
 - **Always a judgement call.** Each smell is a labelled heuristic ("possible Feature Envy"), never a hard violation. Like any standard here, skip anything tooling already enforces.
 
+#### Run the enforced standards
+
+When `docs/agents/standards.md` has a `checks` block and `maestro` is on PATH, run its checks against the packet before starting the sub-agents:
+
+```sh
+CHANGED="$(git rev-parse --path-format=absolute --git-path maestro-review.changed)"
+( cd "$(git rev-parse --show-toplevel)"
+  git diff --name-only --merge-base <fixed-point>
+  git ls-files --others --exclude-standard
+) > "$CHANGED"
+MAESTRO_DIFF="$DIFF" MAESTRO_CHANGED="$CHANGED" maestro check docs/agents/standards.md
+```
+
+- **Exit 0**: every enforced rule holds. Report the passing line under Standards.
+- **Exit 1**: each open check is a **hard** violation of the rule whose ID starts its `id`. Report its reason and the lines it printed under Standards, verbatim.
+- **Exit 3**: the checks are not approved in this clone. Tell the user, and treat those rules as not enforced.
+- **Exit 2**: the file or the call is wrong. Report the error to the user, and treat those rules as not enforced.
+
+Either way, a rule whose check ran (exit 0 or 1) is settled: list those rule IDs in the Standards brief as already enforced, so the sub-agent does not judge them again.
+
 ### 4. Spawn both sub-agents in parallel
 
 Issue both sub-agent calls together, in the foreground, and aggregate the reports they return.
@@ -63,6 +83,7 @@ Issue both sub-agent calls together, in the foreground, and aggregate the report
 **Standards sub-agent prompt** should include:
 
 - The packet file path from step 1.
+- The rule IDs the enforced standards settled, if any, with: "These rules were checked by command; skip them."
 - The list of standards-source files you found in step 3, **plus the absolute path of the smell baseline**: `smells.md` in the directory this file was loaded from. Pass the path; don't paste the list. Only if the sub-agent cannot read files outside the repository, read it and paste it instead.
 - The brief: "Report, per file/hunk where relevant, (a) every place the diff violates a documented standard: cite the standard (file + the rule); and (b) any baseline smell you spot: name it and quote the hunk. Distinguish hard violations from judgement calls: documented-standard breaches can be hard, but baseline smells are always judgement calls, and a documented repo standard overrides the baseline. Skip anything tooling enforces."
 

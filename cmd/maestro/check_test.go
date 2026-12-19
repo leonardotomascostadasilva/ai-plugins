@@ -157,15 +157,25 @@ func TestParseCheckArgs(t *testing.T) {
 	}
 }
 
-// The format the tasks skill documents must be the one check parses.
+// The format the skills document must be the one check parses.
 func TestDocumentedChecksParse(t *testing.T) {
-	data, err := os.ReadFile(filepath.Join("..", "..", "plugins", "maestro", "skills", "tasks", "tickets.md"))
-	if err != nil {
-		t.Fatal(err)
-	}
-	blocks := strings.Split(string(data), "```checks\n")[1:]
-	if len(blocks) < 3 {
-		t.Fatalf("want the example and both templates, got %d blocks", len(blocks))
+	var blocks []string
+	for _, doc := range []struct {
+		path []string
+		want int
+	}{
+		{[]string{"tasks", "tickets.md"}, 3},          // the example and both templates
+		{[]string{"setup", "coding-standards.md"}, 1}, // the enforced standards
+	} {
+		data, err := os.ReadFile(filepath.Join(append([]string{"..", "..", "plugins", "maestro", "skills"}, doc.path...)...))
+		if err != nil {
+			t.Fatal(err)
+		}
+		found := strings.Split(string(data), "```checks\n")[1:]
+		if len(found) != doc.want {
+			t.Fatalf("%v: want %d checks blocks, got %d", doc.path, doc.want, len(found))
+		}
+		blocks = append(blocks, found...)
 	}
 	for _, block := range blocks {
 		body, _, ok := strings.Cut(block, "```")
