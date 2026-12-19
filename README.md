@@ -13,8 +13,6 @@ In Claude Code:
 
 Update later with `/plugin marketplace update maestro`. The guard hook, which stops Claude from committing or pushing on the default branch, works in every repository with nothing to set up.
 
-Then, in each project, run `/maestro:setup` once: it writes `docs/agents/` (issue tracker, domain docs, coding standards, guard rails).
-
 ## Use
 
 ```sh

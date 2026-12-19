@@ -5,7 +5,7 @@ Two-axis review of the changes since a fixed point the user supplies:
 
 Both axes run as **parallel sub-agents** so they don't pollute each other's context, then this skill aggregates their findings. Start every sub-agent with a fresh context window.
 
-Read the issue tracker in `docs/agents/issue-tracker.md`. If it is missing, tell the user to run `/maestro:setup`.
+Read the issue tracker in `docs/agents/issue-tracker.md`. If it is missing, ask the user where issues live: GitHub Issues (with `gh`) or local files under `.scratch/`.
 
 ## Process
 
