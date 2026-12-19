@@ -16,3 +16,4 @@ Each smell reads *what it is* → *how to fix*; match it against the diff:
 - **Message Chains**: long `a.b().c().d()` navigation the caller shouldn't depend on. → hide the walk behind one method on the first object.
 - **Middle Man**: a class or function that mostly just delegates onward. → cut it, call the real target direct.
 - **Refused Bequest**: a subclass or implementer that ignores or overrides most of what it inherits. → drop the inheritance, use composition.
+- **Comments**: a comment explaining what the code does, deodorant over unclear code. → rename or extract until the code says it and delete the comment; keep only a why the code cannot say, and markers a convention requires, such as `//Arrange` `//Act` `//Assert`.
