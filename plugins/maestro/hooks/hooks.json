@@ -6,6 +6,11 @@
         "hooks": [
           {
             "type": "command",
+            "command": "sh \"${CLAUDE_PLUGIN_ROOT}/hooks/guard.sh\"",
+            "timeout": 5
+          },
+          {
+            "type": "command",
             "command": "if [ \"$MAESTRO_WRAP\" != 0 ] && command -v maestro >/dev/null 2>&1; then maestro wrap; fi",
             "timeout": 3
           }

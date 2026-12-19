@@ -1,6 +1,8 @@
 import json
+import os
 from pathlib import Path
 import re
+import shutil
 import subprocess
 import tempfile
 import unittest
@@ -61,9 +63,11 @@ class PluginTest(unittest.TestCase):
             self.assertEqual(set(hooks), events)
             for entries in hooks.values():
                 self.assertEqual(entries[0]["hooks"][0]["type"], "command")
-        [wrap] = manifest(PLUGIN / "hooks" / "hooks.json")["hooks"]["PreToolUse"]
-        self.assertEqual(wrap["matcher"], "Bash")
-        self.assertIn("maestro wrap", wrap["hooks"][0]["command"])
+        [bash] = manifest(PLUGIN / "hooks" / "hooks.json")["hooks"]["PreToolUse"]
+        self.assertEqual(bash["matcher"], "Bash")
+        guard, wrap = bash["hooks"]
+        self.assertEqual(guard["command"], 'sh "${CLAUDE_PLUGIN_ROOT}/hooks/guard.sh"')
+        self.assertIn("maestro wrap", wrap["command"])
 
     def test_read_only_reviewer(self):
         content = (PLUGIN / "agents" / "reviewer.md").read_text()
@@ -74,6 +78,186 @@ class PluginTest(unittest.TestCase):
         self.assertRegex(content, r"(?m)^maxTurns: \d+$")
         self.assertLessEqual(len(content), 800)
         self.assertLessEqual(len(re.findall(r"\S+", content)), 90)
+
+
+def git_repo(tmp):
+    git = lambda *args: subprocess.run(["git", "-C", tmp, *args], check=True, capture_output=True, text=True)
+    git("init", "-q", "-b", "main")
+    git("config", "user.email", "test@example.com")
+    git("config", "user.name", "test")
+    git("commit", "-q", "--allow-empty", "-m", "init")
+    return git
+
+
+class GuardTest(unittest.TestCase):
+    SCRIPT = PLUGIN / "hooks" / "guard.sh"
+
+    def guard(self, repo, command, env=None):
+        payload = json.dumps({"tool_name": "Bash", "cwd": repo,
+                              "tool_input": {"command": command, "description": "git commit and push"}})
+        environ = {k: v for k, v in os.environ.items() if k != "MAESTRO_GUARD"}
+        return subprocess.run(["sh", str(self.SCRIPT)], input=payload, capture_output=True, text=True,
+                              env={**environ, **(env or {})}).returncode
+
+    # (checkout, command, exit code): "main" has main checked out, "feat" is a
+    # worktree of the same repository on a feature branch.
+    CASES = [
+        ("main", "git commit -m x", 2),
+        ("main", "time git commit -m x", 2),
+        ("main", "cd $UNSET_DIR && git commit -m x", 2),
+        ("main", "git checkout src/a.go && git commit -am fix", 2),
+        ("main", "git checkout . && git commit -am fix", 2),
+        ("main", 'cat <<<"x"\ngit commit -m x', 2),
+        ("main", 'git commit --allow-empty-message -m ""', 2),
+        ("main", "git checkout feat && git commit -m x", 0),
+        ("feat", 'cd "{root}/main" && git commit -m x', 2),
+        ("feat", 'git -C "{root}/main" commit -m x', 2),
+        ("feat", 'git push origin "main"', 2),
+        ("feat", "git commit -S --no-verify -m x", 2),
+        ("feat", "cd $UNSET_DIR && git commit -m x", 0),
+        ("feat", 'cd ~ && cd "{root}/feat" && git commit -m x', 0),
+        ("main", "git status\ngit commit -m x", 2),
+        ("main", "git add . && \\\ngit commit -m x", 2),
+        ("main", "git\tcommit -m x", 2),
+        ("main", "GIT_TRACE=1 git commit -m 'it''s'", 2),
+        ("main", "git push", 2),
+        ("main", "git push origin HEAD", 2),
+        ("main", "git checkout -b x; git checkout main; git commit -m y", 2),
+        ("main", "git switch -c x && git commit -m y", 0),
+        ("main", "git -C ../feat commit -m x", 0),
+        ("main", "cd ../feat && git commit -m x", 0),
+        ("main", "git worktree add ../wt -b x && cd ../wt && git commit -m x", 0),
+        ("main", "git push -u origin feat", 0),
+        ("main", "git log --oneline && git diff main", 0),
+        ("main", 'grep -rn "git commit" docs', 0),
+        ("main", 'git log --grep="git commit" -n 5', 0),
+        ("main", 'gh pr create --body "then git push the branch"', 0),
+        ("feat", "git -C ../main commit -m x", 2),
+        ("feat", "cd ../main && git commit -m x", 2),
+        ("feat", "git push origin main", 2),
+        ("feat", "git push origin HEAD:main", 2),
+        ("feat", "git push origin +HEAD:refs/heads/master", 2),
+        ("feat", "git push origin --delete main", 2),
+        ("feat", "git push --all origin", 2),
+        ("feat", "git commit -m x && git push origin main", 2),
+        ("feat", "git commit --no-verify -m x", 2),
+        ("feat", "git commit -n -m x", 2),
+        ("feat", "git commit -anm x", 2),
+        ("feat", "git -c core.hooksPath=/dev/null commit -m x", 2),
+        ("feat", "git push --no-verify origin feat", 2),
+        ("feat", "git push -n origin feat", 0),
+        ("feat", "git push -u origin feat", 0),
+        ("feat", "git push origin fix/main", 0),
+        ("feat", "git push origin feat && echo main", 0),
+        ("feat", 'git commit -m "add -n flag; git push origin main"', 0),
+        ("feat", "git commit -m \"$(cat <<'EOF'\nRefuse --no-verify\n\ngit push origin main\nEOF\n)\"", 0),
+        ("feat", 'echo "café" && git commit -m "ü"', 0),
+    ]
+
+    def test_default_branch_and_skipped_hooks(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            main = str(Path(tmp) / "main")
+            os.mkdir(main)
+            git = git_repo(main)
+            git("worktree", "add", "-q", "-b", "feat", "../feat")
+            for checkout, command, code in self.CASES:
+                with self.subTest(checkout=checkout, command=command):
+                    self.assertEqual(self.guard(str(Path(tmp) / checkout), command.replace("{root}", tmp)), code)
+            self.assertEqual(self.guard(main, "git commit -m x", {"MAESTRO_GUARD": "0"}), 0)
+
+    def test_every_awk(self):
+        # macOS ships BWK awk, most Linux distributions mawk or gawk.
+        found = [shutil.which(name) for name in ["original-awk", "nawk", "mawk", "gawk", "busybox"]]
+        if not any(found):
+            self.skipTest("no other awk installed")
+        with tempfile.TemporaryDirectory() as tmp:
+            main = str(Path(tmp) / "main")
+            os.mkdir(main)
+            git = git_repo(main)
+            git("worktree", "add", "-q", "-b", "feat", "../feat")
+            for path in filter(None, found):
+                shim = Path(tmp) / "shim" / Path(path).name
+                shim.mkdir(parents=True)
+                if path.endswith("busybox"):
+                    (shim / "awk").write_text(f'#!/bin/sh\nexec {path} awk "$@"\n')
+                    (shim / "awk").chmod(0o755)
+                else:
+                    (shim / "awk").symlink_to(path)
+                env = {"PATH": f"{shim}{os.pathsep}{os.environ['PATH']}"}
+                for checkout, command, code in self.CASES:
+                    with self.subTest(awk=path, checkout=checkout, command=command):
+                        self.assertEqual(self.guard(str(Path(tmp) / checkout), command.replace("{root}", tmp), env), code)
+
+    def test_outside_git(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            self.assertEqual(self.guard(tmp, "git commit -m x"), 0)
+
+
+class GuardRailsDocTest(unittest.TestCase):
+    DOC = (PLUGIN / "skills" / "setup" / "guard-rails.md").read_text()
+
+    def block(self, language):
+        # The first block in that language: for sh, the hook itself.
+        return re.findall(r"```" + language + r"\n(.*?)```", self.DOC, re.S)[0]
+
+    def test_pre_commit_hook(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            repo = Path(tmp)
+            git = git_repo(tmp)
+            hook = repo / ".githooks" / "pre-commit"
+            hook.parent.mkdir()
+            hook.write_text(self.block("sh"))
+            hook.chmod(0o755)
+            (repo / ".gitignore").write_text(self.block("gitignore"))
+            git("config", "core.hooksPath", ".githooks")
+            # A gitleaks stand-in that reports a leak when a staged line says so.
+            bin_dir = repo / "bin"
+            bin_dir.mkdir()
+            fake = bin_dir / "gitleaks"
+            fake.write_text("#!/bin/sh\n! git diff --cached | grep -q 'LE[A]K'\n")
+            fake.chmod(0o755)
+            env = {**os.environ, "PATH": f"{bin_dir}{os.pathsep}{os.environ['PATH']}"}
+            commit = lambda: subprocess.run(["git", "-C", tmp, "commit", "-qm", "x"], env=env,
+                                            capture_output=True, text=True)
+
+            (repo / "a.txt").write_text("a")
+            git("add", "a.txt")
+            refused = commit()
+            self.assertEqual(refused.returncode, 1)
+            self.assertIn("main is the default branch", refused.stderr)
+            git("switch", "-q", "-c", "feat")
+            self.assertEqual(commit().returncode, 0)
+
+            (repo / ".env").write_text("X=1")
+            (repo / ".env.example").write_text("X=")
+            (repo / ".env.sample").write_text("X=")
+            (repo / "src").mkdir()
+            (repo / "src" / "appsettings.json").write_text("{}")
+            (repo / "src" / "appsettings.Development.Local.json").write_text("{}")
+            git("add", "-A")
+            self.assertEqual(git("diff", "--cached", "--name-only").stdout.split(),
+                             [".env.example", ".env.sample", ".githooks/pre-commit", ".gitignore", "bin/gitleaks", "src/appsettings.json"])
+            git("add", "-f", ".env", "src/appsettings.Development.Local.json")
+            refused = commit()
+            self.assertEqual(refused.returncode, 1)
+            self.assertIn("src/appsettings.Development.Local.json", refused.stderr)
+            git("restore", "--staged", ".env", "src/appsettings.Development.Local.json")
+            self.assertEqual(commit().returncode, 0)
+
+            (repo / "leak.py").write_text("token = 'LEAK'\n")
+            git("add", "leak.py")
+            refused = commit()
+            self.assertEqual(refused.returncode, 1)
+            self.assertIn("gitleaks found a secret", refused.stderr)
+
+    def test_settings_and_ruleset(self):
+        deny = json.loads(self.block("json"))["permissions"]["deny"]
+        for path in ["./.env", "./.env.*", "./**/appsettings.*.Local.json", "./**/secrets.json"]:
+            self.assertIn(f"Read({path})", deny)
+            self.assertIn(f"Edit({path})", deny)
+        ruleset = json.loads(self.DOC.split("<<'JSON'\n")[1].split("JSON\n")[0])
+        self.assertEqual(ruleset["conditions"]["ref_name"]["include"], ["~DEFAULT_BRANCH"])
+        self.assertEqual({rule["type"] for rule in ruleset["rules"]}, {"deletion", "non_fast_forward", "pull_request"})
 
 
 class TokenAuditTest(unittest.TestCase):
