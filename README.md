@@ -31,6 +31,13 @@ Build and test commands run through `run.py` on their own: the plugin's hook rew
 
 The hook follows your permissions: it wraps a command only when an allow rule in your settings files (`~/.claude/settings.json`, the project's `.claude/settings.json` or `.claude/settings.local.json`) already permits it, or the session bypasses permissions, and no deny rule matches it. Anything else runs unwrapped through the normal flow, so the hook adds no prompt and grants nothing new. Rules passed with `--allowedTools` or `--disallowedTools` count too: the hook reads them from the arguments of the `claude` process that runs it.
 
+## Settings
+
+A plugin cannot ship permission rules, so put them in each project:
+
+- Copy [`templates/settings.json`](templates/settings.json) to `.claude/settings.json` and adjust it. It allows read-only git commands, denies pushes to `main` or `master`, force pushes, `--no-verify`, `commit -n` and changing `core.hooksPath`, and blocks reading `.env`, keys and `secrets/`. Its `sandbox` block confines Bash to the project and lets network traffic reach only the listed domains; sandboxed commands run without a prompt (`autoAllowBashIfSandboxed`). On Linux the sandbox needs `bubblewrap` and `socat`; without them Claude Code warns and runs unsandboxed. This repository uses the same permissions in its own [`.claude/settings.json`](.claude/settings.json).
+- A permission rule cannot tell which branch is checked out, so a git hook refuses commits on the default branch: copy [`templates/githooks/`](templates/githooks/) to `.githooks/` and run `git config core.hooksPath .githooks` once per clone. The settings deny `--no-verify`, so Claude cannot skip it. This repository ships it in [`.githooks/`](.githooks/).
+
 Every document the skills write (ADRs, glossary, spec, tickets, PR body) starts from a scaffold in [`templates/`](templates/): copy it, replace each `{{placeholder}}`, keep the rest.
 
 Skills adapted from [Matt Pocock's skills](https://github.com/mattpocock/skills) (MIT, see `LICENSE-mattpocock`).

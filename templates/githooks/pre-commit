@@ -1,0 +1,21 @@
+#!/usr/bin/env python3
+"""Git pre-commit hook: refuses a commit on the default branch (origin's HEAD,
+main or master), so work always lands on a branch and reaches main through a
+pull request. Install it per clone: copy this folder to .githooks/ in the
+repository and run `git config core.hooksPath .githooks`."""
+import subprocess
+import sys
+
+
+def git(*args):
+    proc = subprocess.run(["git", *args], capture_output=True, text=True)
+    return proc.stdout.strip() if proc.returncode == 0 else ""
+
+
+branch = git("symbolic-ref", "--quiet", "--short", "HEAD")
+default = git("symbolic-ref", "--quiet", "--short", "refs/remotes/origin/HEAD")
+default = default[len("origin/"):] if default.startswith("origin/") else default
+if branch and branch in {default, "main", "master"}:
+    print(f"pre-commit: {branch} is the default branch; commit on a work branch and open a pull request.",
+          file=sys.stderr)
+    sys.exit(1)
