@@ -1,6 +1,6 @@
 # Maestro
 
-Skills and agents for Claude Code: refine → tasks → implement → verify → review → pr, with diagnose for bugs and factory to run approved tickets unattended.
+Skills, agents and one hook for Claude Code: refine → tasks → implement → verify → review → pr, with diagnose for bugs and factory to run approved tickets unattended.
 
 ## Install
 
@@ -24,6 +24,8 @@ The maestro agent picks one skill per stage and stops for your approvals. Each s
 It works in windows, so no conversation grows past one stage: refine, tasks, one ticket, one diagnosis or the PR. At the end of each window it writes a handoff to the git directory and asks you to run `/clear` and say *continue*; the next window starts from the handoff, not from the old conversation.
 
 Once the tickets are approved, `/maestro:factory` runs them with no `/clear` at all: each ticket gets its own headless `claude -p` session for implement, verify and review, and the factory stops at the first one that is blocked or fails. Rerun the same command to resume. Headless sessions cannot answer permission prompts, so allow the project's build and test commands in your settings, or pass a permission mode after `--`.
+
+Build and test commands run through `run.sh` on their own: the plugin's hook rewrites a single `pytest`, `npm test`, `go test`, `dotnet test`, `cargo test`, `make` and the like into `sh '<plugin>/skills/verify/scripts/run.sh' <command>`, so Claude reads a short digest and the full output waits in a log under `.git/maestro-runs/`. Pipes, redirects, command lists, background runs and `--watch` or `--pdb` runs stay as they are. Set `MAESTRO_WRAP=0` to turn it off. Permission rules see the rewritten command, so a rule such as `Bash(pytest:*)` no longer matches it: allow the wrapped form too, or answer the prompt.
 
 Every document the skills write (ADRs, glossary, spec, tickets, PR body) starts from a scaffold in [`templates/`](templates/): copy it, replace each `{{placeholder}}`, keep the rest.
 
