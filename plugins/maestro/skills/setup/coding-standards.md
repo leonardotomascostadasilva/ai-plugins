@@ -49,15 +49,16 @@ id: t1-partial-mutants
 run: cargo mutants --in-diff "$MAESTRO_DIFF" --output "$(git rev-parse --git-dir)"
 timeout: 900
 
-# Python: mutmut 3, with source_paths set under [tool.mutmut] and mutants/ in .gitignore
+# Python: mutmut 3, with source_paths set under [tool.mutmut] and mutants/ in .gitignore;
+# the changed modules, in a src/ or flat layout, minus tests; mutants/ is cleared so old results never count
 id: t1-partial-mutants
-run: mods=$(sed -n 's#^src/\(.*\)\.py$#\1#p' "$MAESTRO_CHANGED" | tr / . | sed 's/$/.*/'); [ -z "$mods" ] || { mutmut run $mods && mutmut results; }
+run: mods=$(grep -E '\.py$' "$MAESTRO_CHANGED" | grep -vE '(^|/)(tests?/|test_[^/]*$|[^/]*_test\.py$|conftest\.py$)' | sed 's#^src/##; s#\.py$##; s#/__init__$##' | tr / . | sed 's/$/.*/'); [ -z "$mods" ] || { rm -rf mutants && mutmut run $mods && mutmut results; }
 absent: survived
 absent: no tests
 timeout: 900
 ```
 
-Each prints the surviving mutants with their file and line, and fails the check when one survives: gremlins exits 10 under the efficacy threshold, cargo-mutants exits 2 on a missed mutant, and mutmut exits 0, so its check reads the results instead. Some mutants change nothing a test could see (a buffer's initial size, an equivalent comparison), so for gremlins agree a threshold below 100 with the user rather than chasing them. For another stack, use its tool's own diff or file scoping in the same way (Stryker for JavaScript and .NET, PIT for the JVM), and confirm on a weak test that a surviving mutant fails the check before you rely on it.
+Each prints the surviving mutants with their file and line, and fails the check when one survives: gremlins exits 10 under the efficacy threshold, cargo-mutants exits 2 on a missed mutant, and mutmut exits 0, so its check reads the results instead. A missing tool exits 127, which leaves the check open rather than passing it. Some mutants change nothing a test could see (a buffer's initial size, an equivalent comparison), so for gremlins agree a threshold below 100 with the user rather than chasing them. For another stack, use its tool's own diff or file scoping in the same way (Stryker for JavaScript and .NET, PIT for the JVM), and confirm on a weak test that a surviving mutant fails the check before you rely on it.
 
 Show the checks with the rules. Once the user confirms them, write the file and, with `maestro` on PATH, run `maestro check --approve docs/agents/standards.md`. Each clone approves once; a changed check needs approval again.
 

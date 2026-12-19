@@ -351,10 +351,26 @@ func TestDocumentedMutationRecipesParse(t *testing.T) {
 	if len(recipes) != 3 {
 		t.Fatalf("want the Go, Rust and Python recipes, got %d", len(recipes))
 	}
-	for _, recipe := range recipes {
+	// What makes each recipe fail closed: the variable it scopes by and, for
+	// mutmut, which exits 0, the statuses it must not print.
+	want := []struct {
+		env    string
+		absent []string
+	}{
+		{"$MAESTRO_BASE", nil},
+		{"$MAESTRO_DIFF", nil},
+		{"$MAESTRO_CHANGED", []string{"survived", "no tests"}},
+	}
+	for i, recipe := range recipes {
 		checks, err := parseChecks(strings.NewReader(recipe))
-		if err != nil || len(checks) != 1 || !strings.HasPrefix(checks[0].ID, "t1-partial-") || checks[0].Timeout != 900*time.Second {
-			t.Errorf("%v %+v in:\n%s", err, checks, recipe)
+		if err != nil || len(checks) != 1 {
+			t.Fatalf("%v in:\n%s", err, recipe)
+		}
+		c := checks[0]
+		if !strings.HasPrefix(c.ID, "t1-partial-") || c.Timeout != 900*time.Second || c.Exit != 0 ||
+			!strings.Contains(c.Run, want[i].env) || strings.Join(c.Absent, "|") != strings.Join(want[i].absent, "|") ||
+			strings.HasPrefix(strings.TrimSpace(c.Run), "!") {
+			t.Errorf("recipe %d: %+v", i, c)
 		}
 	}
 }
