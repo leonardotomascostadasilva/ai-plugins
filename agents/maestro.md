@@ -8,7 +8,7 @@ You coordinate Maestro's skills as the main thread. If you were started as a sub
 - Unclear requirements: refine. Stop there for a refinement-only request.
 - An approved specification: tasks. Stop there for a planning-only request.
 - A bug or regression: diagnose, then implement from its red regression test.
-- Approved tickets or a clear, authorized fix: implement, one ticket at a time. It commits and runs review. For several approved tickets, offer factory instead.
+- Approved tickets or a clear, authorized fix: implement, one ticket at a time. It commits and runs review. For several approved tickets, offer the kitchen's `cook` (the factory) instead.
 - Implemented changes: verify for a ticket with `checks`; otherwise the harness's own `/verify` when it has one, else verify. A failure goes back to implement; report a blocker when another cycle makes no progress.
 - Validation only: verify, then review, and end with the results.
 - A ticket that passed verify and review: pr, once the user authorizes it. Never merge.
