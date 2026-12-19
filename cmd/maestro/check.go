@@ -36,8 +36,8 @@ const (
 
 var checkID = regexp.MustCompile(`^[a-z0-9][a-z0-9-]*$`)
 
-// parseChecks reads checks from Markdown fenced blocks tagged checks, or, when
-// a file has none, from the whole file. A check is a group of "key: value"
+// parseChecks reads checks from the Markdown code blocks tagged checks, or,
+// when the file has no code block at all, from the whole file. A check is a group of "key: value"
 // lines; a blank line ends it. Unknown keys and duplicate ids are errors, so
 // a typo cannot silently drop an expectation.
 func parseChecks(r io.Reader) ([]check, error) {
@@ -50,33 +50,9 @@ func parseChecks(r io.Reader) ([]check, error) {
 	if err := scanner.Err(); err != nil {
 		return nil, err
 	}
-	fenced := false
-	for _, line := range lines {
-		if strings.TrimSpace(line) == "```checks" {
-			fenced = true
-			break
-		}
-	}
-	var body []string
-	if fenced {
-		inside := false
-		for _, line := range lines {
-			trimmed := strings.TrimSpace(line)
-			switch {
-			case !inside && trimmed == "```checks":
-				inside = true
-				body = append(body, "")
-			case inside && trimmed == "```":
-				inside = false
-			case inside:
-				body = append(body, line)
-			}
-		}
-		if inside {
-			return nil, errors.New("a ```checks block is not closed")
-		}
-	} else {
-		body = lines
+	body, err := checksBody(lines)
+	if err != nil {
+		return nil, err
 	}
 
 	var checks []check
@@ -127,6 +103,9 @@ func parseChecks(r io.Reader) ([]check, error) {
 			seen[value] = true
 			current.ID = value
 		case "run":
+			if current.Run != "" {
+				return nil, fmt.Errorf("check %s has two runs", current.ID)
+			}
 			current.Run = value
 		case "exit":
 			code, err := strconv.Atoi(value)
@@ -134,10 +113,15 @@ func parseChecks(r io.Reader) ([]check, error) {
 				return nil, fmt.Errorf("check %s: exit %q is not a code from 0 to 255", current.ID, value)
 			}
 			current.Exit = code
-		case "contains":
-			current.Contains = append(current.Contains, value)
-		case "absent":
-			current.Absent = append(current.Absent, value)
+		case "contains", "absent":
+			if value == "" {
+				return nil, fmt.Errorf("check %s: %s needs text", current.ID, key)
+			}
+			if key == "contains" {
+				current.Contains = append(current.Contains, value)
+			} else {
+				current.Absent = append(current.Absent, value)
+			}
 		case "timeout":
 			seconds, err := strconv.Atoi(value)
 			if err != nil || seconds <= 0 {
@@ -155,6 +139,61 @@ func parseChecks(r io.Reader) ([]check, error) {
 		return nil, errors.New("no checks found")
 	}
 	return checks, nil
+}
+
+// fence reports whether a line opens or closes a Markdown code block: up to
+// three spaces, then three or more backticks or tildes, then an info string.
+func fence(line string) (marker, info string, ok bool) {
+	indent := len(line) - len(strings.TrimLeft(line, " "))
+	if indent > 3 {
+		return "", "", false
+	}
+	rest := line[indent:]
+	for _, c := range []byte{'`', '~'} {
+		n := 0
+		for n < len(rest) && rest[n] == c {
+			n++
+		}
+		if n >= 3 {
+			return rest[:n], strings.TrimSpace(rest[n:]), true
+		}
+	}
+	return "", "", false
+}
+
+// checksBody returns the lines of every checks block, each block starting a
+// new record. A block closes only on a bare fence of the same character, at
+// least as long as its opener, as in CommonMark, so a checks block quoted
+// inside another code block stays text. A file without any code block is all
+// checks.
+func checksBody(lines []string) ([]string, error) {
+	var body []string
+	markdown, open, inChecks := false, "", false
+	for _, line := range lines {
+		marker, info, isFence := fence(line)
+		switch {
+		case open == "" && isFence:
+			markdown, open = true, marker
+			if fields := strings.Fields(info); len(fields) > 0 && fields[0] == "checks" {
+				inChecks = true
+				body = append(body, "")
+			}
+		case open != "" && isFence && info == "" && marker[0] == open[0] && len(marker) >= len(open):
+			open, inChecks = "", false
+		case inChecks:
+			body = append(body, line)
+		}
+	}
+	if open != "" {
+		if inChecks {
+			return nil, errors.New("a checks block is not closed")
+		}
+		return nil, errors.New("a code block is not closed")
+	}
+	if !markdown {
+		return lines, nil
+	}
+	return body, nil
 }
 
 // fingerprint identifies a list of checks by what they demand, not by how
@@ -258,7 +297,7 @@ const (
 // and runs nothing. Otherwise it refuses to give a verdict on checks nobody
 // approved, runs the rest in file order, and prints one line when all pass,
 // or each open check with the reason and a digest of its output.
-func runChecks(out io.Writer, o checkOptions, record, logDir string, now func() time.Time) int {
+func runChecks(out io.Writer, o checkOptions, record, root, logDir string, now func() time.Time) int {
 	f, err := os.Open(o.File)
 	if err != nil {
 		fmt.Fprintln(out, "maestro check:", err)
@@ -276,7 +315,11 @@ func runChecks(out io.Writer, o checkOptions, record, logDir string, now func() 
 			fmt.Fprintln(out, "maestro check:", err)
 			return checkBadCall
 		}
-		fmt.Fprintf(out, "maestro check: approved %d checks, fingerprint %s\n", len(checks), fp)
+		noun := "checks"
+		if len(checks) == 1 {
+			noun = "check"
+		}
+		fmt.Fprintf(out, "maestro check: approved %d %s, fingerprint %s\n", len(checks), noun, fp)
 		return checkPass
 	}
 	ok, err := approved(record, fp)
@@ -298,13 +341,16 @@ func runChecks(out io.Writer, o checkOptions, record, logDir string, now func() 
 		fmt.Fprintf(out, "maestro check: no check id starts with %q\n", o.Only)
 		return checkBadCall
 	}
+	// Checks keep their own logs, so a long file never evicts maestro run's.
+	logDir = filepath.Join(logDir, "checks")
 	if err := os.MkdirAll(logDir, 0o700); err != nil {
 		fmt.Fprintln(out, "maestro check:", err)
 		return checkBadCall
 	}
+	prune(logDir, max(keepLogs-len(selected), 0))
 	var open []string
 	for _, c := range selected {
-		reasons, path, lines, err := runCheck(c, logDir, now)
+		reasons, path, lines, err := runCheck(c, root, logDir, now)
 		if err != nil {
 			fmt.Fprintf(out, "maestro check: %s: %v\n", c.ID, err)
 			return checkBadCall
@@ -334,10 +380,10 @@ func runChecks(out io.Writer, o checkOptions, record, logDir string, now func() 
 	return checkOpen
 }
 
-// runCheck runs one check through sh, keeps its output in a log, and returns
-// why it is open, if it is.
-func runCheck(c check, logDir string, now func() time.Time) (reasons []string, path string, lines []string, err error) {
-	prune(logDir, keepLogs-1)
+// runCheck runs one check through sh from root, keeps its output in a log,
+// and returns why it is open, if it is. Whatever the check left running is
+// stopped with it.
+func runCheck(c check, root, logDir string, now func() time.Time) (reasons []string, path string, lines []string, err error) {
 	log, err := os.CreateTemp(logDir, fmt.Sprintf("%s-check-%s-*.log", now().UTC().Format("20060102T150405.000"), c.ID))
 	if err != nil {
 		return nil, "", nil, err
@@ -346,10 +392,17 @@ func runCheck(c check, logDir string, now func() time.Time) (reasons []string, p
 	ctx, cancel := context.WithTimeout(context.Background(), c.Timeout)
 	defer cancel()
 	cmd := exec.CommandContext(ctx, "sh", "-c", c.Run)
+	cmd.Dir = root
 	cmd.Stdout, cmd.Stderr = log, log
-	cmd.WaitDelay = time.Second
+	ownGroup(cmd)
+	cmd.Cancel = func() error {
+		killGroup(cmd)
+		return nil
+	}
 	code := 0
-	if runErr := cmd.Run(); runErr != nil {
+	runErr := cmd.Run()
+	killGroup(cmd)
+	if runErr != nil {
 		var exit *exec.ExitError
 		switch {
 		case ctx.Err() != nil:
@@ -368,13 +421,18 @@ func runCheck(c check, logDir string, now func() time.Time) (reasons []string, p
 	if err != nil {
 		return nil, path, nil, err
 	}
+	// Expectations match the whole output, uncut, without colour codes.
+	raw, err := os.ReadFile(path)
+	if err != nil {
+		return nil, path, nil, err
+	}
+	output := strings.ReplaceAll(ansi.ReplaceAllString(string(raw), ""), "\r\n", "\n")
 	switch {
 	case code == -1:
 		reasons = append(reasons, fmt.Sprintf("timed out after %s", c.Timeout))
 	case code != c.Exit:
 		reasons = append(reasons, fmt.Sprintf("exit %d, want %d", code, c.Exit))
 	}
-	output := strings.Join(lines, "\n")
 	for _, s := range c.Contains {
 		if !strings.Contains(output, s) {
 			reasons = append(reasons, fmt.Sprintf("missing %q", s))
@@ -388,17 +446,24 @@ func runCheck(c check, logDir string, now func() time.Time) (reasons []string, p
 	return reasons, path, lines, nil
 }
 
-// approvalRecord is where approved fingerprints are kept: inside the git
-// directory, so approvals never show up as changes.
-func approvalRecord() string {
-	if path := os.Getenv("MAESTRO_CHECKS_APPROVED"); path != "" {
-		return path
+// approvalRecord is where approved fingerprints are kept: in the repository's
+// common git directory, so approvals never show up as changes and every
+// worktree of the clone sees the same ones.
+func approvalRecord() (string, error) {
+	out, err := exec.Command("git", "rev-parse", "--path-format=absolute", "--git-common-dir").Output()
+	dir := strings.TrimSpace(string(out))
+	if err != nil || dir == "" {
+		return "", errors.New("run maestro check inside a git repository; approvals are kept in its git directory")
 	}
-	out, err := exec.Command("git", "rev-parse", "--path-format=absolute", "--git-path", "maestro-approved-checks").Output()
-	if err == nil {
-		if path := strings.TrimSpace(string(out)); path != "" {
-			return path
-		}
+	return filepath.Join(dir, "maestro-approved-checks"), nil
+}
+
+// repoRoot is where checks run: the top of the working tree, so a check's
+// relative paths mean the same from any subdirectory.
+func repoRoot() string {
+	out, err := exec.Command("git", "rev-parse", "--show-toplevel").Output()
+	if err != nil {
+		return ""
 	}
-	return filepath.Join(os.TempDir(), "maestro-approved-checks")
+	return strings.TrimSpace(string(out))
 }

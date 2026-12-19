@@ -3,7 +3,9 @@ package main
 import (
 	"bytes"
 	"os"
+	"os/exec"
 	"path/filepath"
+	"runtime"
 	"strings"
 	"testing"
 	"time"
@@ -79,7 +81,7 @@ func TestRunChecks(t *testing.T) {
 	call := func(o checkOptions) (int, string) {
 		o.File = file
 		var out bytes.Buffer
-		code := runChecks(&out, o, record, logs, time.Now)
+		code := runChecks(&out, o, record, dir, logs, time.Now)
 		return code, out.String()
 	}
 
@@ -139,7 +141,7 @@ func TestRunChecks(t *testing.T) {
 	}
 
 	var out2 bytes.Buffer
-	if code := runChecks(&out2, checkOptions{File: filepath.Join(dir, "missing.md")}, record, logs, time.Now); code != checkBadCall {
+	if code := runChecks(&out2, checkOptions{File: filepath.Join(dir, "missing.md")}, record, dir, logs, time.Now); code != checkBadCall {
 		t.Fatalf("missing file: %d", code)
 	}
 }
@@ -172,6 +174,93 @@ func TestDocumentedChecksParse(t *testing.T) {
 		}
 		if _, err := parseChecks(strings.NewReader(body)); err != nil {
 			t.Errorf("%v in:\n%s", err, body)
+		}
+	}
+}
+
+// Regressions found in review.
+func TestChecksReviewFindings(t *testing.T) {
+	for _, bad := range []struct{ text, want string }{
+		{"id: a\nrun: true\ncontains:\n", "needs text"},
+		{"id: a\nrun: true\nabsent:   \n", "needs text"},
+		{"id: a\nrun: true\nrun: false\n", "two runs"},
+		// A checks block quoted inside another code block is text.
+		{"````markdown\n```checks\nid: quoted\nrun: true\n```\n````\n", "no checks"},
+		{"```go\nfmt.Println()\n", "code block is not closed"},
+	} {
+		if _, err := parseChecks(strings.NewReader(bad.text)); err == nil || !strings.Contains(err.Error(), bad.want) {
+			t.Errorf("%q: got %v, want %q", bad.text, err, bad.want)
+		}
+	}
+	checks, err := parseChecks(strings.NewReader("```checks title\nid: a\nrun: true\n```\n\n~~~checks\nid: b\nrun: true\n~~~\n" +
+		"```markdown\n```checks\nid: quoted\nrun: true\n```\n"))
+	if err != nil || len(checks) != 2 || checks[0].ID != "a" || checks[1].ID != "b" {
+		t.Fatalf("info strings and tildes: %+v %v", checks, err)
+	}
+
+	dir := t.TempDir()
+	logs := filepath.Join(dir, "logs")
+	if err := os.MkdirAll(logs, 0o700); err != nil {
+		t.Fatal(err)
+	}
+	long := strings.Repeat("x", 9000)
+	for _, c := range []struct {
+		check check
+		open  string
+	}{
+		// Text past the cut of a digest line still counts, both ways.
+		{check{ID: "far-absent", Run: "printf '" + long + "panic\\n'", Absent: []string{"panic"}}, `unwanted "panic"`},
+		{check{ID: "far-contains", Run: "printf '" + long + "ready\\n'", Contains: []string{"ready"}}, ""},
+		// Colour codes do not hide text.
+		{check{ID: "colour", Run: `printf '\033[32mall green\033[0m\n'`, Contains: []string{"all green"}}, ""},
+		// Checks run from the root they are given.
+		{check{ID: "root", Run: "pwd", Contains: []string{dir}}, ""},
+	} {
+		c.check.Timeout = 10 * time.Second
+		reasons, _, _, err := runCheck(c.check, dir, logs, time.Now)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if got := strings.Join(reasons, "; "); got != c.open {
+			t.Errorf("%s: got %q, want %q", c.check.ID, got, c.open)
+		}
+	}
+}
+
+func TestCheckStopsWhatItStarted(t *testing.T) {
+	if runtime.GOOS == "windows" {
+		t.Skip("process groups are Unix only")
+	}
+	dir := t.TempDir()
+	if err := os.MkdirAll(filepath.Join(dir, "logs"), 0o700); err != nil {
+		t.Fatal(err)
+	}
+	for _, c := range []check{
+		{ID: "left-behind", Run: "sleep 30 & echo $! > " + filepath.Join(dir, "left-behind"), Timeout: 10 * time.Second},
+		{ID: "timed-out", Run: "sleep 30 & echo $! > " + filepath.Join(dir, "timed-out") + "; sleep 30", Timeout: time.Second},
+	} {
+		start := time.Now()
+		if _, _, _, err := runCheck(c, dir, filepath.Join(dir, "logs"), time.Now); err != nil {
+			t.Fatal(err)
+		}
+		if elapsed := time.Since(start); elapsed > 5*time.Second {
+			t.Fatalf("%s took %s", c.ID, elapsed)
+		}
+		data, err := os.ReadFile(filepath.Join(dir, c.ID))
+		if err != nil {
+			t.Fatal(err)
+		}
+		pid := strings.TrimSpace(string(data))
+		deadline := time.Now().Add(2 * time.Second)
+		alive := func() bool { // a killed process waiting to be reaped counts as stopped
+			stat, err := exec.Command("ps", "-o", "stat=", "-p", pid).Output()
+			return err == nil && !strings.HasPrefix(strings.TrimSpace(string(stat)), "Z")
+		}
+		for alive() {
+			if time.Now().After(deadline) {
+				t.Fatalf("%s: background process %s is still running", c.ID, pid)
+			}
+			time.Sleep(50 * time.Millisecond)
 		}
 	}
 }

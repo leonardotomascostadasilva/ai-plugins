@@ -54,7 +54,12 @@ func main() {
 			fmt.Fprintln(os.Stderr, usage)
 			os.Exit(checkBadCall)
 		}
-		os.Exit(runChecks(os.Stdout, o, approvalRecord(), runDir(), time.Now))
+		record, err := approvalRecord()
+		if err != nil {
+			fmt.Fprintln(os.Stderr, "maestro check:", err)
+			os.Exit(checkBadCall)
+		}
+		os.Exit(runChecks(os.Stdout, o, record, repoRoot(), runDir(), time.Now))
 	}
 	if len(args) == 2 && args[0] == "hook" {
 		if path != "" {
