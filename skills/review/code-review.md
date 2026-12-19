@@ -13,28 +13,19 @@ Read the issue tracker in `docs/agents/issue-tracker.md`. If it is missing, ask 
 
 Whatever the user said is the fixed point (a commit SHA, branch name, tag, `main`, `HEAD~5`, etc.). If they didn't specify one, ask for it.
 
-The diff is `git diff --merge-base <fixed-point>` plus the untracked files (`git ls-files --others --exclude-standard`). List the commits with `git log <fixed-point>..HEAD --oneline`.
-
-Before going further, confirm the fixed point resolves (`git rev-parse <fixed-point>`) and the diff is non-empty. A bad ref or empty diff should fail here, not inside two parallel sub-agents.
-
-Then write the commit list and the whole diff, untracked files included, to one packet file inside the git directory, where it never shows up as an untracked change:
+Then build the packet from the repository:
 
 ```sh
-DIFF="$(git rev-parse --path-format=absolute --git-path maestro-review.diff)"
-( cd "$(git rev-parse --show-toplevel)"
-  git log --oneline <fixed-point>..HEAD
-  git diff --merge-base <fixed-point>
-  git ls-files -z --others --exclude-standard | xargs -0 -r -n1 git diff --no-index -- /dev/null
-) > "$DIFF"; true
+python3 <review.py> packet <fixed-point>
 ```
 
-Run it from the repository root (the subshell does this) so untracked files outside the current directory are included and paths stay root-relative.
+It checks that the fixed point resolves and the diff is non-empty (a bad ref or an empty diff fails here, exit 2, not inside two parallel sub-agents), writes the commit list and the whole diff, untracked files included, to one packet file in the git directory, where it never shows up as an untracked change, and prints its path.
 
-The sub-agents are read-only and cannot run git, so they get this path, not the commands. Compute it once and give the same path to both: neither re-derives the diff and you don't paste it twice.
+The sub-agents are read-only and cannot run git, so they get this path, not the commands. Give the same path to both: neither re-derives the diff and you don't paste it twice.
 
 #### Follow-up review
 
-When a full review already ran in this conversation and further commits followed (fixes after a failed verify), review only what is new. `$(git rev-parse --git-path maestro-reviewed)` holds two SHAs: the full review's fixed point and the reviewed `HEAD`. Run a follow-up only when you wrote that record in this conversation, its first SHA equals `git rev-parse <fixed-point>` for the current work, and its second is an ancestor of `HEAD` (`git merge-base --is-ancestor`). Then use the second SHA as the fixed point for the packet. Otherwise, or when the user names a fixed point, run a full review. Uncommitted changes are always included, because `git diff --merge-base` compares against the working tree.
+When a full review already ran in this conversation and further commits followed (fixes after a failed verify), review only what is new: add `--follow-up` to the packet command, but only when you wrote the review record in this conversation and the user named no new fixed point. The script then uses the reviewed `HEAD` as the packet's start if the record matches this fixed point, and says when it falls back to a full review. Uncommitted changes are always included.
 
 In a follow-up, reuse the spec source named in the previous report instead of searching commit messages again. Give both sub-agents the previous report, `$(git rev-parse --path-format=absolute --git-path maestro-review.md)`, and add to each brief: "Also report which earlier findings this change resolves and which remain." The Spec sub-agent treats requirements the earlier report found implemented as settled unless the new diff touches them.
 
@@ -58,29 +49,19 @@ On top of whatever the repo documents, the Standards axis always carries the **s
 
 #### Run the enforced standards
 
-When `docs/agents/standards.md` has a `checks` block, run its checks with `check.py`, at the path the review skill gives, before starting the sub-agents. They always judge the whole change, so `<full-fixed-point>` is the fixed point of the full review, also in a follow-up, where the packet covers only the new commits. Run it as one command, since it does not rely on step 1's variables:
+Run the enforced standards before starting the sub-agents, always on the whole change, so `<full-fixed-point>` is the fixed point of the full review, also in a follow-up:
 
 ```sh
-ROOT="$(git rev-parse --show-toplevel)"
-BASE="$(git rev-parse <full-fixed-point>)"
-STD_DIFF="$(git rev-parse --path-format=absolute --git-path maestro-standards.diff)"
-CHANGED="$(git rev-parse --path-format=absolute --git-path maestro-standards.changed)"
-( cd "$ROOT"
-  git diff --merge-base <full-fixed-point>
-  git ls-files -z --others --exclude-standard | xargs -0 -r -n1 git diff --no-index -- /dev/null
-) > "$STD_DIFF"
-( cd "$ROOT"
-  git -c core.quotePath=false diff --name-only --diff-filter=d --merge-base <full-fixed-point>
-  git -c core.quotePath=false ls-files --others --exclude-standard
-) > "$CHANGED"
-MAESTRO_BASE="$BASE" MAESTRO_DIFF="$STD_DIFF" MAESTRO_CHANGED="$CHANGED" python3 <check.py> "$ROOT/docs/agents/standards.md"
+python3 <review.py> standards <full-fixed-point>
 ```
+
+It runs the `checks` block of `docs/agents/standards.md`, when there is one, with the starting commit in `$MAESTRO_BASE`, the change's diff in `$MAESTRO_DIFF` and the changed paths in `$MAESTRO_CHANGED`, and ends with the rule IDs the checks settle.
 
 - **Exit 0**: every enforced rule holds. Report the passing line under Standards.
 - **Exit 1**: each open check is a **hard** violation of the rule whose ID starts its `id`. Report its reason and the lines it printed under Standards, verbatim.
 - **Exit 2**: the file or the call is wrong. Report the error to the user, and treat those rules as not enforced.
 
-When the checks ran (exit 0 or 1), a rule is settled if it has a check whose `id` is its ID, a hyphen and a name not starting with `partial`: list those rule IDs in the Standards brief as already enforced, so the sub-agent does not judge them again. A `partial` check reports violations but settles nothing.
+When the checks ran (exit 0 or 1), list the settled rule IDs it printed in the Standards brief as already enforced, so the sub-agent does not judge them again. A rule is settled by a check whose `id` is its ID, a hyphen and a name not starting with `partial`; a `partial` check reports violations but settles nothing.
 
 ### 4. Spawn both sub-agents in parallel
 
@@ -107,7 +88,7 @@ Present the two reports under `## Standards` and `## Spec` headings, verbatim or
 
 End with a one-line summary: total findings per axis, and the worst issue _within each axis_ (if any). Don't pick a single winner across axes: that's the reranking the separation exists to prevent.
 
-Write the aggregated report, naming the spec source it used, to `$(git rev-parse --git-path maestro-review.md)`. Write `<full review's fixed-point SHA> <reviewed HEAD SHA>` to `$(git rev-parse --git-path maestro-reviewed)`; a follow-up keeps the first SHA and updates the second. These files live in the git directory, never in the working tree.
+Write the aggregated report, naming the spec source it used, to `$(git rev-parse --git-path maestro-review.md)`, then record the review with `python3 <review.py> record <full-fixed-point>`. Both live in the git directory, never in the working tree.
 
 ## Why two axes
 
