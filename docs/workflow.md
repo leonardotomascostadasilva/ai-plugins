@@ -16,7 +16,7 @@ flowchart TB
             Commit --> Review["review<br/>Standards ‖ Spec<br/>(two reviewers in parallel)"]
             Review --> Fixes["commit fixes on top"]
         end
-        Implement --> Verify["verify<br/>(or native /verify)"]
+        Implement --> Verify["verify: maestro check for ticket checks<br/>(else native /verify)"]
         Verify -->|pass| PR["pr<br/>Summary · Evidence · Merge Danger"]
         Verify -->|fail| Implement
     end
@@ -51,4 +51,5 @@ The `maestro` utility observes the flow and trims command output; it never decid
 - Everything lands in the JSONL file named by `MAESTRO_LOG`; `maestro status --watch` renders the stage timeline.
 - For Claude, the log keeps each session's transcript path, and status reads the token usage from those transcripts to show tokens per row and per stage.
 - `maestro run -- <command>` keeps a command's full output in a log and prints a short digest; implement, diagnose and verify use it when the binary is installed.
+- `maestro check <ticket>` runs the ticket's approved `checks` block and prints one line when all pass or only the open checks; verify uses its exit code as the verdict for those criteria, and implement reruns a subset with `--only`.
 - Without the binary or `MAESTRO_LOG`, the hooks do nothing and the skills work the same.

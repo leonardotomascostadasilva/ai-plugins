@@ -17,7 +17,7 @@ import (
 	"unicode"
 )
 
-const usage = "Set MAESTRO_LOG to a local JSONL path. Usage: maestro status [--watch] | maestro stage <name> | maestro result pass|fail|blocked [summary] | maestro hook claude|codex | maestro run [--] <command> [args...]"
+const usage = "Set MAESTRO_LOG to a local JSONL path. Usage: maestro status [--watch] | maestro stage <name> | maestro result pass|fail|blocked [summary] | maestro hook claude|codex | maestro run [--] <command> [args...] | maestro check [--approve | --only <id-prefix>] <file>"
 
 type event struct {
 	Kind     string `json:"hook_event_name"`
@@ -46,6 +46,15 @@ func main() {
 			command = command[1:]
 		}
 		os.Exit(run(os.Stdout, runDir(), command, time.Now))
+	}
+	if len(args) >= 1 && args[0] == "check" {
+		o, err := parseCheckArgs(args[1:])
+		if err != nil {
+			fmt.Fprintln(os.Stderr, "maestro check:", err)
+			fmt.Fprintln(os.Stderr, usage)
+			os.Exit(checkBadCall)
+		}
+		os.Exit(runChecks(os.Stdout, o, approvalRecord(), runDir(), time.Now))
 	}
 	if len(args) == 2 && args[0] == "hook" {
 		if path != "" {

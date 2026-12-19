@@ -1,0 +1,177 @@
+package main
+
+import (
+	"bytes"
+	"os"
+	"path/filepath"
+	"strings"
+	"testing"
+	"time"
+)
+
+const ticket = "# 01: Reject a zero retry interval\n\n- [ ] `--retry 0` exits 2 with a clear error\n\n" +
+	"```checks\n" +
+	"# prose and comments do not count\n" +
+	"id: retry-zero\n" +
+	"run: echo 'retry interval must be positive' >&2; exit 2\n" +
+	"exit: 2\n" +
+	"contains: retry interval must be positive\n" +
+	"\n" +
+	"id: retry-positive\n" +
+	"run: echo scheduled\n" +
+	"absent: panic\n" +
+	"```\n"
+
+func TestParseChecks(t *testing.T) {
+	checks, err := parseChecks(strings.NewReader(ticket))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(checks) != 2 || checks[0].ID != "retry-zero" || checks[0].Exit != 2 || checks[0].Contains[0] != "retry interval must be positive" ||
+		checks[1].Exit != 0 || checks[1].Absent[0] != "panic" || checks[1].Timeout != defaultTimeout {
+		t.Fatalf("got %+v", checks)
+	}
+	plain, err := parseChecks(strings.NewReader("id: a\nrun: true\ntimeout: 7\n"))
+	if err != nil || len(plain) != 1 || plain[0].Timeout != 7*time.Second {
+		t.Fatalf("plain file: %+v %v", plain, err)
+	}
+	for _, bad := range []struct{ text, want string }{
+		{"id: a\nrun: true\nexpect: 1\n", "unknown key"},
+		{"id: a\nrun: true\n\nid: a\nrun: true\n", "repeated"},
+		{"id: a\nid: b\nrun: true\n", "repeated"},
+		{"id: Retry_Zero\nrun: true\n", "lowercase"},
+		{"id: a\n", "no run"},
+		{"run: true\n", "no id"},
+		{"id: a\nrun: true\nexit: two\n", "exit"},
+		{"id: a\nrun: true\ntimeout: 0\n", "timeout"},
+		{"just prose\n", "key: value"},
+		{"# only a comment\n", "no checks"},
+		{"```checks\nid: a\nrun: true\n", "not closed"},
+	} {
+		if _, err := parseChecks(strings.NewReader(bad.text)); err == nil || !strings.Contains(err.Error(), bad.want) {
+			t.Errorf("%q: got %v, want %q", bad.text, err, bad.want)
+		}
+	}
+}
+
+func TestFingerprint(t *testing.T) {
+	a, _ := parseChecks(strings.NewReader(ticket))
+	laidOut, _ := parseChecks(strings.NewReader(strings.ReplaceAll(ticket, "# prose and comments do not count\n", "") + "\nmore prose\n"))
+	if fingerprint(a) != fingerprint(laidOut) {
+		t.Fatal("layout changed the fingerprint")
+	}
+	weaker, _ := parseChecks(strings.NewReader(strings.Replace(ticket, "contains: retry interval must be positive\n", "", 1)))
+	if fingerprint(a) == fingerprint(weaker) {
+		t.Fatal("dropping an expectation kept the fingerprint")
+	}
+}
+
+func TestRunChecks(t *testing.T) {
+	dir := t.TempDir()
+	record := filepath.Join(dir, "approved")
+	logs := filepath.Join(dir, "logs")
+	file := filepath.Join(dir, "01.md")
+	write := func(text string) {
+		if err := os.WriteFile(file, []byte(text), 0o600); err != nil {
+			t.Fatal(err)
+		}
+	}
+	call := func(o checkOptions) (int, string) {
+		o.File = file
+		var out bytes.Buffer
+		code := runChecks(&out, o, record, logs, time.Now)
+		return code, out.String()
+	}
+
+	touched := filepath.Join(dir, "touched")
+	write(ticket + "\n```checks\nid: side-effect\nrun: touch " + touched + "\n```\n")
+	if code, out := call(checkOptions{}); code != checkUnapproved || !strings.Contains(out, "not approved") {
+		t.Fatalf("unapproved: %d %s", code, out)
+	}
+	if _, err := os.Stat(touched); err == nil {
+		t.Fatal("an unapproved check ran")
+	}
+	if code, out := call(checkOptions{Approve: true}); code != checkPass || !strings.Contains(out, "approved 3 checks") {
+		t.Fatalf("approve: %d %s", code, out)
+	}
+	code, out := call(checkOptions{})
+	if code != checkPass || strings.Count(out, "\n") != 1 || !strings.HasPrefix(out, "maestro check: 3 of 3 pass;") {
+		t.Fatalf("pass: %d %q", code, out)
+	}
+
+	// Weakening or changing an approved check withholds the verdict again.
+	write(strings.Replace(ticket, "exit: 2\n", "", 1))
+	if code, out := call(checkOptions{}); code != checkUnapproved {
+		t.Fatalf("changed: %d %s", code, out)
+	}
+
+	write("id: wrong-exit\nrun: echo FAILED: boom; exit 1\n\n" +
+		"id: missing-text\nrun: echo hello\ncontains: goodbye\n\n" +
+		"id: unwanted-text\nrun: echo panic: nil map\nabsent: panic\n\n" +
+		"id: slow\nrun: sleep 5\ntimeout: 1\n\n" +
+		"id: fine\nrun: true\n")
+	if code, _ := call(checkOptions{Approve: true}); code != checkPass {
+		t.Fatal("approve failed")
+	}
+	code, out = call(checkOptions{})
+	if code != checkOpen {
+		t.Fatalf("open: %d %s", code, out)
+	}
+	for _, want := range []string{
+		"open wrong-exit: exit 1, want 0", "  | FAILED: boom",
+		`open missing-text: missing "goodbye"`,
+		`open unwanted-text: unwanted "panic"`,
+		"open slow: timed out after 1s",
+		"maestro check: 4 of 5 open: wrong-exit missing-text unwanted-text slow;",
+	} {
+		if !strings.Contains(out, want) {
+			t.Errorf("missing %q in:\n%s", want, out)
+		}
+	}
+	if strings.Contains(out, "open fine") {
+		t.Errorf("a passing check was listed:\n%s", out)
+	}
+	if code, out := call(checkOptions{Only: "fi"}); code != checkPass || !strings.Contains(out, `1 of 1 pass (only "fi")`) {
+		t.Fatalf("only: %d %s", code, out)
+	}
+	if code, _ := call(checkOptions{Only: "zzz"}); code != checkBadCall {
+		t.Fatal("an empty selection gave a verdict")
+	}
+
+	var out2 bytes.Buffer
+	if code := runChecks(&out2, checkOptions{File: filepath.Join(dir, "missing.md")}, record, logs, time.Now); code != checkBadCall {
+		t.Fatalf("missing file: %d", code)
+	}
+}
+
+func TestParseCheckArgs(t *testing.T) {
+	if o, err := parseCheckArgs([]string{"--only", "retry", "t.md"}); err != nil || o.Only != "retry" || o.File != "t.md" {
+		t.Fatalf("%+v %v", o, err)
+	}
+	for _, bad := range [][]string{{}, {"--only"}, {"a", "b"}, {"--fast", "a"}, {"--approve", "--only", "x", "a"}} {
+		if _, err := parseCheckArgs(bad); err == nil {
+			t.Errorf("%q: want an error", bad)
+		}
+	}
+}
+
+// The format the tasks skill documents must be the one check parses.
+func TestDocumentedChecksParse(t *testing.T) {
+	data, err := os.ReadFile(filepath.Join("..", "..", "plugins", "maestro", "skills", "tasks", "tickets.md"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	blocks := strings.Split(string(data), "```checks\n")[1:]
+	if len(blocks) < 3 {
+		t.Fatalf("want the example and both templates, got %d blocks", len(blocks))
+	}
+	for _, block := range blocks {
+		body, _, ok := strings.Cut(block, "```")
+		if !ok {
+			t.Fatal("an unclosed block")
+		}
+		if _, err := parseChecks(strings.NewReader(body)); err != nil {
+			t.Errorf("%v in:\n%s", err, body)
+		}
+	}
+}
