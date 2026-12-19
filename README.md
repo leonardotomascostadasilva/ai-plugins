@@ -27,26 +27,26 @@ It works in windows, so no conversation grows past one stage: refine, tasks, one
 
 Once the tickets are approved, `/maestro:factory` runs them with no `/clear` at all: each ticket gets its own headless `claude -p` session for implement, verify and review, and the factory stops at the first one that is blocked or fails. Rerun the same command to resume. Headless sessions cannot answer permission prompts, so allow the project's build and test commands in your settings, or pass a permission mode after `--`.
 
-## Kitchen
+## Orchestra
 
-The kitchen runs the stations in separate terminal tabs and watches your subscription, so you can refine one thing while another cooks:
+The orchestra runs the composer and the players in separate terminal tabs and watches your subscription, so you can refine one thing while another is played:
 
-| Station | Agent | Runs | Does |
+| Role | Agent | Runs | Does |
 | --- | --- | --- | --- |
-| Questions | `maestro:asker` (sonnet) | interactive, its own tab | refine: interview, specification |
-| Cook | `maestro:cook` (sonnet) | headless, one fresh session per ticket | implement, verify and review in one context |
-| Reviewers | `maestro:reviewer` (sonnet) | subagents of the cook | the Standards and Spec axes |
-| Maestro | `maestro:maestro` | interactive | coordinates when you want to talk it through |
+| Composer | `maestro:composer` (sonnet) | interactive, its own tab | refine: interview, the specification (the score) |
+| Player | `maestro:player` (sonnet) | headless, one fresh session per ticket | implement, verify and review in one context |
+| Reviewers | `maestro:reviewer` (sonnet) | subagents of the player | the Standards and Spec axes |
+| Maestro | `maestro:maestro` | interactive | conducts when you want to talk it through |
 
-`/maestro:kitchen` gives you the alias. Then, from any tab:
+`/maestro:orchestra` gives you the alias. Then, from any tab:
 
 ```sh
-kitchen status            # windows used, budget, cooked tickets, next step (--probe refreshes the windows)
-kitchen ask "<topic>"     # the questions station in this tab
-kitchen cook .scratch/<feature>/issues   # cook approved tickets, pausing before the windows run out
+orchestra status            # windows used, budget, tickets played, next step (--probe refreshes the windows)
+orchestra compose "<topic>" # the composer in this tab
+orchestra play .scratch/<feature>/issues   # play approved tickets, pausing before the windows run out
 ```
 
-The orchestrator is Python and spends no tokens. Each session reports the 5-hour and 7-day windows of your subscription; `cook` pauses before a ticket while the 5-hour window is at or above 80% or the week is used more than 10% ahead of its elapsed time. A new session costs about 25 thousand tokens before any work, so give a whole stage its own tab, not a small question.
+The orchestrator is Python and spends no tokens. Each session reports the 5-hour and 7-day windows of your subscription; `play` pauses before a ticket while the 5-hour window is at or above 80% or the week is used more than 10% ahead of its elapsed time. A new session costs about 25 thousand tokens before any work, so give a whole stage its own tab, not a small question.
 
 Build and test commands run through `run.py` on their own: the plugin's hook rewrites a single `pytest`, `npm test`, `go test`, `dotnet test`, `cargo test`, `make` and the like into `python3 '<plugin>/skills/verify/scripts/run.py' <command>`, so Claude reads a short digest and the full output waits in a log under `.git/maestro-runs/`. Pipes, redirects, command lists, background runs and `--watch` or `--pdb` runs stay as they are. Set `MAESTRO_WRAP=0` to turn it off.
 

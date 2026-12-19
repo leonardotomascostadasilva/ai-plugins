@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Maestro factory: run approved tickets one at a time, each in a fresh
-headless session (claude -p --agent maestro:cook), so no ticket inherits
+headless session (claude -p --agent maestro:player), so no ticket inherits
 another's context and nobody has to /clear between them.
 
 Needs Python 3.9 or later on macOS or Linux.
@@ -158,7 +158,7 @@ class Ledger:
 def run_session(prompt, claude_args, root, log, timeout):
     """Runs one headless session. Returns a dict with status, reason, cost,
     session, tokens and limits (the last rate-limit reading, or None)."""
-    cmd = ["claude", "-p", prompt, "--agent", "maestro:cook", "--output-format", "stream-json",
+    cmd = ["claude", "-p", prompt, "--agent", "maestro:player", "--output-format", "stream-json",
            "--verbose", *claude_args]
     proc = subprocess.Popen(cmd, cwd=root, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE,
                             stderr=subprocess.PIPE, text=True, start_new_session=True)
@@ -297,7 +297,7 @@ def main(argv):
     if args.dry_run:
         for ticket in queue:
             print(f"skip   {ticket} (done in the ledger)" if ticket in done else f"run    {ticket}")
-        print("claude -p <prompt> --agent maestro:cook --output-format stream-json --verbose", *claude_args)
+        print("claude -p <prompt> --agent maestro:player --output-format stream-json --verbose", *claude_args)
         print(f"--- prompt for {queue[0]}:")
         print(PROMPT.format(ticket=queue[0], branch=branch))
         return 0

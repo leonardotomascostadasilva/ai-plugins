@@ -1,18 +1,18 @@
 #!/usr/bin/env python3
-"""Maestro's kitchen: one small command to run the stations from any terminal
-tab, while it watches the subscription's usage. It spends no tokens itself.
+"""Maestro's orchestra: one small command to run the composer and the players
+from any terminal tab, while it watches the subscription's usage. It spends no tokens itself.
 
-  kitchen.py status [--probe]
+  orchestra.py status [--probe]
       Where the work stands: branch, the subscription's 5-hour and 7-day
       windows (from the last session's reading; --probe refreshes it with a
       tiny haiku session), whether the budget lets a new ticket start, the
       factory's ledger and the handoff's next step.
-  kitchen.py ask [topic]
-      Opens the questions station (claude --agent maestro:asker) in this
-      terminal. Use another tab for cooking meanwhile.
-  kitchen.py cook <ticket>... [factory options] [-- <claude args>]
-      Cooks approved tickets one at a time through the factory, each in a
-      fresh headless cook session, pausing before the windows run out.
+  orchestra.py compose [topic]
+      Opens the composer (claude --agent maestro:composer) in this terminal,
+      for refine. Use another tab to play meanwhile.
+  orchestra.py play <ticket>... [factory options] [-- <claude args>]
+      Plays approved tickets one at a time through the factory, each in a
+      fresh headless player session, pausing before the windows run out.
 
 Needs Python 3.9 or later on macOS or Linux.
 """
@@ -56,7 +56,7 @@ def read_limits():
 def probe():
     """Refreshes the window reading with the smallest session there is."""
     if not shutil.which("claude"):
-        print("kitchen: claude is not on PATH")
+        print("orchestra: claude is not on PATH")
         return None
     proc = subprocess.run(["claude", "-p", "Reply with OK.", "--model", "haiku", "--output-format", "stream-json",
                            "--verbose"], stdin=subprocess.DEVNULL, capture_output=True, text=True, timeout=120)
@@ -75,7 +75,7 @@ def probe():
                 path.parent.mkdir(parents=True, exist_ok=True)
                 path.write_text(json.dumps(limits))
             return limits
-    print("kitchen: the probe got no usage reading")
+    print("orchestra: the probe got no usage reading")
     return None
 
 
@@ -110,7 +110,7 @@ def handoff_next():
 
 def status(args):
     if not git("rev-parse", "--show-toplevel"):
-        print("kitchen: not inside a git repository")
+        print("orchestra: not inside a git repository")
         return 2
     limits = probe() if "--probe" in args else read_limits()
     print(f"branch:  {git('symbolic-ref', '--quiet', '--short', 'HEAD') or 'detached'}")
@@ -132,27 +132,27 @@ def status(args):
             if row["status"] != "done":
                 print(f"         {row['status']}: {ticket}: {row.get('reason', '')}")
     else:
-        print("tickets: none cooked yet")
+        print("tickets: none played yet")
     print(f"next:    {handoff_next() or 'no handoff yet'}")
     return 0
 
 
-def ask(args):
+def compose(args):
     if not shutil.which("claude"):
-        print("kitchen: claude is not on PATH")
+        print("orchestra: claude is not on PATH")
         return 2
     stop = factory.budget_stop(read_limits(), MAX_FIVE_HOUR, WEEK_MARGIN)
     if stop:
-        print(f"kitchen: note, the budget says hold: {stop}")
-    os.execvp("claude", ["claude", "--agent", "maestro:asker", *args])
+        print(f"orchestra: note, the budget says hold: {stop}")
+    os.execvp("claude", ["claude", "--agent", "maestro:composer", *args])
 
 
-def cook(args):
+def play(args):
     return subprocess.run([sys.executable, str(FACTORY / "factory.py"), *args]).returncode
 
 
 def main(argv):
-    commands = {"status": status, "ask": ask, "cook": cook}
+    commands = {"status": status, "compose": compose, "play": play}
     if not argv or argv[0] not in commands:
         print(__doc__.split("\n\n", 1)[1].rsplit("\n\nNeeds", 1)[0])
         return 2
