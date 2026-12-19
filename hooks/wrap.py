@@ -9,8 +9,8 @@ settings files already permits it (or the session bypasses permissions) and no
 deny rule matches it, and then answers "allow" for the wrapped form. Anything
 else runs unchanged through the normal permission flow, so the hook never
 grants what the user has not granted and never adds a prompt. Rules given on
-the command line (--allowedTools) are not visible to a hook: those commands
-run unwrapped.
+the command line (--allowedTools, --disallowedTools) are read from the
+arguments of the claude process that runs the hook.
 
 Also left alone: pipes, redirects, command lists, subshells, background runs,
 and watch or debugger runs whose output must stay live. MAESTRO_WRAP=0 turns
@@ -21,6 +21,7 @@ import json
 import os
 import re
 import shlex
+import subprocess
 import sys
 from pathlib import Path
 
@@ -47,14 +48,79 @@ def settings_files(cwd):
             project / ".claude" / "settings.local.json", *MANAGED]
 
 
-def rules(cwd):
-    """The Bash allow and deny rules of every settings file, as their inner patterns."""
+def process_args(pid):
+    """The command line and parent of a process, or (None, None)."""
+    proc = Path(f"/proc/{pid}")
+    if proc.exists():
+        try:
+            args = proc.joinpath("cmdline").read_bytes().split(b"\0")
+            ppid = int(proc.joinpath("stat").read_text().rsplit(")", 1)[1].split()[1])
+            return [a.decode(errors="replace") for a in args if a], ppid
+        except (OSError, ValueError, IndexError):
+            return None, None
+    try:
+        out = subprocess.run(["ps", "-o", "ppid=", "-o", "command=", "-p", str(pid)],
+                             capture_output=True, text=True, timeout=2).stdout.strip()
+        ppid, _, command = out.partition(" ")
+        return shlex.split(command), int(ppid)
+    except (OSError, ValueError, subprocess.SubprocessError):
+        return None, None
+
+
+def split_rules(value):
+    """Splits a --allowedTools value on commas and blanks outside parentheses."""
+    out, depth, word = [], 0, ""
+    for c in value:
+        depth += (c == "(") - (c == ")")
+        if depth == 0 and (c == "," or c.isspace()):
+            if word:
+                out.append(word)
+            word = ""
+        else:
+            word += c
+    return out + ([word] if word else [])
+
+
+def command_line_rules():
+    """allow and deny rules from the arguments of the claude process above this hook."""
     found = {"allow": [], "deny": []}
+    flags = {"--allowedTools": "allow", "--allowed-tools": "allow",
+             "--disallowedTools": "deny", "--disallowed-tools": "deny"}
+    pid = os.getppid()
+    for _ in range(6):
+        args, parent = process_args(pid)
+        if not args:
+            break
+        if any(Path(a).name == "claude" or a.endswith("/cli.js") for a in args[:2]):
+            kind = None
+            for arg in args[1:]:
+                name, eq, value = arg.partition("=")
+                if name in flags:
+                    kind = flags[name]
+                    if eq:
+                        found[kind] += split_rules(value)
+                elif arg.startswith("-"):
+                    kind = None
+                elif kind:
+                    found[kind] += split_rules(arg)
+            break
+        if not parent or parent <= 1:
+            break
+        pid = parent
+    return found
+
+
+def rules(cwd):
+    """The Bash allow and deny rules of every settings file and the command
+    line, as their inner patterns."""
+    found = {"allow": [], "deny": []}
+    sources = [command_line_rules()]
     for path in settings_files(cwd):
         try:
-            permissions = json.loads(path.read_text()).get("permissions") or {}
+            sources.append(json.loads(path.read_text()).get("permissions") or {})
         except (OSError, ValueError, AttributeError):
             continue
+    for permissions in sources:
         for kind in found:
             for rule in permissions.get(kind) or []:
                 if not isinstance(rule, str):

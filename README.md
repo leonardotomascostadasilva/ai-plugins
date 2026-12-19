@@ -29,7 +29,7 @@ Once the tickets are approved, `/maestro:factory` runs them with no `/clear` at 
 
 Build and test commands run through `run.py` on their own: the plugin's hook rewrites a single `pytest`, `npm test`, `go test`, `dotnet test`, `cargo test`, `make` and the like into `python3 '<plugin>/skills/verify/scripts/run.py' <command>`, so Claude reads a short digest and the full output waits in a log under `.git/maestro-runs/`. Pipes, redirects, command lists, background runs and `--watch` or `--pdb` runs stay as they are. Set `MAESTRO_WRAP=0` to turn it off.
 
-The hook follows your permissions: it wraps a command only when an allow rule in your settings files (`~/.claude/settings.json`, the project's `.claude/settings.json` or `.claude/settings.local.json`) already permits it, or the session bypasses permissions, and no deny rule matches it. Anything else runs unwrapped through the normal flow, so the hook adds no prompt and grants nothing new. Rules passed with `--allowedTools` are invisible to hooks, so those commands run unwrapped.
+The hook follows your permissions: it wraps a command only when an allow rule in your settings files (`~/.claude/settings.json`, the project's `.claude/settings.json` or `.claude/settings.local.json`) already permits it, or the session bypasses permissions, and no deny rule matches it. Anything else runs unwrapped through the normal flow, so the hook adds no prompt and grants nothing new. Rules passed with `--allowedTools` or `--disallowedTools` count too: the hook reads them from the arguments of the `claude` process that runs it.
 
 Every document the skills write (ADRs, glossary, spec, tickets, PR body) starts from a scaffold in [`templates/`](templates/): copy it, replace each `{{placeholder}}`, keep the rest.
 
