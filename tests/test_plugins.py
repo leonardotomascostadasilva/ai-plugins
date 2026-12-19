@@ -55,17 +55,23 @@ class PluginTest(unittest.TestCase):
                 source = source["path"]
             self.assertEqual((ROOT / source).resolve(), PLUGIN)
             self.assertEqual(entry["name"], claude["name"])
-        for path in ["hooks/hooks.json", codex["hooks"]]:
+        lifecycle = {"SessionStart", "SessionEnd", "SubagentStart", "SubagentStop"}
+        for path, events in [("hooks/hooks.json", lifecycle | {"PreToolUse"}), (codex["hooks"], lifecycle)]:
             hooks = manifest(PLUGIN / path)["hooks"]
-            self.assertEqual(set(hooks), {"SessionStart", "SessionEnd",
-                                          "SubagentStart", "SubagentStop"})
+            self.assertEqual(set(hooks), events)
             for entries in hooks.values():
                 self.assertEqual(entries[0]["hooks"][0]["type"], "command")
+        [wrap] = manifest(PLUGIN / "hooks" / "hooks.json")["hooks"]["PreToolUse"]
+        self.assertEqual(wrap["matcher"], "Bash")
+        self.assertIn("maestro wrap", wrap["hooks"][0]["command"])
 
     def test_read_only_reviewer(self):
         content = (PLUGIN / "agents" / "reviewer.md").read_text()
         self.assertRegex(content, r"(?m)^tools: Read, Grep, Glob$")
         self.assertRegex(content, r"(?m)^model: sonnet$")
+        self.assertRegex(content, r"(?m)^omitClaudeMd: true$")
+        self.assertRegex(content, r"(?m)^effort: medium$")
+        self.assertRegex(content, r"(?m)^maxTurns: \d+$")
         self.assertLessEqual(len(content), 800)
         self.assertLessEqual(len(re.findall(r"\S+", content)), 90)
 
