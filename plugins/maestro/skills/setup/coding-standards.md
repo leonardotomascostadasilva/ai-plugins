@@ -21,18 +21,18 @@ Team decisions a reviewer would reject a PR over and that no tool enforces:
 
 ## Enforce what a command can check
 
-A rule a command can decide costs no review tokens and never depends on a reviewer noticing it. For each confirmed rule that a command can check on the changed code (a forbidden pattern, a layer importing another, a change with no test file in it), add a check to `docs/agents/standards.md`, in the format of the tickets' `checks` blocks. The check's `id` starts with the rule's ID in lowercase, so review reports it as that rule:
+A rule a command can decide costs no review tokens and never depends on a reviewer noticing it. For each confirmed rule that a command can check on the changed code (a forbidden pattern, a layer importing another, a change with no test file in it), add a check to `docs/agents/standards.md`, in the format of the tickets' `checks` blocks. The check's `id` is the rule's ID in lowercase, a hyphen and a name (`x1-no-secrets`, never `x1no-secrets`, which X10 would share), so review reports it as that rule. A check that covers the whole rule settles it, and the Standards reviewer skips that rule. When a command can decide only part of a rule, write `partial` after the rule's ID (`x1-partial-api-keys`): its violations are still reported, but the reviewer still judges the rule.
 
 ```checks
 id: x1-no-secrets
-run: grep -nE '^\+.*(Password|ConnectionString) *=' "$MAESTRO_DIFF"
+run: grep -nE '^\+([^+].*)?(Password|ConnectionString|ApiKey) *=' "$MAESTRO_DIFF"
 exit: 1
 
 id: t1-tests-change
 run: grep -E '^tests/' "$MAESTRO_CHANGED"
 ```
 
-Review runs them with two files in the environment: `$MAESTRO_DIFF`, the review packet (commit list and unified diff, untracked files included), and `$MAESTRO_CHANGED`, one changed path per line, relative to the root. Checking only what the change adds keeps old violations from failing every review. Prefer the repository's own linter, or `ast-grep`/`semgrep` with a rule file under `docs/agents/`, to a regex. For a forbidden pattern, expect `exit: 1` from `grep`: no match is a pass, while a missing file (exit 2) stays open instead of passing. Never negate a command with `!`, which turns an error into a pass. Leave a rule without a check when only a person can judge it.
+Review runs them with two files in the environment: `$MAESTRO_DIFF`, the review packet (commit list and unified diff, untracked files included), and `$MAESTRO_CHANGED`, one added or modified path per line, relative to the root (deleted files are left out). Both cover the whole change since the review's fixed point, follow-ups included. Checking only what the change adds keeps old violations from failing every review. Prefer the repository's own linter, or `ast-grep`/`semgrep` with a rule file under `docs/agents/`, to a regex. For a forbidden pattern, expect `exit: 1` from `grep`: no match is a pass, while a missing file (exit 2) stays open instead of passing. Never negate a command with `!`, which turns an error into a pass. Leave a rule without a check when only a person can judge it.
 
 Show the checks with the rules. Once the user confirms them, write the file and, with `maestro` on PATH, run `maestro check --approve docs/agents/standards.md`. Each clone approves once; a changed check needs approval again.
 
@@ -64,7 +64,7 @@ Rules the review cites by ID. Add one whenever the same fix is requested twice.
 - T2. Test through the public interface; mock only external boundaries.
 
 ### Forbidden
-- X1. No secrets or connection strings in code.
+- X1. No secrets, API keys or connection strings in code.
 
 ### Changelog
 - C1. User-visible changes add an entry under `Unreleased` in `CHANGELOG.md`.
