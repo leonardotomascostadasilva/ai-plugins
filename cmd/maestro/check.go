@@ -453,7 +453,7 @@ func approvalRecord() (string, error) {
 	out, err := exec.Command("git", "rev-parse", "--path-format=absolute", "--git-common-dir").Output()
 	dir := strings.TrimSpace(string(out))
 	if err != nil || dir == "" {
-		return "", errors.New("run maestro check inside a git repository; approvals are kept in its git directory")
+		return "", errors.New("no git directory found: run maestro check inside a git repository, with git 2.31 or later; approvals are kept there")
 	}
 	return filepath.Join(dir, "maestro-approved-checks"), nil
 }
