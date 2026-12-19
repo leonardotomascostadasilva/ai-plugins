@@ -2,24 +2,14 @@
 
 ## Structure
 
+Copy [templates/glossary.md](../../templates/glossary.md) and fill it as [templates/README.md](../../templates/README.md) says. Repeat the `**Term**` entry for each term. For example:
+
 ```md
-# {Context Name}
-
-{One or two sentence description of what this context is and why it exists.}
-
 ## Language
-
-**Order**:
-{A one or two sentence description of the term}
-_Avoid_: Purchase, transaction
 
 **Invoice**:
 A request for payment for an **Order**, sent to its **Customer** after delivery.
 _Avoid_: Bill, payment request
-
-**Customer**:
-A person or organization that places an **Order**.
-_Avoid_: Client, buyer, account
 ```
 
 ## Rules
@@ -34,23 +24,7 @@ _Avoid_: Client, buyer, account
 
 **Single context (most repos):** One `GLOSSARY.md` at the repo root.
 
-**Multiple contexts:** A `GLOSSARY-MAP.md` at the repo root lists the contexts, where they live, and how they relate to each other:
-
-```md
-# Glossary Map
-
-## Contexts
-
-- [Ordering](./src/ordering/GLOSSARY.md): receives and tracks customer orders
-- [Billing](./src/billing/GLOSSARY.md): generates invoices and processes payments
-- [Fulfillment](./src/fulfillment/GLOSSARY.md): manages warehouse picking and shipping
-
-## Relationships
-
-- **Ordering → Fulfillment**: Ordering emits `OrderPlaced` events; Fulfillment consumes them to start picking
-- **Fulfillment → Billing**: Fulfillment emits `ShipmentDispatched` events; Billing consumes them to generate invoices
-- **Ordering ↔ Billing**: Shared types for `CustomerId` and `Money`
-```
+**Multiple contexts:** A `GLOSSARY-MAP.md` at the repo root lists the contexts, where they live, and how they relate to each other. Copy [templates/glossary-map.md](../../templates/glossary-map.md), with one line per context and per relationship.
 
 The skill infers which structure applies:
 

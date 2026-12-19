@@ -1,25 +1,4 @@
-Use this template for writing the PR body:
-
-```markdown
-## Summary
-
-<diagram, diff-sketch, or tree>
-
-## Evidence
-
-- **Before:** <screenshot/output/failing test run>
-  **After:** <screenshot/output/passing test run>
-
-## Merge Danger
-
-**Door:** <one-way or two-way>
-
-<optional: description>
-
-**Blast Radius:** <one-word description>
-
-<optional: potential ramifications of merge>
-```
+Write the PR body from [templates/pr.md](../../templates/pr.md), filled as [templates/README.md](../../templates/README.md) says.
 
 ## Sections
 

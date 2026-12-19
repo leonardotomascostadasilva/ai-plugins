@@ -6,17 +6,9 @@ Create the `docs/adr/` directory lazily: only when the first ADR is needed.
 
 ## Template
 
-```md
-# {Short title of the decision}
+Copy [templates/adr.md](../../templates/adr.md) and fill it as [templates/README.md](../../templates/README.md) says.
 
-{1-3 sentences: what's the context, what did we decide, and why.}
-```
-
-That's it. An ADR can be a single paragraph. The value is in recording *that* a decision was made and *why*, not in filling out sections.
-
-## Optional sections
-
-Only include these when they add genuine value. Most ADRs won't need them.
+An ADR can be a single paragraph. The value is in recording *that* a decision was made and *why*, not in filling out sections. Keep an optional section only when it adds genuine value; most ADRs won't need them:
 
 - **Considered Options**: only when the rejected alternatives are worth remembering
 - **Consequences**: only when non-obvious downstream effects need to be called out
