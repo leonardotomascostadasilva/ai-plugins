@@ -53,4 +53,5 @@ The `maestro` utility observes the flow and trims command output; it never decid
 - `maestro run -- <command>` keeps a command's full output in a log and prints a short digest; implement, diagnose and verify use it when the binary is installed.
 - `maestro check <ticket>` runs the ticket's approved `checks` block and prints one line when all pass or only the open checks; verify uses its exit code as the verdict for those criteria, and implement reruns a subset with `--only`.
 - Review runs `maestro check docs/agents/standards.md` on the change before its reviewers: an open check is a hard violation of the rule its `id` names, and the Standards reviewer skips the rules a command settled.
-- Without the binary or `MAESTRO_LOG`, the hooks do nothing and the skills work the same.
+- In Claude Code, a `PreToolUse` hook calls `maestro wrap`, which sends a single build or test command through `maestro run` even when the instructions are not followed; `MAESTRO_WRAP=0` turns it off.
+- Without `MAESTRO_LOG`, the lifecycle hooks do nothing; without the binary, no hook does anything and the skills work the same.
