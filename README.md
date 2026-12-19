@@ -1,6 +1,6 @@
 # Maestro
 
-Skills, agents and one guard hook for Claude Code: refine → tasks → implement → verify → review → pr, with diagnose for bugs and factory to run approved tickets unattended.
+Skills and agents for Claude Code: refine → tasks → implement → verify → review → pr, with diagnose for bugs and factory to run approved tickets unattended.
 
 ## Install
 
@@ -11,7 +11,31 @@ In Claude Code:
 /plugin install maestro@maestro
 ```
 
-Update later with `/plugin marketplace update maestro`. The guard hook, which stops Claude from committing or pushing on the default branch, works in every repository with nothing to set up.
+Update later with `/plugin marketplace update maestro`.
+
+## Protect the default branch
+
+Maestro ships no hook. Protect the default branch where it counts, on the remote: turn on branch protection in GitHub (Settings → Branches) so nobody, Claude included, pushes to it directly.
+
+To also stop Claude before it tries, add deny rules to `~/.claude/settings.json` (every repository) or a project's `.claude/settings.json`:
+
+```json
+{
+  "permissions": {
+    "deny": [
+      "Bash(git push origin main:*)",
+      "Bash(git push origin master:*)",
+      "Bash(git push --force:*)",
+      "Bash(git push -f:*)",
+      "Bash(git commit --no-verify:*)",
+      "Bash(git commit -n:*)",
+      "Bash(git push --no-verify:*)"
+    ]
+  }
+}
+```
+
+The rules match the command's text, so they cannot tell which branch is checked out: a plain `git commit` on `main` still goes through, and so does a variant such as `git -C dir push origin main`. Branch protection catches what reaches the remote. The factory refuses to start on the default branch.
 
 ## Use
 

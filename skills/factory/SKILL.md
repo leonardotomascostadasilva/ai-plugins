@@ -9,7 +9,7 @@ Before starting, confirm:
 
 - the tickets are published, and their order puts blockers first;
 - the current branch is a work branch, not the default one, and tracked changes are committed;
-- headless sessions can run what the tickets need. They cannot answer permission prompts, so the repository's or user's settings must allow the build and test commands, or the user picks a permission mode after `--`. The guard hook still refuses commits and pushes on the default branch.
+- headless sessions can run what the tickets need. They cannot answer permission prompts, so the repository's or user's settings must allow the build and test commands, or the user picks a permission mode after `--`.
 
 Show the plan with `bash "${CLAUDE_SKILL_DIR}/scripts/factory.sh" --dry-run <tickets>`, then give the user the command without `--dry-run`, with absolute paths, to run in their terminal:
 
