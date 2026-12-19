@@ -1,15 +1,15 @@
 #!/usr/bin/env bash
 # Measures how much test output enters an agent's context with and without
-# `maestro run`, on a throwaway Python project with a known rounding bug.
+# the verify skill's run.sh, on a throwaway Python project with a known rounding bug.
 # Deterministic, no model calls. Tokens are estimated as bytes / 4.
-# Usage: bash scripts/token-bench.sh   (needs go and python3 with pytest)
+# Usage: bash scripts/token-bench.sh   (needs python3 with pytest)
 set -euo pipefail
 root="$(cd "$(dirname "$0")/.." && pwd)"
 work="$(mktemp -d)"
 trap 'rm -rf "$work"' EXIT
 python3 -c 'import pytest' 2>/dev/null || { echo "token-bench: pytest is required" >&2; exit 2; }
-(cd "$root" && go build -o "$work/maestro" ./cmd/maestro)
-export MAESTRO_RUN_DIR="$work/runs"
+run="$root/plugins/maestro/skills/verify/scripts/run.sh"
+export TMPDIR="$work"
 p="$work/shop"
 mkdir -p "$p/shop" "$p/tests"
 : > "$p/shop/__init__.py"
@@ -47,7 +47,7 @@ measure() {
   local label=$1; shift
   local raw digest
   raw=$("$@" 2>&1 | wc -c || true)
-  digest=$("$work/maestro" run -- "$@" | wc -c || true)
+  digest=$(sh "$run" "$@" | wc -c || true)
   printf '%-18s %8d %8d %7d %7d %5d%%\n' "$label" "$raw" "$digest" $((raw / 4)) $((digest / 4)) $((100 - 100 * digest / raw))
 }
 printf '%-18s %8s %8s %7s %7s %6s\n' case raw_B digest_B raw_tok dig_tok saved

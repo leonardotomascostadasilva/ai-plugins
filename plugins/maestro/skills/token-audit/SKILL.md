@@ -1,6 +1,6 @@
 ---
 name: token-audit
-description: Scan an existing repository for token-consumption improvements with a deterministic script. Standalone; not part of flow.
+description: Scan an existing repository for token-consumption improvements with a deterministic script. Standalone; not part of the maestro workflow.
 disable-model-invocation: true
 ---
 

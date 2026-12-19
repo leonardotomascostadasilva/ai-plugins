@@ -1,57 +1,42 @@
 # Workflow
 
-How the Maestro skills chain together, and where the optional Go utility observes them.
+How the maestro agent, the skills and their scripts fit together.
 
 ```mermaid
 flowchart TB
-    subgraph Skills["Skills (Claude Code / Codex)"]
+    User(["you: approvals"]) <--> Agent
+    subgraph Agent["maestro agent (main thread: claude --agent maestro:maestro)"]
         direction LR
-        Setup["setup<br/>(once per repo)"] -.-> Refine
-        Refine["refine<br/>grilling · domain-modeling<br/>wayfinder · to spec"] --> Tasks["tasks<br/>to-tickets"]
+        Setup["setup<br/>(once, run by you)"] -.-> Refine
+        Refine["refine<br/>grilling · domain-modeling<br/>wayfinder · to spec"] --> Tasks["tasks<br/>tickets + checks"]
         Tasks --> Implement
-        Diagnose["diagnose<br/>diagnosing-bugs"] --> Implement
+        Diagnose["diagnose"] --> Implement
         subgraph Implement["implement"]
             direction TB
-            TDD["tdd: red → green<br/>(C#: csharp.md)"] --> Commit["commit"]
-            Commit --> Review["review<br/>Standards ‖ Spec<br/>(two reviewers in parallel)"]
+            TDD["tdd: red → green"] --> Commit["commit"]
+            Commit --> Review["review<br/>Standards ‖ Spec<br/>(reviewer agents)"]
             Review --> Fixes["commit fixes on top"]
         end
-        Implement --> Verify["verify: maestro check for ticket checks<br/>(else native /verify)"]
-        Verify -->|pass| PR["pr<br/>Summary · Evidence · Merge Danger"]
+        Implement --> Verify["verify<br/>check.sh, then manual criteria"]
+        Verify -->|pass| PR["pr"]
         Verify -->|fail| Implement
     end
-
-    subgraph Go["maestro (Go, optional, local observability)"]
-        direction LR
-        Hooks["maestro hook claude|codex<br/>SessionStart/End · SubagentStart/Stop"]
-        Marks["maestro stage NAME<br/>maestro result pass|fail|blocked"]
-        Log[("MAESTRO_LOG<br/>.jsonl")]
-        Status["maestro status --watch<br/>(second terminal)"]
-        Hooks --> Log
-        Marks --> Log
-        Log --> Status
-    end
-
-    Skills -. "plugin hooks<br/>(when MAESTRO_LOG is set and maestro is on PATH)" .-> Hooks
-    Skills -. "flow marks each stage, review included" .-> Marks
+    Guard["hook: guard.sh<br/>no commit or push on the default branch"] -. "every Bash call" .-> Agent
 ```
+
+## Agent
+
+`agents/maestro.md` holds only the routing: which skill handles which request, when to stop, and what to carry between stages. It runs as the main thread so it can ask for approvals; a subagent could not. It invokes each stage skill with the Skill tool, and review starts the read-only `reviewer` agent for each axis. In Codex, which has no plugin agents, you call the stages yourself.
 
 ## Skills
 
-The skills do all the work. Implement follows Matt Pocock's `implement`: it works test-first, commits, runs the two-axis review on the session's commits and commits the fixes on top. Verification runs after that; a failure returns the work to implement, a pass goes to the pull request. Diagnose enters at implement with a red regression test.
+The skills do all the work. Implement works test-first, commits, runs the two-axis review on the session's commits and commits the fixes on top. Verification runs after that; a failure returns the work to implement, a pass goes to the pull request. Diagnose enters at implement with a red regression test. Setup and token-audit stand outside the workflow: you run them yourself.
 
-Token-audit stands outside the flow: run it on its own in a consumer repository. Its script reports token-consumption findings deterministically, and fixes wait for approval.
+Each skill finds the repository's configuration in `docs/agents/`: `issue-tracker.md`, `triage-labels.md`, `domain.md` and `standards.md`.
 
-## Go
+## Scripts
 
-The `maestro` utility observes the flow and trims command output; it never decides anything in the flow.
-
-- The plugin hooks call `maestro hook` when a session or subagent starts and ends.
-- Flow records stage marks with `maestro stage` and outcomes with `maestro result`.
-- Everything lands in the JSONL file named by `MAESTRO_LOG`; `maestro status --watch` renders the stage timeline.
-- For Claude, the log keeps each session's transcript path, and status reads the token usage from those transcripts to show tokens per row and per stage.
-- `maestro run -- <command>` keeps a command's full output in a log and prints a short digest; implement, diagnose and verify use it when the binary is installed.
-- `maestro check <ticket>` runs the ticket's approved `checks` block and prints one line when all pass or only the open checks; verify uses its exit code as the verdict for those criteria, and implement reruns a subset with `--only`.
-- Review runs `maestro check docs/agents/standards.md` on the change before its reviewers: an open check is a hard violation of the rule its `id` names, and the Standards reviewer skips the rules a command settled.
-- In Claude Code, a `PreToolUse` hook calls `maestro wrap`, which sends a single build or test command through `maestro run` even when the instructions are not followed; `MAESTRO_WRAP=0` turns it off.
-- Without `MAESTRO_LOG`, the lifecycle hooks do nothing; without the binary, no hook does anything and the skills work the same.
+- `verify/scripts/check.sh <file>` runs a ticket's approved `checks` block and prints one line when all pass, or only the open checks; verify uses its exit code as the verdict for those criteria, and implement reruns a subset with `--only`. Review runs it on `docs/agents/standards.md`: an open check is a hard violation of the rule its `id` names, and the Standards reviewer skips the rules a command settled.
+- `verify/scripts/run.sh <command>` keeps a command's full output in a log and prints a short digest; implement, diagnose and verify run builds and suites through it.
+- `hooks/guard.sh` refuses commits and pushes on the default branch and `--no-verify`, before the command runs.
+- `token-audit/scripts/audit.sh` reports token-consumption findings, read-only and deterministic.

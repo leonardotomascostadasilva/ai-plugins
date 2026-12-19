@@ -2,7 +2,7 @@
 
 Break a plan, spec, or conversation into a set of **tickets**: tracer-bullet vertical slices, each declaring the tickets that **block** it.
 
-The issue tracker and triage label vocabulary should have been provided to you. If not, tell the user to run `/maestro:setup`.
+Read the issue tracker in `docs/agents/issue-tracker.md` and the triage label vocabulary in `docs/agents/triage-labels.md`. If the tracker doc is missing, tell the user to run `/maestro:setup`.
 
 ## Process
 
@@ -68,7 +68,7 @@ Publish the approved tickets. **How** depends on the tracker `/maestro:setup` co
 - **Local files** → write one file per ticket under `.scratch/<feature-slug>/issues/<NN>-<slug>.md`, numbered from `01` in dependency order (blockers first). Each file's "Blocked by" lists the numbers/titles it depends on. Use the per-ticket file template below: one ticket per file, never a single combined file.
 - **A real issue tracker (GitHub, Linear, …)** → publish one issue per ticket in dependency order (blockers first) so each ticket's blocking edges can reference real identifiers. Use the platform's native blocking relationship where it has one; otherwise set each ticket's "Blocked by" to the blocking issues. If the source was an existing issue, make each ticket its sub-issue (tracker doc's operation). Apply the `ready-for-agent` triage label unless instructed otherwise; the tickets are agent-grabbable by construction.
 
-Once the user approves, and with `maestro` on PATH, record the approval of each ticket's checks: `maestro check --approve <file>`. For a local ticket the file is the ticket itself; for a tracker issue, save the published body to `$(git rev-parse --git-path maestro-checks)/<issue>.md` first. Verify refuses a verdict on checks that changed after this point, so a check is never weakened to get a pass.
+Once the user approves, record the approval of each ticket's checks: `bash <check.sh> --approve <file>`, with the path the tasks skill gives. For a local ticket the file is the ticket itself; for a tracker issue, save the published body to `$(git rev-parse --git-path maestro-checks)/<issue>.md` first. Verify refuses a verdict on checks that changed after this point, so a check is never weakened to get a pass.
 
 Work the **frontier**: any ticket whose blockers are all done. For a purely linear chain that means top to bottom.
 

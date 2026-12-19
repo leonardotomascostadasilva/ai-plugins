@@ -14,15 +14,14 @@ This is a prompt-driven skill, not a deterministic script. Explore, present what
 
 ```
 /
-├── AGENTS.md        ← `## Agent skills` block + `## Coding standards` section
-├── CLAUDE.md        ← only `@AGENTS.md`
+├── .claude/settings.json ← optional: `"agent": "maestro:maestro"`
 ├── CHANGELOG.md     ← if the repo keeps one
 └── docs/
     ├── adr/         ← ADRs, `NNNN-slug.md`
-    └── agents/      ← issue-tracker.md, domain.md, triage-labels.md
+    └── agents/      ← issue-tracker.md, domain.md, triage-labels.md, standards.md
 ```
 
-`AGENTS.md` is the single source both Claude Code and Codex read; `CLAUDE.md` only imports it. Standards live in that one section, not in per-stage files.
+Maestro reads `docs/agents/` directly, so setup leaves the repository's own `AGENTS.md` and `CLAUDE.md` alone: it neither creates nor rewrites them.
 
 ## Process
 
@@ -31,7 +30,7 @@ This is a prompt-driven skill, not a deterministic script. Explore, present what
 Look at the current repo to understand its starting state. Read whatever exists; don't assume:
 
 - `git remote -v` and `.git/config`: is this a GitHub repo? Which one?
-- `AGENTS.md` and `CLAUDE.md` at the repo root: does either exist? Is there already an `## Agent skills` or `## Coding standards` section in either? Is `CLAUDE.md` already just `@AGENTS.md`?
+- `docs/agents/standards.md`, and any coding standards the repository already documents (a `## Coding standards` section in `AGENTS.md` or `CLAUDE.md`, `CODING_STANDARDS.md`, `CONTRIBUTING.md`)
 - `GLOSSARY.md` and `GLOSSARY-MAP.md` at the repo root, and the legacy `CONTEXT.md` / `CONTEXT-MAP.md`. If a legacy file exists and is a glossary of domain terms (not, say, the agent context file `CLAUDE.md` links to), offer to `git mv` it to its `GLOSSARY` name and rewrite those names in `docs/agents/domain.md`.
 - `docs/adr/` and any `src/*/docs/adr/` directories, and decision records sitting elsewhere in the repo (for example directly under `docs/`); context-scoped `src/<context>/docs/adr/` records stay where they are. Note every reference to stray ADRs (other ADRs, `CHANGELOG.md`, `AGENTS.md`/`CLAUDE.md`, code comments).
 - Standards evidence: `CONTRIBUTING.md`, `CODING_STANDARDS.md`, `CHANGELOG.md`, linter and formatter configs (what tooling already enforces), and ADRs that constrain how code is written
@@ -80,7 +79,7 @@ Offer **multi-context** (a root `GLOSSARY-MAP.md` pointing to per-context `GLOSS
 
 Number them after the highest existing number in `docs/adr/`, keeping their current order, and plan to rewrite every reference found during exploration to the new paths.
 
-**Section E: Coding standards.** Skip it when `AGENTS.md` or `CLAUDE.md` already has a `## Coding standards` section the user wants to keep. Otherwise draft rules from the standards evidence, following [coding-standards.md](./coding-standards.md), write them in the language the repo's docs already use, and ask one question:
+**Section E: Coding standards.** Skip it when `docs/agents/standards.md` exists, or the repository already documents numbered standards the user wants to keep. Otherwise draft rules from the standards evidence, following [coding-standards.md](./coding-standards.md), write them in the language the repo's docs already use, and ask one question:
 
 > Keep these N drafted rules? (recommended: **yes**, or name the ones to change)
 
@@ -98,8 +97,7 @@ When the repository has an existing hook manager (Husky, `pre-commit`, lefthook)
 
 Show the user a draft of:
 
-- The `## Agent skills` block and the `## Coding standards` section for `AGENTS.md`, and the `CLAUDE.md` change (see step 4)
-- `docs/agents/standards.md`, with a `checks` block for the rules a command can decide, when Section E ran
+- `docs/agents/standards.md`: the rules and a `checks` block for the rules a command can decide, when Section E ran
 - The ADR moves and the reference rewrites, when Section D ran
 - The guard-rail files and the exact branch-protection command, when Section F ran
 - The contents of `docs/agents/issue-tracker.md`, `docs/agents/domain.md`, and `docs/agents/triage-labels.md` (the last only when `triage` is installed)
@@ -108,36 +106,7 @@ Let them edit before writing.
 
 ### 4. Write
 
-**Arrange the agent files** into the target layout:
-
-- Neither exists: create `AGENTS.md`, and `CLAUDE.md` containing only `@AGENTS.md`.
-- Only `AGENTS.md`: create `CLAUDE.md` containing only `@AGENTS.md`.
-- `CLAUDE.md` is only `@AGENTS.md` but `AGENTS.md` is missing: create `AGENTS.md`.
-- `CLAUDE.md` has content of its own: propose moving that content into `AGENTS.md` (merging with any already there) and reducing `CLAUDE.md` to `@AGENTS.md`. Show the result before writing. If the user declines, write the blocks into `CLAUDE.md` instead and leave both files as they are.
-
-If an `## Agent skills` block or `## Coding standards` section already exists, update it in-place rather than appending a duplicate. Don't overwrite user edits to the surrounding sections. Place `## Coding standards` after `## Agent skills`.
-
-The block:
-
-```markdown
-## Agent skills
-
-### Issue tracker
-
-[one-line summary of where issues are tracked]. See `docs/agents/issue-tracker.md`.
-
-### Triage labels
-
-[one-line summary of the label vocabulary]. See `docs/agents/triage-labels.md`.
-
-### Domain docs
-
-[one-line summary of layout: "single-context" or "multi-context"]. See `docs/agents/domain.md`.
-```
-
-On GitLab, end the `### Issue tracker` summary with: "Write merge request (MR) descriptions with the `pr` skill."
-
-Include the `### Triage labels` sub-block, and write `docs/agents/triage-labels.md`, only when `triage` is installed and Section B ran. When it isn't, both are omitted.
+Write `docs/agents/triage-labels.md` only when `triage` is installed and Section B ran.
 
 When Section B ran on GitHub or GitLab, create each configured label the tracker lacks (`gh label create` / `glab label create`).
 
@@ -148,14 +117,16 @@ Then write the docs files using the seed templates in this skill folder as a sta
 - [issue-tracker-local.md](./issue-tracker-local.md): local-markdown issue tracker
 - [triage-labels.md](./triage-labels.md): label mapping (only if `triage` is installed)
 - [domain.md](./domain.md): domain doc consumer rules + layout
-- [coding-standards.md](./coding-standards.md): the `## Coding standards` section of `AGENTS.md`
+- [coding-standards.md](./coding-standards.md): `docs/agents/standards.md`
 
 For "other" issue trackers, write `docs/agents/issue-tracker.md` from scratch using the user's description.
 
 When Section D ran, move the ADRs with `git mv` and rewrite the references to their new paths.
 
-When Section F ran, write the guard-rail files from [guard-rails.md](./guard-rails.md), run `git config core.hooksPath .githooks`, and add that command to the setup steps in `AGENTS.md`. Done when the hook refuses the default branch: on it, `sh .githooks/pre-commit` exits 1 with the reason. Run the branch-protection command only if the user approved it, then show its result.
+When Section F ran, write the guard-rail files from [guard-rails.md](./guard-rails.md), run `git config core.hooksPath .githooks`, and add that command to the repository's setup instructions (its README or contributing guide). Done when the hook refuses the default branch: on it, `sh .githooks/pre-commit` exits 1 with the reason. Run the branch-protection command only if the user approved it, then show its result.
+
+Last, offer to start every Claude Code session in this repository as the maestro agent, by setting `"agent": "maestro:maestro"` in `.claude/settings.json`. Without it, the user starts one with `claude --agent maestro:maestro`.
 
 ### 5. Done
 
-Tell the user the setup is complete and show the resulting layout. Mention they can edit `docs/agents/*.md` and the `## Coding standards` section directly later, adding a rule whenever the same fix is requested twice; re-running this skill is only necessary if they want to switch issue trackers or restart from scratch.
+Tell the user the setup is complete and show the resulting layout. Mention they can edit `docs/agents/*.md` directly later, adding a rule whenever the same fix is requested twice; re-running this skill is only necessary if they want to switch issue trackers or restart from scratch.

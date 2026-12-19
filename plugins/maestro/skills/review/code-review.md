@@ -5,7 +5,7 @@ Two-axis review of the changes since a fixed point the user supplies:
 
 Both axes run as **parallel sub-agents** so they don't pollute each other's context, then this skill aggregates their findings. Start every sub-agent with a fresh context window.
 
-The issue tracker should have been provided to you. If not, tell the user to run `/maestro:setup`.
+Read the issue tracker in `docs/agents/issue-tracker.md`. If it is missing, tell the user to run `/maestro:setup`.
 
 ## Process
 
@@ -49,7 +49,7 @@ Look for the originating spec, in this order:
 
 ### 3. Identify the standards sources
 
-Search the repo for every file that documents how code should be written. The `## Coding standards` section of `AGENTS.md` or `CLAUDE.md` must be on the list when it exists, and its rules are cited by their IDs. So must ADRs under `docs/adr/` (and `src/<context>/docs/adr/` in multi-context repos) that constrain how code is written, and `CODING_STANDARDS.md` or `CONTRIBUTING.md` when either exists.
+Search the repo for every file that documents how code should be written. `docs/agents/standards.md` must be on the list when it exists, and its rules are cited by their IDs; so must a `## Coding standards` section in `AGENTS.md` or `CLAUDE.md`. So must ADRs under `docs/adr/` (and `src/<context>/docs/adr/` in multi-context repos) that constrain how code is written, and `CODING_STANDARDS.md` or `CONTRIBUTING.md` when either exists.
 
 On top of whatever the repo documents, the Standards axis always carries the **smell baseline** in [smells.md](smells.md): a fixed set of Fowler code smells that applies even when a repo documents nothing. Two rules bind it:
 
@@ -58,7 +58,7 @@ On top of whatever the repo documents, the Standards axis always carries the **s
 
 #### Run the enforced standards
 
-When `docs/agents/standards.md` has a `checks` block and `maestro` is on PATH, run its checks before starting the sub-agents. They always judge the whole change, so `<full-fixed-point>` is the fixed point of the full review, also in a follow-up, where the packet covers only the new commits. Run it as one command, since it does not rely on step 1's variables:
+When `docs/agents/standards.md` has a `checks` block, run its checks with `check.sh`, at the path the review skill gives, before starting the sub-agents. They always judge the whole change, so `<full-fixed-point>` is the fixed point of the full review, also in a follow-up, where the packet covers only the new commits. Run it as one command, since it does not rely on step 1's variables:
 
 ```sh
 ROOT="$(git rev-parse --show-toplevel)"
@@ -73,7 +73,7 @@ CHANGED="$(git rev-parse --path-format=absolute --git-path maestro-standards.cha
   git -c core.quotePath=false diff --name-only --diff-filter=d --merge-base <full-fixed-point>
   git -c core.quotePath=false ls-files --others --exclude-standard
 ) > "$CHANGED"
-MAESTRO_BASE="$BASE" MAESTRO_DIFF="$STD_DIFF" MAESTRO_CHANGED="$CHANGED" maestro check "$ROOT/docs/agents/standards.md"
+MAESTRO_BASE="$BASE" MAESTRO_DIFF="$STD_DIFF" MAESTRO_CHANGED="$CHANGED" bash <check.sh> "$ROOT/docs/agents/standards.md"
 ```
 
 - **Exit 0**: every enforced rule holds. Report the passing line under Standards.

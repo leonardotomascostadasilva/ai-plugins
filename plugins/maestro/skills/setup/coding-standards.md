@@ -1,6 +1,6 @@
 # Coding standards
 
-Seed for the `## Coding standards` section of the consumer repo's `AGENTS.md`. The review skill's Standards axis cites these rules by ID, so keep each one short, checkable and numbered.
+Seed for the consumer repo's `docs/agents/standards.md`. The review skill's Standards axis cites these rules by ID, so keep each one short, checkable and numbered.
 
 ## What goes in
 
@@ -60,13 +60,13 @@ timeout: 900
 
 Each prints the surviving mutants with their file and line, and fails the check when one survives: gremlins exits 10 under the efficacy threshold, cargo-mutants exits 2 on a missed mutant, and mutmut exits 0, so its check reads the results instead. A missing tool exits 127, which leaves the check open rather than passing it. Some mutants change nothing a test could see (a buffer's initial size, an equivalent comparison), so for gremlins agree a threshold below 100 with the user rather than chasing them. For another stack, use its tool's own diff or file scoping in the same way (Stryker for JavaScript and .NET, PIT for the JVM), and confirm on a weak test that a surviving mutant fails the check before you rely on it.
 
-Show the checks with the rules. Once the user confirms them, write the file and, with `maestro` on PATH, run `maestro check --approve docs/agents/standards.md`. Each clone approves once; a changed check needs approval again.
+Show the checks with the rules. Once the user confirms them, write the file and run `bash <check.sh> --approve docs/agents/standards.md`, with the path the setup skill gives. Each clone approves once; a changed check needs approval again.
 
 ## Drafting
 
-Draft rules only from evidence found while exploring: ADRs under `docs/adr/` that constrain how code is written, an existing `CONTRIBUTING.md` or `CODING_STANDARDS.md`, the `CHANGELOG.md` format, and conventions the code already follows consistently. Start with 8 to 15 rules. Write only the rules the user confirms. Rules may be in any language, but keep the heading `## Coding standards` and the ID prefixes in English: review and re-runs of setup find the section by that heading.
+Draft rules only from evidence found while exploring: ADRs under `docs/adr/` that constrain how code is written, an existing `CONTRIBUTING.md` or `CODING_STANDARDS.md`, the `CHANGELOG.md` format, and conventions the code already follows consistently. Start with 8 to 15 rules. Write only the rules the user confirms. Rules may be in any language, but keep the ID prefixes in English: review cites rules by them.
 
-If the user confirms none, write the section with its one-line intro and no rules; the review then relies on the ADRs and the smell baseline.
+If the user confirms none, write the file with its one-line intro and no rules; the review then relies on the ADRs and the smell baseline.
 
 ## Template
 

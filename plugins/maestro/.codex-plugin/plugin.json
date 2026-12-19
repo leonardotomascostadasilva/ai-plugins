@@ -1,7 +1,6 @@
 {
   "name": "maestro",
-  "version": "1.4.0",
-  "description": "Setup, refinement, task slicing, diagnosis, test-first implementation, verification, two-axis review, PR writing and a token audit for coding agents.",
-  "skills": "./skills/",
-  "hooks": "./hooks/codex.json"
+  "version": "2.0.0",
+  "description": "A maestro agent that coordinates skills for setup, refinement, task slicing, diagnosis, test-first implementation, deterministic verification, two-axis review and PR writing, plus a guard hook and a token audit.",
+  "skills": "./skills/"
 }

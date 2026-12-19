@@ -1,7 +1,6 @@
 ---
 name: refine
-description: Turn a feature or change request into a concise specification, choosing the right refinement mode.
-disable-model-invocation: true
+description: Turn a feature or change request into a concise specification. Maestro stage.
 ---
 
 Pick one mode and say which:

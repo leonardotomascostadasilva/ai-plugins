@@ -4,7 +4,7 @@ TDD is the red → green loop. This skill is the reference that makes that loop 
 
 When exploring the codebase, read `GLOSSARY.md` (if it exists) so test names and interface vocabulary match the project's domain language, and respect ADRs in the area you're touching.
 
-With `maestro` on PATH, run builds and test suites as `maestro run -- <command>`. It keeps the full output in a log, prints only the failures, their context and the summary, and returns the command's exit code. Open the log it names only when the digest is not enough.
+Run builds and test suites through `run.sh`, at the path the implement skill gives. It keeps the full output in a log, prints only the failures, their context and the summary, and returns the command's exit code. Open the log it names only when the digest is not enough.
 
 ## What a good test is
 
