@@ -51,4 +51,5 @@ The `maestro` utility observes the flow and trims command output; it never decid
 - Everything lands in the JSONL file named by `MAESTRO_LOG`; `maestro status --watch` renders the stage timeline.
 - For Claude, the log keeps each session's transcript path, and status reads the token usage from those transcripts to show tokens per row and per stage.
 - `maestro run -- <command>` keeps a command's full output in a log and prints a short digest; implement, diagnose and verify use it when the binary is installed.
-- Without the binary or `MAESTRO_LOG`, the hooks do nothing and the skills work the same.
+- In Claude Code, a `PreToolUse` hook calls `maestro wrap`, which sends a single build or test command through `maestro run` even when the instructions are not followed; `MAESTRO_WRAP=0` turns it off.
+- Without `MAESTRO_LOG`, the lifecycle hooks do nothing; without the binary, no hook does anything and the skills work the same.
