@@ -17,7 +17,7 @@ Update later with `/plugin marketplace update maestro`.
 
 Maestro ships no hook. Protect the default branch where it counts, on the remote: turn on branch protection in GitHub (Settings → Branches) so nobody, Claude included, pushes to it directly.
 
-To also stop Claude before it tries, add deny rules to `~/.claude/settings.json` (every repository) or a project's `.claude/settings.json`:
+To also stop Claude before it tries, add deny rules to `~/.claude/settings.json` (every repository) or a project's `.claude/settings.json`, as this repository does in [its own](.claude/settings.json):
 
 ```json
 {
