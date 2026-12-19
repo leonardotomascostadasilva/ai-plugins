@@ -2,7 +2,7 @@
 
 TDD is the red → green loop. This skill is the reference that makes that loop produce tests worth keeping: what a good test is, where tests go, the anti-patterns, and the rules of the loop. Every section applies on every cycle: consult them before and during the loop, not after.
 
-When exploring the codebase, read `GLOSSARY.md` (if it exists) so test names and interface vocabulary match the project's domain language, and respect ADRs in the area you're touching.
+When exploring the codebase, follow `docs/agents/domain.md` (if it exists) and read `GLOSSARY.md` so test names and interface vocabulary match the project's domain language, and respect ADRs in the area you're touching.
 
 Run builds and test suites through `run.sh`, at the path the implement skill gives. It keeps the full output in a log, prints only the failures, their context and the summary, and returns the command's exit code. Open the log it names only when the digest is not enough.
 

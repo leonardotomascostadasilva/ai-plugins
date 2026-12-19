@@ -15,7 +15,7 @@ Secrets belong in the environment or a secret store: .NET user-secrets (`dotnet 
 
 ## The pre-commit hook
 
-Write it to `.githooks/pre-commit`, make it executable (`chmod +x`, and `git update-index --chmod=+x .githooks/pre-commit` on Windows), and turn it on in each clone with `git config core.hooksPath .githooks`. Put that command in the repository's setup instructions in `AGENTS.md`, so it runs in every clone and worktree. Adjust `files` to the repository's local secret files: Next.js and Vite projects commit `.env`, `.env.development` and `.env.production` with public values and keep secrets in `.env*.local`, so there replace `\.env(\.[^/]*)?` in `files` with `\.env[^/]*\.local`, and the `.env` lines of `.gitignore` with `.env*.local`. When a hook already exists (`.git/hooks/pre-commit`), copy its checks into this one, because `core.hooksPath` turns the old hook off.
+Write it to `.githooks/pre-commit`, make it executable (`chmod +x`, and `git update-index --chmod=+x .githooks/pre-commit` on Windows), and turn it on in each clone with `git config core.hooksPath .githooks`. Put that command in the repository's setup instructions (its README or contributing guide), so it runs in every clone and worktree. Adjust `files` to the repository's local secret files: Next.js and Vite projects commit `.env`, `.env.development` and `.env.production` with public values and keep secrets in `.env*.local`, so there replace `\.env(\.[^/]*)?` in `files` with `\.env[^/]*\.local`, and the `.env` lines of `.gitignore` with `.env*.local`. When a hook already exists (`.git/hooks/pre-commit`), copy its checks into this one, because `core.hooksPath` turns the old hook off.
 
 ```sh
 #!/bin/sh

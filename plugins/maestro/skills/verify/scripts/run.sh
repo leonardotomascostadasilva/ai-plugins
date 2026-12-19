@@ -16,7 +16,7 @@ elapsed=$(($(date +%s) - start))
 ls -t "$dir"/*.log 2>/dev/null | tail -n +51 | while IFS= read -r old; do rm -f "$old"; done
 
 esc=$(printf '\033')
-sed "s/$esc\[[0-9;?]*[A-Za-z]//g" "$log" | awk -v ok=$((code == 0)) -f "$(dirname "$0")/digest.awk"
+LC_ALL=C sed "s/$esc\[[0-9;?]*[A-Za-z]//g" "$log" | awk -v ok=$((code == 0)) -f "$(dirname "$0")/digest.awk"
 lines=$(wc -l <"$log" | tr -d ' ')
 echo "run.sh: exit $code in ${elapsed}s; full output ($lines lines): $log"
 exit $code

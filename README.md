@@ -52,7 +52,7 @@ intervals. Verify both cases, get independent review and open a PR.
 
 The agent runs as the main thread, so it can stop for your approvals: the specification, the tickets and their checks, and each pull request. It invokes one skill per stage: a clear approved fix starts at implement, a larger feature goes through refine and tasks first. Ask for "refinement only" to stop at the specification, or "validate these changes" to verify and review without editing. Setting `"agent": "maestro:maestro"` in the repository's `.claude/settings.json` makes it the default for every session there; setup offers that.
 
-In Codex, which has no plugin agents, call the stages yourself from `/skills`.
+In Codex, which has no plugin agents, call the stages yourself from `/skills`. Codex does not fill in `${CLAUDE_SKILL_DIR}`, which the skills use for their scripts: it means the folder of the skill that names it.
 
 ### Stages
 
@@ -110,6 +110,13 @@ plugins/maestro/
 ```
 
 Scripts are POSIX `sh` and `awk`, except `check.sh`, which uses bash for process groups. Maestro's refine, tasks, implement, diagnose, review, pr and setup instructions are copied from [Matt Pocock's skills](https://github.com/mattpocock/skills) (MIT, see `plugins/maestro/LICENSE-mattpocock-skills`), with cross-references adapted, the TypeScript test examples rewritten in C#, and setup extended with coding standards and guard rails. The plugin packaging was informed by [Cursor's plugins](https://github.com/cursor/plugins) and [Lauren Tan's plugins](https://github.com/poteto/plugins).
+
+## Upgrading from 1.x
+
+- `/maestro:flow` is now the maestro agent: start it with `claude --agent maestro:maestro`.
+- The Go utility is gone: remove the `maestro` binary and `MAESTRO_LOG`. Checks and output digests come from the verify skill's scripts.
+- Approve each ticket's and `docs/agents/standards.md`'s checks again (`check.sh --approve`): 2.0 records approvals in a new form, so 1.x approvals give exit 3.
+- Setup no longer writes `AGENTS.md` or `CLAUDE.md`. If a 1.x setup put a `## Coding standards` section in `AGENTS.md`, move its rules into `docs/agents/standards.md`, or leave them: review still reads that section.
 
 ## Development
 

@@ -32,11 +32,11 @@ flowchart TB
 
 The skills do all the work. Implement works test-first, commits, runs the two-axis review on the session's commits and commits the fixes on top. Verification runs after that; a failure returns the work to implement, a pass goes to the pull request. Diagnose enters at implement with a red regression test. Setup and token-audit stand outside the workflow: you run them yourself.
 
-Each skill finds the repository's configuration in `docs/agents/`: `issue-tracker.md`, `triage-labels.md`, `domain.md` and `standards.md`.
+The skills find the repository's configuration in `docs/agents/`: refine, tasks and review read `issue-tracker.md` (tasks and refine also `triage-labels.md`), implement and diagnose follow `domain.md` to the glossary and ADRs, and review cites the rules in `standards.md`.
 
 ## Scripts
 
-- `verify/scripts/check.sh <file>` runs a ticket's approved `checks` block and prints one line when all pass, or only the open checks; verify uses its exit code as the verdict for those criteria, and implement reruns a subset with `--only`. Review runs it on `docs/agents/standards.md`: an open check is a hard violation of the rule its `id` names, and the Standards reviewer skips the rules a command settled.
+- `verify/scripts/check.sh <file>` runs a ticket's approved `checks` block and prints one line when all pass, or only the open checks; verify uses its exit code as the verdict for those criteria (for tickets without checks the agent prefers the harness's own `/verify`), and implement reruns a subset with `--only`. Review runs it on `docs/agents/standards.md`: an open check is a hard violation of the rule its `id` names, and the Standards reviewer skips the rules a command settled.
 - `verify/scripts/run.sh <command>` keeps a command's full output in a log and prints a short digest; implement, diagnose and verify run builds and suites through it.
 - `hooks/guard.sh` refuses commits and pushes on the default branch and `--no-verify`, before the command runs.
 - `token-audit/scripts/audit.sh` reports token-consumption findings, read-only and deterministic.

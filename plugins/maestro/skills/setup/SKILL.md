@@ -6,4 +6,4 @@ disable-model-invocation: true
 
 Follow [the setup process](process.md). The seed templates it names live beside it.
 
-Approve standards checks with `bash ${CLAUDE_SKILL_DIR}/../verify/scripts/check.sh --approve docs/agents/standards.md`.
+Approve standards checks with `bash "${CLAUDE_SKILL_DIR}/../verify/scripts/check.sh" --approve docs/agents/standards.md`.

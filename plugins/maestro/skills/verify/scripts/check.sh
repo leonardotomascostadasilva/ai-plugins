@@ -43,7 +43,7 @@ if [ "$approve" = 1 ]; then
 	exit 0
 fi
 if ! grep -qx "$fp" "$record" 2>/dev/null; then
-	echo "$name: checks $fp are not approved; no verdict. Show them to the user, and after their approval run: bash $0 --approve $file"
+	echo "$name: checks $fp are not approved; no verdict. Show them to the user, and after their approval run: bash '$0' --approve '$file'"
 	exit 3
 fi
 
@@ -72,7 +72,7 @@ while IFS=$'\037' read -r id run code timeout contains absent; do
 	elif [ "$got" != "$code" ]; then
 		reasons+=("exit $got, want $code")
 	fi
-	text=$(sed "s/$esc\[[0-9;?]*[A-Za-z]//g" "$log")
+	text=$(LC_ALL=C sed "s/$esc\[[0-9;?]*[A-Za-z]//g" "$log")
 	IFS=$'\036' read -r -a wanted <<<"$contains"
 	for s in ${wanted[@]+"${wanted[@]}"}; do
 		[[ $text == *"$s"* ]] || reasons+=("missing \"$s\"")
@@ -85,7 +85,8 @@ while IFS=$'\037' read -r id run code timeout contains absent; do
 	open+=("$id")
 	joined=$(printf '; %s' "${reasons[@]}")
 	printf 'open %s: %s\n  run: %s\n  log: %s\n' "$id" "${joined#; }" "$run" "$log"
-	[ -n "$text" ] && printf '%s\n' "$text" | awk -v ok=0 -f "$here/digest.awk" | head -n 30 | sed 's/^/  | /'
+	[ -n "$text" ] && printf '%s\n' "$text" | awk -v ok=0 -f "$here/digest.awk" |
+		awk 'NR <= 30 { print "  | " $0 } NR == 31 { print "  | ... (see the log)"; exit }'
 done <<<"$checks" 2>/dev/null # job control reports each stopped process group
 
 scope=''

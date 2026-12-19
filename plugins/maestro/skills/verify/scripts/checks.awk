@@ -8,7 +8,8 @@ function err(msg) { print msg; failed = 1; exit 2 }
 function trim(s) { sub(/^[ \t]+/, "", s); sub(/[ \t]+$/, "", s); return s }
 # The fence that opens or closes on this line: its marker, or "".
 function fence(line,   rest, c, n) {
-	if (!match(line, /^ {0,3}(```+|~~~+)/)) return ""
+	# Not / {0,3}/: mawk cannot compile that interval here.
+	if (!match(line, /^ ? ? ?(```+|~~~+)/)) return ""
 	rest = substr(line, RSTART, RLENGTH)
 	sub(/^ +/, "", rest)
 	info = trim(substr(line, RSTART + RLENGTH))
@@ -49,7 +50,7 @@ function line_of_checks(line,   key, value, colon) {
 		if (value !~ /^[0-9]+$/ || value + 0 <= 0) err("check " id ": timeout \"" value "\" is not a positive number of seconds")
 		timeout = value + 0
 	} else {
-		err("check " id ": unknown key \"" key "\"")
+		err("check " id ": unknown key \"" key "\": use id, run, exit, contains, absent or timeout")
 	}
 }
 {

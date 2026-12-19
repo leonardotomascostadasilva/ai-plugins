@@ -1,8 +1,8 @@
 ---
 name: tasks
-description: Slice an approved specification into tracer-bullet tickets with acceptance checks and publish them. Maestro stage; use when asked to plan tickets.
+description: Slice an approved specification into tickets with checks. Maestro stage; only on request.
 ---
 
 Follow [to tickets](tickets.md). Ask before publishing to a shared tracker.
 
-Record approved checks with `bash ${CLAUDE_SKILL_DIR}/../verify/scripts/check.sh --approve <file>`.
+Record approved checks with `bash "${CLAUDE_SKILL_DIR}/../verify/scripts/check.sh" --approve <file>`.
