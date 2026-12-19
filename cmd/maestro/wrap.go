@@ -12,10 +12,15 @@ import (
 // Bash(maestro run -- go test *) stays as narrow as Bash(go test *).
 var runner = regexp.MustCompile(`^(go (test|build|vet)|pytest|python3? -m pytest|npm (test|t|run (test|build))|yarn (test|build)|pnpm (test|build)|npx (jest|vitest|tsc)|jest|vitest|tsc|dotnet (test|build)|cargo (test|build|check|clippy)|mvn|\./mvnw|gradle|\./gradlew|make|ctest|rspec|bundle exec rspec|mix test|phpunit|vendor/bin/phpunit)( |$)`)
 
+// live matches flags that keep a run interactive or streaming, whose output
+// must stay on screen rather than wait in a log.
+var live = regexp.MustCompile(`(^| )(--watch|--watchAll|--pdb|--interactive)( |=|$)`)
+
 // wrap reads a Claude Code PreToolUse payload and, for a single build or test
 // command, writes an updatedInput that runs it through maestro run, so only
 // the digest enters the context. Anything else, including pipes, redirects,
-// command lists and background runs, produces no output and runs unchanged.
+// command lists, background runs and watch or debugger runs, produces no
+// output and runs unchanged.
 func wrap(in io.Reader, out io.Writer) error {
 	var payload struct {
 		Tool  string         `json:"tool_name"`
@@ -32,7 +37,7 @@ func wrap(in io.Reader, out io.Writer) error {
 	}
 	command, _ := payload.Input["command"].(string)
 	command = strings.TrimSpace(command)
-	if strings.ContainsAny(command, "|&;<>`\n") || !runner.MatchString(command) {
+	if strings.ContainsAny(command, "|&;<>`\n") || !runner.MatchString(command) || live.MatchString(command) {
 		return nil
 	}
 	input := make(map[string]any, len(payload.Input))
