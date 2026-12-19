@@ -1,0 +1,19 @@
+# Templates
+
+Scaffolds for every document the skills write, in the style of Obsidian templates. Copy the file, replace each `{{placeholder}}`, and keep everything else as it is:
+
+- Keep headings, their order and their wording. Add no others.
+- A block between `<!-- optional -->` and `<!-- /optional -->` stays only when it adds value; otherwise delete it, markers included. Delete the markers of a block you keep.
+- A `<!-- … -->` comment is guidance for the writer: delete it once filled.
+- `{{date}}` is `YYYY-MM-DD`; `{{NNNN}}` and `{{NN}}` are zero-padded sequence numbers.
+
+| Template | Written by | Lives at |
+| --- | --- | --- |
+| [adr.md](adr.md) | refine (domain modeling) | `docs/adr/{{NNNN}}-{{slug}}.md` |
+| [glossary.md](glossary.md) | refine (domain modeling) | `GLOSSARY.md`, or one per context |
+| [glossary-map.md](glossary-map.md) | refine (domain modeling) | `GLOSSARY-MAP.md` |
+| [spec.md](spec.md) | refine | the issue tracker |
+| [ticket.md](ticket.md) | tasks | `.scratch/{{feature-slug}}/issues/{{NN}}-{{slug}}.md` |
+| [issue.md](issue.md) | tasks | the issue tracker |
+| [pr.md](pr.md) | pr | the pull request body |
+| [handoff.md](handoff.md) | maestro, at the end of each window | `$(git rev-parse --git-path maestro-handoff.md)` |

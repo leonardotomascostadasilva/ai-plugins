@@ -1,0 +1,8 @@
+{
+  "name": "maestro",
+  "version": "4.0.0",
+  "description": "A maestro agent that coordinates skills for refinement, tasks, diagnosis, test-first implementation, verification, two-axis review, PRs and an unattended ticket factory, with a hook that sends build and test output through a digest.",
+  "author": {
+    "name": "Maestro maintainers"
+  }
+}
