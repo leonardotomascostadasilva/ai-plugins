@@ -158,15 +158,25 @@ func TestParseCheckArgs(t *testing.T) {
 	}
 }
 
-// The format the tasks skill documents must be the one check parses.
+// The format the skills document must be the one check parses.
 func TestDocumentedChecksParse(t *testing.T) {
-	data, err := os.ReadFile(filepath.Join("..", "..", "plugins", "maestro", "skills", "tasks", "tickets.md"))
-	if err != nil {
-		t.Fatal(err)
-	}
-	blocks := strings.Split(string(data), "```checks\n")[1:]
-	if len(blocks) < 3 {
-		t.Fatalf("want the example and both templates, got %d blocks", len(blocks))
+	var blocks []string
+	for _, doc := range []struct {
+		path []string
+		want int
+	}{
+		{[]string{"tasks", "tickets.md"}, 3},          // the example and both templates
+		{[]string{"setup", "coding-standards.md"}, 1}, // the enforced standards
+	} {
+		data, err := os.ReadFile(filepath.Join(append([]string{"..", "..", "plugins", "maestro", "skills"}, doc.path...)...))
+		if err != nil {
+			t.Fatal(err)
+		}
+		found := strings.Split(string(data), "```checks\n")[1:]
+		if len(found) != doc.want {
+			t.Fatalf("%v: want %d checks blocks, got %d", doc.path, doc.want, len(found))
+		}
+		blocks = append(blocks, found...)
 	}
 	for _, block := range blocks {
 		body, _, ok := strings.Cut(block, "```")
@@ -322,5 +332,45 @@ func TestCheckBoundaries(t *testing.T) {
 	kept, _ := filepath.Glob(filepath.Join(logs, "checks", "*.log"))
 	if len(kept) != keepLogs {
 		t.Fatalf("kept %d logs, want %d", len(kept), keepLogs)
+	}
+}
+
+// Each mutation-testing recipe setup offers is a valid check on its own.
+func TestDocumentedMutationRecipesParse(t *testing.T) {
+	data, err := os.ReadFile(filepath.Join("..", "..", "plugins", "maestro", "skills", "setup", "coding-standards.md"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	_, section, ok := strings.Cut(string(data), "### Mutation testing")
+	if !ok {
+		t.Fatal("no mutation testing section")
+	}
+	_, block, _ := strings.Cut(section, "```text\n")
+	block, _, _ = strings.Cut(block, "```")
+	recipes := strings.Split(strings.TrimSpace(block), "\n\n")
+	if len(recipes) != 3 {
+		t.Fatalf("want the Go, Rust and Python recipes, got %d", len(recipes))
+	}
+	// What makes each recipe fail closed: the variable it scopes by and, for
+	// mutmut, which exits 0, the statuses it must not print.
+	want := []struct {
+		env    string
+		absent []string
+	}{
+		{"$MAESTRO_BASE", nil},
+		{"$MAESTRO_DIFF", nil},
+		{"$MAESTRO_CHANGED", []string{"survived", "no tests"}},
+	}
+	for i, recipe := range recipes {
+		checks, err := parseChecks(strings.NewReader(recipe))
+		if err != nil || len(checks) != 1 {
+			t.Fatalf("%v in:\n%s", err, recipe)
+		}
+		c := checks[0]
+		if !strings.HasPrefix(c.ID, "t1-partial-") || c.Timeout != 900*time.Second || c.Exit != 0 ||
+			!strings.Contains(c.Run, want[i].env) || strings.Join(c.Absent, "|") != strings.Join(want[i].absent, "|") ||
+			strings.HasPrefix(strings.TrimSpace(c.Run), "!") {
+			t.Errorf("recipe %d: %+v", i, c)
+		}
 	}
 }
