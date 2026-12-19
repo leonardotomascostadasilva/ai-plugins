@@ -84,7 +84,7 @@ Number them after the highest existing number in `docs/adr/`, keeping their curr
 
 > Keep these N drafted rules? (recommended: **yes**, or name the ones to change)
 
-Detailed edits happen on the draft in step 3.
+Detailed edits happen on the draft in step 3. With the rules, draft the checks for the ones a command can decide (see [coding-standards.md](./coding-standards.md#enforce-what-a-command-can-check)).
 
 **Section F: Guard rails.** Skip the layers already in place. Otherwise propose the rest of [guard-rails.md](./guard-rails.md) and ask one question:
 
@@ -99,6 +99,7 @@ When the repository has an existing hook manager (Husky, `pre-commit`, lefthook)
 Show the user a draft of:
 
 - The `## Agent skills` block and the `## Coding standards` section for `AGENTS.md`, and the `CLAUDE.md` change (see step 4)
+- `docs/agents/standards.md`, with a `checks` block for the rules a command can decide, when Section E ran
 - The ADR moves and the reference rewrites, when Section D ran
 - The guard-rail files and the exact branch-protection command, when Section F ran
 - The contents of `docs/agents/issue-tracker.md`, `docs/agents/domain.md`, and `docs/agents/triage-labels.md` (the last only when `triage` is installed)

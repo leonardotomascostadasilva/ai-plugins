@@ -56,6 +56,33 @@ On top of whatever the repo documents, the Standards axis always carries the **s
 - **The repo overrides.** A documented repo standard always wins; where it endorses something the baseline would flag, suppress the smell.
 - **Always a judgement call.** Each smell is a labelled heuristic ("possible Feature Envy"), never a hard violation. Like any standard here, skip anything tooling already enforces.
 
+#### Run the enforced standards
+
+When `docs/agents/standards.md` has a `checks` block and `maestro` is on PATH, run its checks before starting the sub-agents. They always judge the whole change, so `<full-fixed-point>` is the fixed point of the full review, also in a follow-up, where the packet covers only the new commits. Run it as one command, since it does not rely on step 1's variables:
+
+```sh
+ROOT="$(git rev-parse --show-toplevel)"
+BASE="$(git rev-parse <full-fixed-point>)"
+STD_DIFF="$(git rev-parse --path-format=absolute --git-path maestro-standards.diff)"
+CHANGED="$(git rev-parse --path-format=absolute --git-path maestro-standards.changed)"
+( cd "$ROOT"
+  git diff --merge-base <full-fixed-point>
+  git ls-files -z --others --exclude-standard | xargs -0 -r -n1 git diff --no-index -- /dev/null
+) > "$STD_DIFF"
+( cd "$ROOT"
+  git -c core.quotePath=false diff --name-only --diff-filter=d --merge-base <full-fixed-point>
+  git -c core.quotePath=false ls-files --others --exclude-standard
+) > "$CHANGED"
+MAESTRO_BASE="$BASE" MAESTRO_DIFF="$STD_DIFF" MAESTRO_CHANGED="$CHANGED" maestro check "$ROOT/docs/agents/standards.md"
+```
+
+- **Exit 0**: every enforced rule holds. Report the passing line under Standards.
+- **Exit 1**: each open check is a **hard** violation of the rule whose ID starts its `id`. Report its reason and the lines it printed under Standards, verbatim.
+- **Exit 3**: the checks are not approved in this clone. Tell the user, and treat those rules as not enforced.
+- **Exit 2**: the file or the call is wrong. Report the error to the user, and treat those rules as not enforced.
+
+When the checks ran (exit 0 or 1), a rule is settled if it has a check whose `id` is its ID, a hyphen and a name not starting with `partial`: list those rule IDs in the Standards brief as already enforced, so the sub-agent does not judge them again. A `partial` check reports violations but settles nothing.
+
 ### 4. Spawn both sub-agents in parallel
 
 Issue both sub-agent calls together, in the foreground, and aggregate the reports they return.
@@ -63,6 +90,7 @@ Issue both sub-agent calls together, in the foreground, and aggregate the report
 **Standards sub-agent prompt** should include:
 
 - The packet file path from step 1.
+- The rule IDs the enforced standards settled, if any, with: "These rules were checked by command; skip them."
 - The list of standards-source files you found in step 3, **plus the absolute path of the smell baseline**: `smells.md` in the directory this file was loaded from. Pass the path; don't paste the list. Only if the sub-agent cannot read files outside the repository, read it and paste it instead.
 - The brief: "Report, per file/hunk where relevant, (a) every place the diff violates a documented standard: cite the standard (file + the rule); and (b) any baseline smell you spot: name it and quote the hunk. Distinguish hard violations from judgement calls: documented-standard breaches can be hard, but baseline smells are always judgement calls, and a documented repo standard overrides the baseline. Skip anything tooling enforces."
 

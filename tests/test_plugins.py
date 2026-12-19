@@ -63,14 +63,19 @@ class PluginTest(unittest.TestCase):
             self.assertEqual(set(hooks), events)
             for entries in hooks.values():
                 self.assertEqual(entries[0]["hooks"][0]["type"], "command")
-        [guard] = manifest(PLUGIN / "hooks" / "hooks.json")["hooks"]["PreToolUse"]
-        self.assertEqual(guard["matcher"], "Bash")
-        self.assertEqual(guard["hooks"][0]["command"], 'sh "${CLAUDE_PLUGIN_ROOT}/hooks/guard.sh"')
+        [bash] = manifest(PLUGIN / "hooks" / "hooks.json")["hooks"]["PreToolUse"]
+        self.assertEqual(bash["matcher"], "Bash")
+        guard, wrap = bash["hooks"]
+        self.assertEqual(guard["command"], 'sh "${CLAUDE_PLUGIN_ROOT}/hooks/guard.sh"')
+        self.assertIn("maestro wrap", wrap["command"])
 
     def test_read_only_reviewer(self):
         content = (PLUGIN / "agents" / "reviewer.md").read_text()
         self.assertRegex(content, r"(?m)^tools: Read, Grep, Glob$")
         self.assertRegex(content, r"(?m)^model: sonnet$")
+        self.assertRegex(content, r"(?m)^omitClaudeMd: true$")
+        self.assertRegex(content, r"(?m)^effort: medium$")
+        self.assertRegex(content, r"(?m)^maxTurns: \d+$")
         self.assertLessEqual(len(content), 800)
         self.assertLessEqual(len(re.findall(r"\S+", content)), 90)
 

@@ -1,5 +1,22 @@
 {
   "hooks": {
+    "PreToolUse": [
+      {
+        "matcher": "Bash",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "sh \"${CLAUDE_PLUGIN_ROOT}/hooks/guard.sh\"",
+            "timeout": 5
+          },
+          {
+            "type": "command",
+            "command": "if [ \"$MAESTRO_WRAP\" != 0 ] && command -v maestro >/dev/null 2>&1; then maestro wrap; fi",
+            "timeout": 3
+          }
+        ]
+      }
+    ],
     "SessionStart": [
       {
         "hooks": [
@@ -40,18 +57,6 @@
             "type": "command",
             "command": "if [ -n \"$MAESTRO_LOG\" ] && command -v maestro >/dev/null 2>&1; then maestro hook claude; fi",
             "timeout": 3
-          }
-        ]
-      }
-    ],
-    "PreToolUse": [
-      {
-        "matcher": "Bash",
-        "hooks": [
-          {
-            "type": "command",
-            "command": "sh \"${CLAUDE_PLUGIN_ROOT}/hooks/guard.sh\"",
-            "timeout": 5
           }
         ]
       }
