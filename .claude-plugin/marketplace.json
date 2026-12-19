@@ -1,0 +1,14 @@
+{
+  "name": "maestro",
+  "owner": {
+    "name": "Maestro maintainers"
+  },
+  "description": "The Maestro engineering workflow for Claude Code.",
+  "plugins": [
+    {
+      "name": "maestro",
+      "source": "./",
+      "description": "The Maestro engineering workflow."
+    }
+  ]
+}

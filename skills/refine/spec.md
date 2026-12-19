@@ -1,6 +1,6 @@
 This skill takes the current conversation context and codebase understanding and produces a spec. Do NOT interview the user; just synthesize what you already know.
 
-Read the issue tracker in `docs/agents/issue-tracker.md` and the triage label vocabulary in `docs/agents/triage-labels.md`. If the tracker doc is missing, tell the user to run `/setup`.
+Read the issue tracker in `docs/agents/issue-tracker.md` and the triage label vocabulary in `docs/agents/triage-labels.md`. If the tracker doc is missing, tell the user to run `/maestro:setup`.
 
 ## Process
 

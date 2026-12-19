@@ -6,4 +6,4 @@ disable-model-invocation: true
 
 Follow [the setup process](process.md). The seed templates it names live beside it.
 
-Run standards checks with `bash "${CLAUDE_SKILL_DIR}/../verify/scripts/check.sh" docs/agents/standards.md`. The guard hook is `${CLAUDE_SKILL_DIR}/../../hooks/` when installed beside the skills.
+Run standards checks with `bash "${CLAUDE_SKILL_DIR}/../verify/scripts/check.sh" docs/agents/standards.md`.

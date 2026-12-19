@@ -8,11 +8,8 @@ Two mistakes cost the most to undo: a commit on the default branch, and a secret
 | `pre-commit` hook | a commit on the default branch, a staged secret file, a secret in the staged lines | `.githooks/pre-commit` |
 | `.gitignore` | adding local secret files by accident | `.gitignore` |
 | Claude permissions | reading or editing the local secret files | `.claude/settings.json` |
-| Maestro's guard hook | Claude committing or pushing on the default branch, `--no-verify` | `.claude/hooks/guard.sh` |
 
-## The guard hook
-
-Copy Maestro's `hooks/guard.sh` to `.claude/hooks/guard.sh` and merge `hooks/hooks.json` into `.claude/settings.json`. Before the command runs, it refuses Claude's `git commit` and `git push` on the default branch, a push to it, and `--no-verify`. Done when, on the default branch, `printf '{"tool_input":{"command":"git commit -m x"}}' | sh .claude/hooks/guard.sh` exits 2.
+The Maestro plugin adds one more layer in every repository, with nothing to set up: in Claude Code, a `PreToolUse` hook refuses `git commit` and `git push` on the default branch, a push to it, and `--no-verify`.
 
 Secrets belong in the environment or a secret store: .NET user-secrets (`dotnet user-secrets set`), environment variables, or the platform's vault. `appsettings.json` stays in git and holds only configuration that is safe to publish. Don't block it. Only the local override files (`appsettings.*.Local.json`) and `.env` files stay out of git.
 

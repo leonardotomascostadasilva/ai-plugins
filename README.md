@@ -4,21 +4,23 @@ Skills, agents and one guard hook for Claude Code: refine → tasks → implemen
 
 ## Install
 
-Copy the three folders into a project's `.claude/` (shared with the team) or into `~/.claude/` (just you):
+In Claude Code:
 
-```sh
-git clone https://github.com/leonardotomascostadasilva/ai-plugins /tmp/maestro
-cp -r /tmp/maestro/skills /tmp/maestro/agents /tmp/maestro/hooks .claude/
+```
+/plugin marketplace add leonardotomascostadasilva/ai-plugins
+/plugin install maestro@maestro
 ```
 
-Then, in the project, run `/setup` once: it writes `docs/agents/` and wires the guard hook into `.claude/settings.json`.
+Update later with `/plugin marketplace update maestro`. The guard hook, which stops Claude from committing or pushing on the default branch, works in every repository with nothing to set up.
+
+Then, in each project, run `/maestro:setup` once: it writes `docs/agents/` (issue tracker, domain docs, coding standards, guard rails).
 
 ## Use
 
 ```sh
-claude --agent maestro
+claude --agent maestro:maestro
 ```
 
-The maestro agent picks one skill per stage and stops for your approvals. Each skill also works on its own (`/refine`, `/verify`, …).
+The maestro agent picks one skill per stage and stops for your approvals. Each skill also works on its own (`/maestro:refine`, `/maestro:verify`, …).
 
 Skills adapted from [Matt Pocock's skills](https://github.com/mattpocock/skills) (MIT, see `LICENSE-mattpocock`).

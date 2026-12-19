@@ -14,7 +14,7 @@ This is a prompt-driven skill, not a deterministic script. Explore, present what
 
 ```
 /
-├── .claude/          ← settings.json (guard hook, deny rules, optional `"agent": "maestro"`), hooks/guard.sh
+├── .claude/settings.json ← deny rules, optional `"agent": "maestro:maestro"`
 ├── CHANGELOG.md     ← if the repo keeps one
 └── docs/
     ├── adr/         ← ADRs, `NNNN-slug.md`
@@ -86,7 +86,7 @@ Detailed edits happen on the draft in step 3. With the rules, draft the checks f
 
 **Section F: Guard rails.** Skip the layers already in place. Otherwise propose the rest of [guard-rails.md](./guard-rails.md) and ask one question:
 
-> Add the guard rails: a pre-commit hook against commits on the default branch and staged secrets, the `.gitignore` entries, Claude's deny rules and Maestro's guard hook? (recommended: **yes**)
+> Add the guard rails: a pre-commit hook against commits on the default branch and staged secrets, the `.gitignore` entries and Claude's deny rules? (recommended: **yes**)
 
 When the repository has an existing hook manager (Husky, `pre-commit`, lefthook), add the same checks there instead of `core.hooksPath`. When `.git/hooks/pre-commit` exists, merge its checks into `.githooks/pre-commit`, because `core.hooksPath` turns it off. When exploration found a tracked secret file, tell the user: untracking it does not remove it from history, so the secret must be rotated. Ask separately about branch protection, because it changes the remote project:
 
@@ -123,7 +123,7 @@ When Section D ran, move the ADRs with `git mv` and rewrite the references to th
 
 When Section F ran, write the guard-rail files from [guard-rails.md](./guard-rails.md), run `git config core.hooksPath .githooks`, and add that command to the repository's setup instructions (its README or contributing guide). Done when the hook refuses the default branch: on it, `sh .githooks/pre-commit` exits 1 with the reason. Run the branch-protection command only if the user approved it, then show its result.
 
-Last, offer to start every Claude Code session in this repository as the maestro agent, by setting `"agent": "maestro"` in `.claude/settings.json`. Without it, the user starts one with `claude --agent maestro`.
+Last, offer to start every Claude Code session in this repository as the maestro agent, by setting `"agent": "maestro:maestro"` in `.claude/settings.json`. Without it, the user starts one with `claude --agent maestro:maestro`.
 
 ### 5. Done
 
