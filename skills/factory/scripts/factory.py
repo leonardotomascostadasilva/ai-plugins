@@ -5,13 +5,19 @@ another's context and nobody has to /clear between them.
 
 Needs Python 3.9 or later on macOS or Linux.
 
-Usage: factory.py [--dry-run] [--timeout MIN] <ticket>... [-- <claude args>]
+Usage: factory.py [--dry-run] [--timeout MIN] [--max-five-hour F] [--week-margin F]
+                  [--no-budget] <ticket>... [-- <claude args>]
 
   <ticket>   a ticket file, a directory of ticket files (taken in name order,
              which tasks numbers in dependency order), or an issue number
              such as 12 or #12. Give them blockers first.
   --dry-run  print the plan and the prompt, run nothing.
   --timeout  minutes one ticket may take (default 60).
+  --max-five-hour  do not start a ticket while the subscription's 5-hour
+             window is at or above this share (default 0.8).
+  --week-margin  do not start a ticket while the 7-day window is used more
+             than this share ahead of the week's elapsed time (default 0.1).
+  --no-budget  start tickets whatever the windows read.
   -- ...     arguments for claude in place of the default
              --permission-mode acceptEdits.
 
@@ -21,7 +27,13 @@ own run of check.py on the ticket's checks block passes. The factory stops at
 the first ticket that is not done, because later ones may depend on it. Each
 result goes to a ledger in the git directory; rerunning the same command skips
 the tickets already done. Exit: 0 all done, 1 a ticket blocked or failed,
-2 a usage or setup error.
+2 a usage or setup error, 3 stopped by the budget before a ticket.
+
+Budget: each session reports the subscription's rate-limit windows
+(rate_limit_event in stream-json). The factory keeps the latest reading in
+the git directory and checks it before every ticket, so a long run pauses
+before it eats the 5-hour window or gets ahead of the weekly pace. Tokens per
+ticket go to the ledger.
 """
 
 import argparse
@@ -39,7 +51,8 @@ from pathlib import Path
 
 CHECK_PY = Path(__file__).resolve().parents[2] / "verify" / "scripts" / "check.py"
 DEFAULT_CLAUDE_ARGS = ["--permission-mode", "acceptEdits"]
-LEDGER_FIELDS = ["ticket", "status", "time", "cost_usd", "session", "log", "reason"]
+LEDGER_FIELDS = ["ticket", "status", "time", "tokens", "five_hour", "seven_day", "cost_usd", "session", "log", "reason"]
+WEEK = 7 * 24 * 3600
 
 RESULT = re.compile(r"^[\s*`>]*MAESTRO-RESULT:\s*(done|blocked|failed)\b[\s:—-]*(.*?)[\s*`]*$", re.M)
 CHECKS_FENCE = re.compile(r"^ {0,3}(`{3,}|~{3,})[ \t]*checks\b", re.M)
@@ -112,6 +125,17 @@ def expand(tickets, root):
 class Ledger:
     def __init__(self, path):
         self.path = path
+        if path.exists():
+            with path.open(newline="") as f:
+                reader = csv.DictReader(f, delimiter="\t")
+                rows = list(reader)
+                fields = reader.fieldnames
+            if fields != LEDGER_FIELDS:  # an older ledger: rewrite it with today's columns
+                with path.open("w", newline="") as f:
+                    writer = csv.DictWriter(f, LEDGER_FIELDS, delimiter="\t", lineterminator="\n",
+                                            extrasaction="ignore", restval="")
+                    writer.writeheader()
+                    writer.writerows(rows)
 
     def done(self):
         if not self.path.exists():
@@ -132,12 +156,15 @@ class Ledger:
 
 
 def run_session(prompt, claude_args, root, log, timeout):
-    """Runs one headless session. Returns (status, reason, cost, session)."""
-    cmd = ["claude", "-p", prompt, "--agent", "maestro:maestro", "--output-format", "json", *claude_args]
+    """Runs one headless session. Returns a dict with status, reason, cost,
+    session, tokens and limits (the last rate-limit reading, or None)."""
+    cmd = ["claude", "-p", prompt, "--agent", "maestro:maestro", "--output-format", "stream-json",
+           "--verbose", *claude_args]
     proc = subprocess.Popen(cmd, cwd=root, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE,
                             stderr=subprocess.PIPE, text=True, start_new_session=True)
     try:
         out, err = proc.communicate(timeout=timeout)
+        timed_out = False
     except subprocess.TimeoutExpired:
         os.killpg(proc.pid, signal.SIGTERM)
         try:
@@ -145,24 +172,65 @@ def run_session(prompt, claude_args, root, log, timeout):
         except subprocess.TimeoutExpired:
             os.killpg(proc.pid, signal.SIGKILL)
             out, err = proc.communicate()
-        log.write_text(out + err)
-        return "failed", f"timed out after {timeout}s", None, None
+        timed_out = True
 
-    try:
-        data = json.loads(out)
-    except json.JSONDecodeError:
-        data = {"result": out}
-    text = data.get("result") or ""
-    log.write_text(text + ("\n--- stderr\n" + err if err else "") + "\n--- json\n" + out)
-    cost, session = data.get("total_cost_usd"), data.get("session_id")
+    result, limits = {}, None
+    for line in out.splitlines():
+        try:
+            event = json.loads(line)
+        except ValueError:
+            continue
+        if not isinstance(event, dict):
+            continue
+        if event.get("type") == "rate_limit_event":
+            windows = (event.get("rate_limit_info") or {}).get("unifiedWindows") or {}
+            if windows:
+                limits = {"observed": time.time(), **windows}
+        elif event.get("type") == "result":
+            result = event
+    usage = result.get("usage") or {}
+    tokens = sum(usage.get(k) or 0 for k in
+                 ("input_tokens", "cache_creation_input_tokens", "cache_read_input_tokens", "output_tokens")) or None
+    text = result.get("result") or ""
+    log.write_text(text + ("\n--- stderr\n" + err if err else "") + "\n--- stream\n" + out)
+    info = {"cost": result.get("total_cost_usd"), "session": result.get("session_id"), "tokens": tokens,
+            "limits": limits}
 
-    if data.get("is_error"):
-        return "failed", f"session error: {data.get('subtype', 'unknown')}", cost, session
+    if timed_out:
+        return {**info, "status": "failed", "reason": f"timed out after {timeout}s"}
+    if not result:
+        return {**info, "status": "failed", "reason": f"no result from the session (claude exit {proc.returncode})"}
+    if result.get("is_error"):
+        return {**info, "status": "failed", "reason": f"session error: {result.get('subtype', 'unknown')}"}
     matches = RESULT.findall(text)
     if not matches:
-        return "failed", f"no MAESTRO-RESULT line (claude exit {proc.returncode})", cost, session
+        return {**info, "status": "failed", "reason": f"no MAESTRO-RESULT line (claude exit {proc.returncode})"}
     status, reason = matches[-1]
-    return status, reason.strip(), cost, session
+    return {**info, "status": status, "reason": reason.strip()}
+
+
+def budget_stop(limits, max_five_hour, week_margin, now=None):
+    """Why the budget says not to start another ticket, or None."""
+    if not limits:
+        return None
+    now = now or time.time()
+    five = limits.get("five_hour") or {}
+    if five.get("resetsAt", 0) > now and (five.get("utilization") or 0) >= max_five_hour:
+        reset = datetime.fromtimestamp(five["resetsAt"]).strftime("%H:%M")
+        return f"5-hour window at {five['utilization']:.0%} (limit {max_five_hour:.0%}); it resets at {reset}"
+    week = limits.get("seven_day") or {}
+    if week.get("resetsAt", 0) > now:
+        elapsed = min(1.0, max(0.0, 1 - (week["resetsAt"] - now) / WEEK))
+        used = week.get("utilization") or 0
+        if used > elapsed + week_margin:
+            reset = datetime.fromtimestamp(week["resetsAt"]).strftime("%a %H:%M")
+            return (f"7-day window at {used:.0%} with {elapsed:.0%} of the week gone "
+                    f"(margin {week_margin:.0%}); it resets {reset}")
+    return None
+
+
+def share(window):
+    return f"{window['utilization']:.0%}" if window and window.get("utilization") is not None else "?"
 
 
 def ticket_text(ticket, root, state):
@@ -197,8 +265,10 @@ def gate(ticket, root, state, log):
     return proc.returncode == 0, last
 
 
-def money(cost):
-    return f"${cost:.2f}" if isinstance(cost, (int, float)) else "$?"
+def tokens_text(tokens):
+    if tokens is None:
+        return "? tokens"
+    return f"{tokens / 1000:.0f}k tokens" if tokens >= 1000 else f"{tokens} tokens"
 
 
 def main(argv):
@@ -210,6 +280,9 @@ def main(argv):
     parser.add_argument("tickets", nargs="+", metavar="ticket")
     parser.add_argument("--dry-run", action="store_true")
     parser.add_argument("--timeout", type=float, default=60, metavar="MIN")
+    parser.add_argument("--max-five-hour", type=float, default=0.8, metavar="F")
+    parser.add_argument("--week-margin", type=float, default=0.1, metavar="F")
+    parser.add_argument("--no-budget", action="store_true")
     args = parser.parse_args(argv)
 
     try:
@@ -224,7 +297,7 @@ def main(argv):
     if args.dry_run:
         for ticket in queue:
             print(f"skip   {ticket} (done in the ledger)" if ticket in done else f"run    {ticket}")
-        print("claude -p <prompt> --agent maestro:maestro --output-format json", *claude_args)
+        print("claude -p <prompt> --agent maestro:maestro --output-format stream-json --verbose", *claude_args)
         print(f"--- prompt for {queue[0]}:")
         print(PROMPT.format(ticket=queue[0], branch=branch))
         return 0
@@ -234,17 +307,28 @@ def main(argv):
         return 2
     (state / "logs").mkdir(parents=True, exist_ok=True)
 
-    total_cost = 0.0
+    limits_file = state / "limits.json"
+    try:
+        limits = json.loads(limits_file.read_text())
+    except (OSError, ValueError):
+        limits = None
+    total_tokens = 0
     for n, ticket in enumerate(queue, 1):
         label = f"[{n}/{len(queue)}] {ticket}"
         if ticket in done:
             print(f"{label}: done earlier, skipped")
             continue
+        stop = None if args.no_budget else budget_stop(limits, args.max_five_hour, args.week_margin)
+        if stop:
+            print(f"factory: paused before {ticket}: {stop}. Rerun the same command later to resume, "
+                  f"or pass --no-budget. {tokens_text(total_tokens)} used in this run.")
+            return 3
         log = state / "logs" / f"{datetime.now():%Y%m%d-%H%M%S}-{os.getpid()}-{n}.log"
         print(f"{label}: running (log: {log})", flush=True)
         start = time.monotonic()
-        status, reason, cost, session = run_session(
-            PROMPT.format(ticket=ticket, branch=branch), claude_args, root, log, round(args.timeout * 60))
+        run = run_session(PROMPT.format(ticket=ticket, branch=branch), claude_args, root, log,
+                          round(args.timeout * 60))
+        status, reason = run["status"], run["reason"]
         if status == "done" and dirty(root):
             status, reason = "failed", "reported done but left uncommitted changes"
         if status == "done":
@@ -252,19 +336,25 @@ def main(argv):
             if not passed:
                 status = "failed"
             reason = note
-        total_cost += cost or 0
+        if run["limits"]:
+            limits = run["limits"]
+            limits_file.write_text(json.dumps(limits))
+        total_tokens += run["tokens"] or 0
         ledger.add(ticket=ticket, status=status, time=datetime.now().isoformat(timespec="seconds"),
-                   cost_usd="" if cost is None else f"{cost:.4f}", session=session or "", log=str(log),
-                   reason=reason)
+                   tokens=run["tokens"] or "", five_hour=share((limits or {}).get("five_hour")),
+                   seven_day=share((limits or {}).get("seven_day")),
+                   cost_usd="" if run["cost"] is None else f"{run['cost']:.4f}", session=run["session"] or "",
+                   log=str(log), reason=reason)
         elapsed = round(time.monotonic() - start)
-        print(f"{label}: {status} in {elapsed}s, {money(cost)}" + (f": {reason}" if reason else ""))
+        windows = f"5h {share((limits or {}).get('five_hour'))}, 7d {share((limits or {}).get('seven_day'))}"
+        print(f"{label}: {status} in {elapsed}s, {tokens_text(run['tokens'])}, {windows}"
+              + (f": {reason}" if reason else ""))
         if status != "done":
             handoff = git("rev-parse", "--path-format=absolute", "--git-path", "maestro-handoff.md", cwd=root)
-            print(f"factory: stopped at {ticket}, {money(total_cost)} spent. Handoff: {handoff}")
+            print(f"factory: stopped at {ticket}, {tokens_text(total_tokens)} used. Handoff: {handoff}")
             return 1
-    print(f"factory: all {len(queue)} tickets done on {branch}, {money(total_cost)} spent. Next window: pr.")
+    print(f"factory: all {len(queue)} tickets done on {branch}, {tokens_text(total_tokens)} used. Next window: pr.")
     return 0
-
 
 if __name__ == "__main__":
     sys.exit(main(sys.argv[1:]))
