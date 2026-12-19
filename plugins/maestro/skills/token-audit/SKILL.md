@@ -8,4 +8,4 @@ From the repository root, run `bash <this skill's directory>/scripts/audit.sh`. 
 
 Report the findings grouped by severity, high first, as a table. Do not search for more by hand. Treat each fix as a proposal, and confirm a file is generated before you suggest `-diff` for it.
 
-Apply nothing without the user's approval. Then run the script again and show which findings cleared.
+Apply nothing without the user's approval. Then run the script again and show which findings cleared. In Claude Code, end by suggesting `/doctor`, which weighs installed skills, plugins and MCP servers by measured context cost.
