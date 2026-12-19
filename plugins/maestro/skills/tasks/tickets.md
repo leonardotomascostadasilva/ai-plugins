@@ -38,7 +38,7 @@ exit: 2
 contains: retry interval must be positive
 ```
 
-`id` (lowercase, digits, hyphens) and `run` (one `sh -c` command from the repository root) are required; `exit` defaults to 0; `contains` and `absent` repeat; `timeout` is in seconds (default 300). Test the behaviour as a consumer would, and keep each check fast and independent of the others. A criterion only a person can judge stays prose, marked *(manual)*.
+`id` (lowercase, digits, hyphens) and `run` (one `sh -c` command from the repository root) are required; `exit` defaults to 0; `contains` and `absent` repeat; `timeout` is in seconds (default 300). Test the behaviour as a consumer would, and keep each check fast and independent of the others. A criterion that must hold for every input becomes a seeded property test, run by a check (see [properties](../implement/properties.md)). A criterion only a person can judge stays prose, marked *(manual)*.
 
 Give each ticket its **blocking edges**: the other tickets that must complete before it can start. A ticket with no blockers can start immediately.
 

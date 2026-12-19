@@ -144,6 +144,8 @@ contains: retry interval must be positive
 
 The same mechanism enforces coding standards. Setup adds a check to `docs/agents/standards.md` for each numbered rule a command can decide, with an `id` made of the rule's ID, a hyphen and a name (`x1-no-secrets` for X1), and the user approves them. A check that covers only part of a rule is named `x1-partial-…`: it reports violations, but the reviewer still judges the rule. Review runs them before starting its sub-agents, with the starting commit in `$MAESTRO_BASE`, the change's diff in `$MAESTRO_DIFF` and the changed paths in `$MAESTRO_CHANGED`, so they judge only what the change adds, across the whole change even in a follow-up review. An open check is a hard violation of its rule. The Standards reviewer is told which rules a command settled and skips them, so its tokens go to what only a reader can judge. The same file can hold a mutation-testing check on the change, which decides whether the new tests actually catch a broken change; setup has tested recipes for gremlins (Go), cargo-mutants (Rust) and mutmut (Python).
 
+A criterion that must hold for every input (a round trip, an invariant, agreement with a simple oracle) becomes a property test that generates hundreds of inputs and shrinks a failure to a minimal counterexample. Implement's `properties.md` gives deterministic runs for Hypothesis, fast-check, rapid and proptest, each with a fixed seed and no failure file, so the check that runs it gives the same verdict every time. Maestro's own `check` parser and approval fingerprint are covered this way, with `testing/quick` and a fixed seed.
+
 ## Development
 
 ```sh

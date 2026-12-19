@@ -167,6 +167,7 @@ func TestDocumentedChecksParse(t *testing.T) {
 	}{
 		{[]string{"tasks", "tickets.md"}, 3},          // the example and both templates
 		{[]string{"setup", "coding-standards.md"}, 1}, // the enforced standards
+		{[]string{"implement", "properties.md"}, 1},   // a seeded property test
 	} {
 		data, err := os.ReadFile(filepath.Join(append([]string{"..", "..", "plugins", "maestro", "skills"}, doc.path...)...))
 		if err != nil {
@@ -371,6 +372,39 @@ func TestDocumentedMutationRecipesParse(t *testing.T) {
 			!strings.Contains(c.Run, want[i].env) || strings.Join(c.Absent, "|") != strings.Join(want[i].absent, "|") ||
 			strings.HasPrefix(strings.TrimSpace(c.Run), "!") {
 			t.Errorf("recipe %d: %+v", i, c)
+		}
+	}
+}
+
+// Every property-test recipe fixes its seed and keeps no failure file, so a
+// check that runs it gives the same verdict on every run.
+func TestDocumentedPropertyRecipesAreSeeded(t *testing.T) {
+	data, err := os.ReadFile(filepath.Join("..", "..", "plugins", "maestro", "skills", "implement", "properties.md"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	doc := string(data)
+	for library, flags := range map[string][]string{
+		"| Hypothesis |": {"database=None", "derandomize=True", "--hypothesis-profile="},
+		"| fast-check |": {"await fc.assert(", "seed:"},
+		"| rapid |":      {"-rapid.seed=", "-rapid.nofailfile", "rand.NewSource("},
+		"| proptest |":   {"PROPTEST_RNG_SEED=", "PROPTEST_DISABLE_FAILURE_PERSISTENCE=1"},
+	} {
+		_, row, ok := strings.Cut(doc, library)
+		if !ok {
+			t.Fatalf("no %s row", library)
+		}
+		row, _, _ = strings.Cut(row, "\n")
+		for _, flag := range flags {
+			if !strings.Contains(row, flag) {
+				t.Errorf("%s row lacks %s", library, flag)
+			}
+		}
+	}
+	_, block, _ := strings.Cut(doc, "```checks\n")
+	for _, flag := range []string{"PROPTEST_RNG_SEED=", "PROPTEST_DISABLE_FAILURE_PERSISTENCE=1"} {
+		if !strings.Contains(block, flag) {
+			t.Errorf("the example check lacks %s", flag)
 		}
 	}
 }
