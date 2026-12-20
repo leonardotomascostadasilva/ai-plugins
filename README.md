@@ -1,6 +1,6 @@
 # Maestro
 
-Matt Pocock's engineering skills for Claude Code, packaged as one plugin, plus C# test conventions. The skills are copied unchanged from [mattpocock/skills](https://github.com/mattpocock/skills) at `6634aff`; only `refine`, `csharp-tests` and the `maestro` agent are ours, and a few skills differ by one frontmatter line.
+Refine a request, implement it test-first, review it and open a pull request, one stage per conversation, with specs and tickets kept as local markdown. Most skills are copied unchanged from [mattpocock/skills](https://github.com/mattpocock/skills) at `6634aff`; `refine`, `csharp-tests` and the `maestro` agent are ours, and a few skills differ by one frontmatter line.
 
 ## Install
 
@@ -11,7 +11,7 @@ In Claude Code:
 /plugin install maestro@maestro
 ```
 
-`to-spec`, `to-tickets` and `wayfinder` publish to an issue tracker. Here the tracker is always local markdown files under `.scratch/`, which git ignores and nobody commits. Put this in each repository's `CLAUDE.md`; without it they ask you to run Matt's `/setup-matt-pocock-skills`, which this plugin leaves out:
+`to-spec`, `to-tickets` and `wayfinder` publish to an issue tracker. Here the tracker is always local markdown files under `.scratch/`, which git ignores and nobody commits. Put this in each repository's `CLAUDE.md`; without it they ask you to run the upstream `/setup-matt-pocock-skills`, which this plugin leaves out:
 
 ```markdown
 ## Agent skills
@@ -43,12 +43,12 @@ Then add `.scratch/` to the repository's `.gitignore`. Each project's rules live
 | Bugs | `/maestro:diagnosing-bugs` | A feedback loop first, then the cause. |
 | Learn | `/maestro:teach` | Lessons, missions and learning records in your workspace. |
 
-The skills you type are the seven above: `refine`, `wayfinder`, `to-spec`, `to-tickets`, `tdd`, `diagnosing-bugs` and `teach`. Six more are loaded by them and hidden from the `/` menu with `user-invocable: false`, a line we add to Matt's text:
+The skills you type are the seven above: `refine`, `wayfinder`, `to-spec`, `to-tickets`, `tdd`, `diagnosing-bugs` and `teach`. Six more are loaded by them and hidden from the `/` menu with `user-invocable: false`, a line we add to the upstream text:
 - `refine` and `wayfinder` call `grilling`, `domain-modeling`, `research` and `prototype`;
 - `tdd` calls `codebase-design`;
 - Claude loads `csharp-tests` with `tdd` in C#.
 
-The other change to Matt's text: `to-spec` and `to-tickets` lose `disable-model-invocation: true`, so the `maestro` agent can run them. They still ask before publishing.
+The other change to the upstream text: `to-spec` and `to-tickets` lose `disable-model-invocation: true`, so the `maestro` agent can run them. They still ask before publishing.
 
 ## The maestro agent
 
