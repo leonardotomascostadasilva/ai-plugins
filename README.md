@@ -48,7 +48,7 @@ The skills you type are the seven above: `refine`, `wayfinder`, `to-spec`, `to-t
 - `tdd` calls `codebase-design`;
 - Claude loads `csharp-tests` with `tdd` in C#.
 
-The other change to the upstream text: `to-spec` and `to-tickets` lose `disable-model-invocation: true`, so the `maestro` agent can run them. They still ask before publishing.
+The other changes to the upstream text: `to-spec` and `to-tickets` lose `disable-model-invocation: true`, so the `maestro` agent can run them, and they still ask before publishing. The code examples in `tdd` (`tests.md`, `mocking.md`) and `codebase-design` are in C# (xUnit, NSubstitute, following `csharp-tests`) instead of TypeScript; the text around them is unchanged.
 
 ## The maestro agent
 
@@ -83,7 +83,7 @@ A plugin cannot ship permission rules, so put them in each project: copy [`templ
 
 ## Updating the skills
 
-Copy each skill folder again from [mattpocock/skills](https://github.com/mattpocock/skills), leaving out `agents/` (Codex metadata), add `user-invocable: false` back to the hidden ones, remove `disable-model-invocation: true` from `to-spec` and `to-tickets`, and update the commit above.
+Copy each skill folder again from [mattpocock/skills](https://github.com/mattpocock/skills), leaving out `agents/` (Codex metadata), add `user-invocable: false` back to the hidden ones, remove `disable-model-invocation: true` from `to-spec` and `to-tickets`, keep the C# examples in `tdd` and `codebase-design`, and update the commit above.
 
 ## License
 
