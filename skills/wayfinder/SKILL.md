@@ -1,6 +1,6 @@
 ---
 name: wayfinder
-description: Plan a huge chunk of work (more than one agent session can hold) as a map of decision tickets on the project's tracker (local .scratch/ markdown by default), and resolve them one at a time until the way to the destination is clear.
+description: Plan a huge chunk of work (more than one agent session can hold) as a shared map of decision tickets on your issue tracker, and resolve them one at a time until the way to the destination is clear.
 disable-model-invocation: true
 ---
 
@@ -22,7 +22,7 @@ The map is a single issue on this repo's issue tracker, labelled `wayfinder:map`
 
 The map is an **index**, not a store. It lists the decisions made and points at the tickets that hold their detail; a decision lives in exactly one place, its ticket, so the map never restates it, only gists it and links.
 
-**The tracker is the one in the `### Issue tracker` section of the project's `CLAUDE.md`; follow it for the map, tickets, blocking and frontier.** Without one, it is local markdown under `.scratch/<effort>/`, which git ignores: never stage or commit it, and suggest `/maestro:setup` once. Locally, read "issue" below as a file: the map is `.scratch/<effort>/map.md`; each ticket is `.scratch/<effort>/issues/<NN>-<slug>.md`, its number its id, with `Type:` (the `wayfinder:<type>` label), `Status:` (`open`, `claimed` or `closed`) and `Blocked by:` lines; a resolution comment is a `## Resolution` section in the ticket, closing it is `Status: closed`, and the frontier is the open tickets whose `Blocked by:` tickets are all closed.
+**Where the map, its child tickets, blocking, and frontier queries physically live is tracker-specific.** The tracker is the `### Issue tracker` section of the project's `CLAUDE.md`; follow its wayfinding operations. If there is none, tell the user to run `/maestro:setup`.
 
 ### The map body
 

@@ -1,13 +1,13 @@
 ---
 name: to-tickets
-description: Break a plan, spec, or the current conversation into a set of tracer-bullet tickets, each declaring its blocking edges, saved to the project's tracker (one local markdown file per ticket in .scratch/ by default).
+description: Break a plan, spec, or the current conversation into a set of tracer-bullet tickets, each declaring its blocking edges, published to the project's issue tracker.
 ---
 
 # To Tickets
 
 Break a plan, spec, or conversation into a set of **tickets**: tracer-bullet vertical slices, each declaring the tickets that **block** it.
 
-Use the tracker in the `### Issue tracker` section of the project's `CLAUDE.md`. Without one, it is local markdown under `.scratch/<feature-slug>/`, which git ignores: never stage or commit it, and suggest `/maestro:setup` once.
+The issue tracker is the `### Issue tracker` section of the project's `CLAUDE.md`: follow it for where things go, how they are marked and how blocking is expressed. If there is none, tell the user to run `/maestro:setup`.
 
 ## Process
 
@@ -54,12 +54,9 @@ Ask the user:
 
 Iterate until the user approves the breakdown.
 
-### 5. Write the tickets
+### 5. Publish the tickets
 
-Save the approved tickets to the tracker, in dependency order (blockers first):
-
-- **Local** (the default): one file per ticket under `.scratch/<feature-slug>/issues/<NN>-<slug>.md`, numbered from `01`. Each file's "Blocked by" lists the numbers/titles it depends on. Use the ticket template below: one ticket per file, never a single combined file.
-- **Another tracker**: one issue per ticket under the spec, as its section in `CLAUDE.md` says, with the template's fields and its native blocking links.
+Publish one ticket per approved slice to the tracker, in dependency order (blockers first), so each ticket's blockers already exist when it names them. Use the tracker's native blocking where it has one; otherwise list the blockers under "Blocked by". Mark each ticket ready for an agent. Use the template below: one ticket per slice, never a single combined one.
 
 Work the **frontier**: any ticket whose blockers are all done. For a purely linear chain that means top to bottom.
 
@@ -67,13 +64,11 @@ Do NOT modify the spec.
 
 <ticket-template>
 
-# <NN>: <Ticket title>
+# <Ticket title>
 
 **What to build:** the end-to-end behaviour this ticket makes work, from the user's perspective, not a layer-by-layer implementation list.
 
-**Blocked by:** the numbers/titles of the tickets that gate this one, or "None (can start immediately)".
-
-**Status:** ready-for-agent
+**Blocked by:** the tickets that gate this one, or "None (can start immediately)".
 
 - [ ] Acceptance criterion 1
 - [ ] Acceptance criterion 2
