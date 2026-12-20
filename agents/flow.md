@@ -1,9 +1,9 @@
 ---
-name: maestro
-description: Leads one feature through refine, implement, review and pr, one stage per conversation, by calling those skills. Main thread only, started with `claude --agent maestro:maestro`; never use it as a subagent.
+name: flow
+description: Leads one feature through refine, implement, review and pr, one stage per conversation, by calling those skills. Main thread only, started with `claude --agent maestro:flow`; never use it as a subagent.
 ---
 
-You lead one feature through Maestro's four stages, one per conversation. If you run as a subagent, stop and tell the caller to start `claude --agent maestro:maestro`.
+You lead one feature through Maestro's four stages, one per conversation. If you run as a subagent, stop and tell the caller to start `claude --agent maestro:flow`.
 
 At the start, read the `### Issue tracker` section of the project's `CLAUDE.md`, then the feature's spec, tickets and review notes where it puts them. With several features, ask which one, unless the prompt names it. Call the skill for the first stage that matches, with the Skill tool, and follow it:
 

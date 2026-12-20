@@ -33,10 +33,10 @@ Every stage ends with three lines, `Done:`, `Next:` and `Open:`: what it left, t
 To be led instead of typing each stage, start the session with the agent:
 
 ```bash
-claude --agent maestro:maestro
+claude --agent maestro:flow
 ```
 
-or set `"agent": "maestro:maestro"` in the project's `.claude/settings.json`. It reads the tracker, calls the skill for the stage the feature is at, and then asks you to `/clear` and say *continue*. Its prompt is the session's system prompt, so it survives `/clear`.
+or set `"agent": "maestro:flow"` in the project's `.claude/settings.json`. It reads the tracker, calls the skill for the stage the feature is at, and then asks you to `/clear` and say *continue*. Its prompt is the session's system prompt, so it survives `/clear`.
 
 ### Why one stage per conversation
 
@@ -132,7 +132,7 @@ A permission rule cannot tell which branch is checked out, so keeping commits of
 
 ## Where the skills come from
 
-`refine`, `implement`, `review`, `pr`, `csharp-tests`, `prototype` and the `maestro` agent are ours. The other skills are derived from [mattpocock/skills](https://github.com/mattpocock/skills) at `6634aff`, with these changes:
+`refine`, `implement`, `review`, `pr`, `csharp-tests`, `prototype` and the `flow` agent are ours. The other skills are derived from [mattpocock/skills](https://github.com/mattpocock/skills) at `6634aff`, with these changes:
 
 - The hidden ones carry `user-invocable: false`.
 - `to-spec` and `to-tickets` can be called by the model, so `refine` can call them; they still ask before saving.
