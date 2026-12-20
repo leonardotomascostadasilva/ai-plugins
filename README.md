@@ -1,19 +1,71 @@
 # Maestro
 
-Refine a request, implement it test-first, review it and open a pull request, one stage per conversation. Most skills are copied from [mattpocock/skills](https://github.com/mattpocock/skills) at `6634aff`; `refine`, `implement`, `review`, `pr`, `csharp-tests`, `prototype` and the `maestro` agent are ours.
+A Claude Code plugin that takes a feature from a vague request to a pull request in four stages: **refine**, **implement**, **review** and **pr**. Each stage runs in its own conversation, with `/clear` in between, so no conversation carries more context than one stage needs. The spec, the tickets and the review notes live on your issue tracker, so clearing loses nothing.
 
-## Install
+Tests are written test-first, and C# tests follow fixed house conventions.
 
-In Claude Code:
+## Quick start
 
+1. Install the plugin in Claude Code:
+
+   ```
+   /plugin marketplace add leonardotomascostadasilva/ai-plugins
+   /plugin install maestro@maestro
+   ```
+
+2. In each project, add an `## Agent skills` section to `CLAUDE.md` (see [Project configuration](#project-configuration)) and add `.scratch/` to `.gitignore`.
+3. Optionally copy this repository's [`.claude/settings.json`](.claude/settings.json) into the project (see [Permissions](#permissions)).
+4. Start with `/maestro:refine <what you want>`.
+
+## The flow
+
+| Stage | Type | What happens |
+| --- | --- | --- |
+| Refine | `/maestro:refine` | A relentless interview that also keeps the glossary and ADRs, then a spec and tracer-bullet tickets with their blocking edges, each approved by you before it is saved. Work too big for one session is mapped as decision tickets first. |
+| Implement | `/maestro:implement` | One ticket per conversation, the next ready one unless you name it. Red → green, one test at a time; failing tests or builds are fixed until the suite passes; then a commit and the ticket marked done. |
+| Review | `/maestro:review` | Once every ticket is done, in a fresh conversation: Claude Code's `/code-review --fix` on the whole branch, the fixes committed and the findings written to the review notes. |
+| PR | `/maestro:pr` | The branch pushed and a pull request opened to the default branch, with the spec's summary and the review notes. Never merged. |
+
+Every stage ends with three lines, `Done:`, `Next:` and `Open:`: what it left, the next stage to type, and anything waiting on you.
+
+### The agent
+
+To be led instead of typing each stage, start the session with the agent:
+
+```bash
+claude --agent maestro:maestro
 ```
-/plugin marketplace add leonardotomascostadasilva/ai-plugins
-/plugin install maestro@maestro
-```
 
-Then give each repository an `## Agent skills` section in its `CLAUDE.md`, which every skill reads. The skills hold no tracker details: paths, statuses, blocking and where the review notes go all come from the `### Issue tracker` part, so switching from local files to Jira is replacing that part. Without it, the skills stop and ask for it. Add `.scratch/` to `.gitignore` either way: it holds the review notes, and the local tracker.
+or set `"agent": "maestro:maestro"` in the project's `.claude/settings.json`. It reads the tracker, calls the skill for the stage the feature is at, and then asks you to `/clear` and say *continue*. Its prompt is the session's system prompt, so it survives `/clear`.
 
-Local tracker (the usual choice):
+### Why one stage per conversation
+
+A fresh context per stage keeps the tokens down. In a .NET test project (an abstract cron worker library), the whole flow used 5.5M tokens and $3.35, where an earlier design that ran tickets in one long-lived session used 8.2M tokens and $4.07.
+
+## What is inside
+
+You type `refine`, `implement`, `review` and `pr`, and `wayfinder` to map a large effort directly. The rest is loaded by them and hidden from the `/` menu:
+
+| Skill | Used by | Purpose |
+| --- | --- | --- |
+| `grilling` | refine, wayfinder | The interview: one question at a time, each with a recommended answer. |
+| `domain-modeling` | refine | Keeps `GLOSSARY.md` and the ADRs as decisions settle. |
+| `to-spec` | refine | Turns the conversation into a spec. |
+| `to-tickets` | refine | Splits the spec into tracer-bullet tickets with blocking edges. |
+| `wayfinder` | refine | Maps work too big for one session as decision tickets. |
+| `research` | wayfinder | Investigates a question against primary sources and saves the findings as a Markdown file. |
+| `prototype` | wayfinder | A throwaway C# console app that answers one design question. |
+| `tdd` | implement | Red → green, one vertical slice at a time. |
+| `codebase-design` | tdd | Vocabulary for deep modules, interfaces and seams. |
+| `csharp-tests` | tdd, in C# | One test class per production class, setup inside each test, `//Arrange` `//Act` `//Assert`, `Method_Scenario_Result` names, xUnit, NSubstitute and `FakeTimeProvider`. |
+
+## Project configuration
+
+Every skill reads the project's `CLAUDE.md`. The skills hold no tracker details of their own: paths, statuses, blocking and where the review notes go all come from its `### Issue tracker` section, so moving from local files to Jira means replacing only that section. Without it, the skills stop and ask for it.
+
+Start the section with `## Agent skills`, then pick one tracker.
+
+**Local tracker** (the usual choice; nothing is committed):
 
 ```markdown
 ### Issue tracker
@@ -26,7 +78,7 @@ Local markdown under `.scratch/`, which git ignores: never stage or commit it, a
 - **Wayfinding**: the map is `.scratch/<effort>/map.md` and its tickets are files in `.scratch/<effort>/issues/` with `Type:` (the `wayfinder:<type>` label), `Status:` (`open`, `claimed` or `closed`) and `Blocked by:` lines. A resolution comment is a `## Resolution` section; closing is `Status: closed`; the frontier is the open tickets whose blockers are all closed.
 ```
 
-Or Jira, filling in the placeholders:
+**Jira** (fill in the placeholders):
 
 ```markdown
 ### Issue tracker
@@ -39,7 +91,7 @@ Jira project `<KEY>`, reached through <the Atlassian connector | the `<cli>` CLI
 - **Wayfinding**: the map is an `<Epic>` labelled `wayfinder:map`, its tickets labelled `wayfinder:<type>`, blocking by "is blocked by" links. A resolution is a comment; closing is the Done status; the frontier is the open tickets whose blockers are all Done.
 ```
 
-Then, for both:
+Then, for either tracker:
 
 ```markdown
 ### Domain docs
@@ -51,50 +103,47 @@ Single context: `GLOSSARY.md` at the root and ADRs in `docs/adr/`.
 Work on a `feature/<feature-slug>` branch, never on the default branch: create it before the first commit of a feature. Pull requests go to the default branch and are never merged by an agent.
 ```
 
-Each project keeps its own rules in its `CLAUDE.md` and its permissions in `.claude/settings.json` (see Settings); the plugin ships neither.
+Add `.scratch/` to `.gitignore` with either tracker: it holds the review notes, and the local tracker.
 
-## Use
+## Permissions
 
-Type one stage per conversation and `/clear` between them. The spec, the tickets and the review notes live on the tracker, so `/clear` loses nothing.
+A plugin cannot ship permission rules, so each project keeps its own `.claude/settings.json`. This repository's [`.claude/settings.json`](.claude/settings.json) is a starting point to copy and adjust:
 
-| Stage | Skill | What you get |
-| --- | --- | --- |
-| Refine | `/maestro:refine` | A relentless interview (`grilling` with `domain-modeling`, which also writes the glossary and ADRs), then the spec (`to-spec`) and tracer-bullet tickets with their blocking edges (`to-tickets`), each approved by you. Work too big for one session goes through `wayfinder` first. |
-| Implement | `/maestro:implement` | One ticket per conversation, the next ready one unless you name it: `tdd` red → green, failures fixed until the suite passes, a commit and the ticket marked done. In C#, the tests follow `csharp-tests`. |
-| Review | `/maestro:review` | In a fresh conversation once every ticket is done: Claude Code's `/code-review --fix` on the branch, the fixes committed, the findings in the review notes. |
-| PR | `/maestro:pr` | The branch pushed and a pull request opened to the default branch, never merged. |
+- It allows read-only git commands.
+- It denies pushes to `main` or `master`, force pushes, `--no-verify`, `commit -n` and changing `core.hooksPath`.
+- It blocks reading `.env`, keys and `secrets/`.
 
-Each stage ends with three lines, `Done:`, `Next:` and `Open:`, that say what it left and which stage comes next.
+To also confine Bash to the project and let the network reach only listed domains, add a `sandbox` block; sandboxed commands then run without a prompt. Adjust the domains to the project's registries (for .NET, `api.nuget.org`). On Linux the sandbox needs `bubblewrap` and `socat`; without them Claude Code warns and runs unsandboxed.
 
-To be led instead of typing each stage, start the session with the agent: `claude --agent maestro:maestro`, or `"agent": "maestro:maestro"` in the project's `.claude/settings.json`. It reads the tracker, calls the skill for the stage the feature is at, and after it asks you to `/clear` and say *continue*. Its prompt is the session's system prompt, so it survives `/clear`.
+```json
+"sandbox": {
+  "enabled": true,
+  "autoAllowBashIfSandboxed": true,
+  "filesystem": {
+    "denyRead": ["./.env", "./.env.*", "~/.ssh", "~/.aws"]
+  },
+  "network": {
+    "allowedDomains": ["github.com", "api.github.com", "api.nuget.org"]
+  }
+}
+```
 
-Also typed: `/maestro:wayfinder`, to map a large effort directly. The rest is loaded by these and hidden from the `/` menu with `user-invocable: false`:
+A permission rule cannot tell which branch is checked out, so keeping commits off the default branch is the `### Git` rule in the project's `CLAUDE.md`.
 
-- `refine` calls `grilling`, `domain-modeling`, `to-spec` and `to-tickets`; `wayfinder` calls `research`, `prototype` and `grilling`;
-- `implement` calls `tdd`, which calls `codebase-design`;
-- Claude loads `csharp-tests` with `tdd` in C#.
+## Where the skills come from
 
-A fresh context per stage is what keeps the tokens down: in the .NET cron test, nine tickets in fresh sessions used 4.2M tokens where four tickets in a long-running factory used 6.9M.
+`refine`, `implement`, `review`, `pr`, `csharp-tests`, `prototype` and the `maestro` agent are ours. The other skills are derived from [mattpocock/skills](https://github.com/mattpocock/skills) at `6634aff`, with these changes:
 
-## Changes to the upstream skills
+- The hidden ones carry `user-invocable: false`.
+- `to-spec` and `to-tickets` can be called by the model, so `refine` can call them; they still ask before saving.
+- `to-spec`, `to-tickets` and `wayfinder` take the tracker only from the project's `CLAUDE.md`, instead of a setup skill.
+- The code examples in `tdd` and `codebase-design` are in C#, following `csharp-tests`; the text around them is unchanged.
 
-- `user-invocable: false` on the hidden ones, `to-spec`, `to-tickets` and `tdd` included.
-- `to-spec` and `to-tickets` lose `disable-model-invocation: true`, so `refine` can call them; they still ask before publishing.
-- `to-spec`, `to-tickets` and `wayfinder` read the tracker only from the project's `CLAUDE.md` and ask for that section instead of sending you to `/setup-matt-pocock-skills`.
-- The code examples in `tdd` (`tests.md`, `mocking.md`) and `codebase-design` are in C# (xUnit, NSubstitute, following `csharp-tests`) instead of TypeScript; the text around them is unchanged.
-- `prototype` is ours: a throwaway C# console app, where the upstream one builds HTML and UI prototypes.
-
-## Settings
-
-A plugin cannot ship permission rules, so put them in each project: copy this repository's [`.claude/settings.json`](.claude/settings.json) to the project's `.claude/settings.json` and adjust it. It allows read-only git commands, denies pushes to `main` or `master`, force pushes, `--no-verify`, `commit -n` and changing `core.hooksPath`, and blocks reading `.env`, keys and `secrets/`. Its `sandbox` block confines Bash to the project and lets network traffic reach only the listed domains; sandboxed commands run without a prompt (`autoAllowBashIfSandboxed`). On Linux the sandbox needs `bubblewrap` and `socat`; without them Claude Code warns and runs unsandboxed. A permission rule cannot tell which branch is checked out, so the branch rule is the project's: the `### Git` section of its `CLAUDE.md`.
-
-## Updating the skills
-
-Copy each upstream skill folder again from [mattpocock/skills](https://github.com/mattpocock/skills), leaving out `agents/` (Codex metadata) and the skills this plugin drops or replaces (`diagnosing-bugs`, `teach`, `prototype`), reapply the changes above, and update the commit at the top.
+To update them, copy each derived skill folder again from upstream (leaving out its `agents/` folder), reapply these changes, and update the commit above. Upstream's `diagnosing-bugs`, `teach` and `prototype` are not used.
 
 ## License
 
-MIT. `refine`, `implement`, `review`, `pr`, `csharp-tests`, `prototype` and the `maestro` agent are ours; every other skill is derived from Matt Pocock's [mattpocock/skills](https://github.com/mattpocock/skills), also MIT.
+MIT. The notice below covers this repository and the skills derived from mattpocock/skills.
 
 ```
 Copyright (c) 2026 leonardotomascostadasilva

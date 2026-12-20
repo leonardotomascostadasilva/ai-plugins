@@ -1,7 +1,7 @@
 {
   "name": "maestro",
   "version": "6.0.0",
-  "description": "Refine, implement test-first, review and open a PR, one stage per conversation, with local specs and tickets and C# test conventions.",
+  "description": "Refine, implement test-first, review and open a PR, one stage per conversation, with specs and tickets on your issue tracker and C# test conventions.",
   "author": {
     "name": "Maestro maintainers"
   }
