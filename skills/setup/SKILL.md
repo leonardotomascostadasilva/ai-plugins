@@ -6,7 +6,7 @@ disable-model-invocation: true
 
 # Setup
 
-Write or update the `## Agent skills` section of the repository's root `CLAUDE.md`. `to-spec`, `to-tickets`, `wayfinder` and the `maestro` agent hold no tracker details of their own: where specs, tickets and review notes go and how they are marked comes only from this section, so changing it here changes all of them. Change only that section; keep the rest of the file.
+Write or update the `## Agent skills` section of the repository's root `CLAUDE.md`. `refine`, `implement`, `review`, `pr`, `to-spec`, `to-tickets` and `wayfinder` hold no tracker details of their own: where specs, tickets and review notes go and how they are marked comes only from this section, so changing it here changes all of them. Change only that section; keep the rest of the file.
 
 1. Read `CLAUDE.md`, `.gitignore` and `.claude/settings.json` if they exist, and say in one line what is already configured.
 2. Ask, one question at a time, each with your suggestion:
