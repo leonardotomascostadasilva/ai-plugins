@@ -23,9 +23,13 @@ Local markdown files, never committed: one folder per feature at `.scratch/<feat
 ### Domain docs
 
 Single context: `GLOSSARY.md` at the root and ADRs in `docs/adr/`.
+
+### Git
+
+Work on a `feature/<feature-slug>` branch, never on the default branch: create it before the first commit of a feature. Pull requests go to the default branch and are never merged by an agent.
 ```
 
-Then add `.scratch/` to the repository's `.gitignore`. The pre-commit hook in [`templates/githooks/`](templates/githooks/) also refuses a commit that stages anything under `.scratch/`, even with `git add -f`.
+Then add `.scratch/` to the repository's `.gitignore`. Each project's rules live there, in its own `CLAUDE.md`, and its permissions in its own `.claude/settings.json` (below); the plugin ships neither.
 
 ## Use
 
@@ -75,10 +79,7 @@ A fresh context per stage is what keeps the tokens down: in the .NET cron test, 
 
 ## Settings
 
-A plugin cannot ship permission rules, so put them in each project:
-
-- Copy [`templates/settings.json`](templates/settings.json) to `.claude/settings.json` and adjust it. It allows read-only git commands, denies pushes to `main` or `master`, force pushes, `--no-verify`, `commit -n` and changing `core.hooksPath`, and blocks reading `.env`, keys and `secrets/`. Its `sandbox` block confines Bash to the project and lets network traffic reach only the listed domains; sandboxed commands run without a prompt (`autoAllowBashIfSandboxed`). On Linux the sandbox needs `bubblewrap` and `socat`; without them Claude Code warns and runs unsandboxed. This repository uses the same permissions in its own [`.claude/settings.json`](.claude/settings.json).
-- A permission rule cannot tell which branch is checked out, so a git hook refuses commits on the default branch, and commits that stage anything under `.scratch/`: copy [`templates/githooks/`](templates/githooks/) to `.githooks/` and run `git config core.hooksPath .githooks` once per clone. The settings deny `--no-verify`, so Claude cannot skip it. This repository ships it in [`.githooks/`](.githooks/).
+A plugin cannot ship permission rules, so put them in each project: copy [`templates/settings.json`](templates/settings.json) to `.claude/settings.json` and adjust it. It allows read-only git commands, denies pushes to `main` or `master`, force pushes, `--no-verify`, `commit -n` and changing `core.hooksPath`, and blocks reading `.env`, keys and `secrets/`. Its `sandbox` block confines Bash to the project and lets network traffic reach only the listed domains; sandboxed commands run without a prompt (`autoAllowBashIfSandboxed`). On Linux the sandbox needs `bubblewrap` and `socat`; without them Claude Code warns and runs unsandboxed. This repository uses the same permissions in its own [`.claude/settings.json`](.claude/settings.json). A permission rule cannot tell which branch is checked out, so the branch rule is the project's: the `### Git` section of its `CLAUDE.md`, as in the example above.
 
 ## Updating the skills
 
