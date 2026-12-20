@@ -3,12 +3,12 @@
   "owner": {
     "name": "Maestro maintainers"
   },
-  "description": "The Maestro engineering workflow for Claude Code.",
+  "description": "Matt Pocock's engineering skills for Claude Code, with C# test conventions.",
   "plugins": [
     {
       "name": "maestro",
       "source": "./",
-      "description": "The Maestro engineering workflow."
+      "description": "Matt Pocock's engineering skills, plus C# test conventions."
     }
   ]
 }

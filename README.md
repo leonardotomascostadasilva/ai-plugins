@@ -1,10 +1,8 @@
 # Maestro
 
-Skills, agents and one hook for Claude Code: refine → tasks → implement → verify → review → pr, with diagnose for bugs and factory to run approved tickets unattended.
+Matt Pocock's engineering skills for Claude Code, packaged as one plugin, plus C# test conventions. The skills are copied unchanged from [mattpocock/skills](https://github.com/mattpocock/skills) at `6634aff`; only `refine` and `csharp-tests` are ours, and the hidden skills gain one frontmatter line.
 
 ## Install
-
-The scripts need Python 3.9 or later on macOS or Linux.
 
 In Claude Code:
 
@@ -13,24 +11,50 @@ In Claude Code:
 /plugin install maestro@maestro
 ```
 
-Update later with `/plugin marketplace update maestro`.
+`to-spec`, `to-tickets` and `wayfinder` publish to an issue tracker. Here the tracker is always local markdown files under `.scratch/`, which git ignores and nobody commits. Put this in each repository's `CLAUDE.md`; without it they ask you to run Matt's `/setup-matt-pocock-skills`, which this plugin leaves out:
+
+```markdown
+## Agent skills
+
+### Issue tracker
+
+Local markdown files, never committed: one folder per feature at `.scratch/<feature-slug>/`, the spec at `spec.md`, one ticket per file at `issues/<NN>-<slug>.md` with a `Status:` line and a `Blocked by:` line. A wayfinder map is `.scratch/<effort>/map.md`. `.scratch/` is in `.gitignore`: never stage or commit it, and never publish to GitHub Issues or another tracker.
+
+### Domain docs
+
+Single context: `GLOSSARY.md` at the root and ADRs in `docs/adr/`.
+```
+
+Then add `.scratch/` to the repository's `.gitignore`. The pre-commit hook in [`templates/githooks/`](templates/githooks/) also refuses a commit that stages anything under `.scratch/`, even with `git add -f`.
 
 ## Use
 
-```sh
-claude --agent maestro:maestro
-```
+| Stage | Skills | What you get |
+| --- | --- | --- |
+| Refine | `/maestro:refine` | Picks the path by size: for work one session can hold, a relentless interview (`grilling` with `domain-modeling`) that also writes the glossary and ADRs; for bigger work, `wayfinder`, which maps it as decision tickets. You can still call `/maestro:wayfinder` directly. `wayfinder` maps work too big for one session as decision tickets. |
+| Spec | `/maestro:to-spec` | The conversation turned into `.scratch/<feature>/spec.md`. |
+| Tasks | `/maestro:to-tickets` | Tracer-bullet tickets in `.scratch/<feature>/issues/`, each with its blocking edges. |
+| Implement | `/maestro:tdd` | Red → green, one test at a time. In C#, Claude loads `csharp-tests` and the tests follow it. |
+| Review | Claude Code's `/code-review` | Configure what it checks in your `CLAUDE.md`. |
+| Bugs | `/maestro:diagnosing-bugs` | A feedback loop first, then the cause. |
+| Learn | `/maestro:teach` | Lessons, missions and learning records in your workspace. |
 
-The maestro agent picks one skill per stage and stops for your approvals. Each skill also works on its own (`/maestro:refine`, `/maestro:verify`, …).
+The skills you type are the seven above: `refine`, `wayfinder`, `to-spec`, `to-tickets`, `tdd`, `diagnosing-bugs` and `teach`. Six more are loaded by them and hidden from the `/` menu with `user-invocable: false`, the only line we add to Matt's text:
+- `refine` and `wayfinder` call `grilling`, `domain-modeling`, `research` and `prototype`;
+- `tdd` calls `codebase-design`;
+- Claude loads `csharp-tests` with `tdd` in C#.
 
-It works in windows, so no conversation grows past one stage: refine, tasks, one ticket, one diagnosis or the PR. At the end of each window it writes a handoff to the git directory and asks you to run `/clear` and say *continue*; the next window starts from the handoff, not from the old conversation.
+## Settings
 
-Once the tickets are approved, `/maestro:factory` runs them with no `/clear` at all: each ticket gets its own headless `claude -p` session for implement, verify and review, and the factory stops at the first one that is blocked or fails. Rerun the same command to resume. Headless sessions cannot answer permission prompts, so allow the project's build and test commands in your settings, or pass a permission mode after `--`.
+A plugin cannot ship permission rules, so put them in each project:
 
-Build and test commands run through `run.py` on their own: the plugin's hook rewrites a single `pytest`, `npm test`, `go test`, `dotnet test`, `cargo test`, `make` and the like into `python3 '<plugin>/skills/verify/scripts/run.py' <command>`, so Claude reads a short digest and the full output waits in a log under `.git/maestro-runs/`. Pipes, redirects, command lists, background runs and `--watch` or `--pdb` runs stay as they are. Set `MAESTRO_WRAP=0` to turn it off.
+- Copy [`templates/settings.json`](templates/settings.json) to `.claude/settings.json` and adjust it. It allows read-only git commands, denies pushes to `main` or `master`, force pushes, `--no-verify`, `commit -n` and changing `core.hooksPath`, and blocks reading `.env`, keys and `secrets/`. Its `sandbox` block confines Bash to the project and lets network traffic reach only the listed domains; sandboxed commands run without a prompt (`autoAllowBashIfSandboxed`). On Linux the sandbox needs `bubblewrap` and `socat`; without them Claude Code warns and runs unsandboxed. This repository uses the same permissions in its own [`.claude/settings.json`](.claude/settings.json).
+- A permission rule cannot tell which branch is checked out, so a git hook refuses commits on the default branch, and commits that stage anything under `.scratch/`: copy [`templates/githooks/`](templates/githooks/) to `.githooks/` and run `git config core.hooksPath .githooks` once per clone. The settings deny `--no-verify`, so Claude cannot skip it. This repository ships it in [`.githooks/`](.githooks/).
 
-The hook follows your permissions: it wraps a command only when an allow rule in your settings files (`~/.claude/settings.json`, the project's `.claude/settings.json` or `.claude/settings.local.json`) already permits it, or the session bypasses permissions, and no deny rule matches it. Anything else runs unwrapped through the normal flow, so the hook adds no prompt and grants nothing new. Rules passed with `--allowedTools` or `--disallowedTools` count too: the hook reads them from the arguments of the `claude` process that runs it.
+## Updating the skills
 
-Every document the skills write (ADRs, glossary, spec, tickets, PR body) starts from a scaffold in [`templates/`](templates/): copy it, replace each `{{placeholder}}`, keep the rest.
+Copy each skill folder again from [mattpocock/skills](https://github.com/mattpocock/skills), leaving out `agents/` (Codex metadata), add `user-invocable: false` back to the hidden ones, and update the commit above.
 
-Skills adapted from [Matt Pocock's skills](https://github.com/mattpocock/skills) (MIT, see `LICENSE-mattpocock`).
+## License
+
+MIT. Every skill except `refine` and `csharp-tests` is Matt Pocock's (MIT, see [`LICENSE-mattpocock`](LICENSE-mattpocock)).

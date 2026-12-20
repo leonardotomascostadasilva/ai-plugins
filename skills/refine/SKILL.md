@@ -1,13 +1,11 @@
 ---
 name: refine
-description: Turn a feature request into a concise specification. Maestro stage; only on request.
+description: Sharpen a request before building it, choosing by its size between a grilling interview and wayfinder. Use when the user brings an idea, a feature or a vague request to refine.
 ---
 
-Pick one mode and say which:
+Choose one path by the size of the work, say in one line which and why, then follow it. Ask the user only when the request leaves the size open.
 
-- [grilling](grilling.md): the default, for a plan that fits one session.
-- Grilling with docs: follow both [grilling](grilling.md) and [domain-modeling](domain-modeling.md), building the glossary and ADRs as you go.
-- [wayfinder](wayfinder.md): a huge chunk of work, more than one session can hold.
-- [to spec](spec.md): the conversation already settled it; synthesize without interviewing.
+- **One session can hold it**: one feature or change whose destination is clear enough to interview about. Call the Skill tool twice, for "grilling" and "domain-modeling": a relentless interview that also writes the glossary and ADRs as decisions settle.
+- **Too big for one session**: several features or areas, a destination still in fog, or decisions that wait on research or a prototype. Read [wayfinder](../wayfinder/SKILL.md) and follow it.
 
-Once grilling, with or without docs, settles, or a wayfinder map whose destination is a spec is done, finish with [to spec](spec.md). Publish it as an issue only once the user approves. Unless refinement only was asked, then offer the tasks skill to split that issue into sub-issues. Stop before implementation.
+If the grilling shows the work is bigger than one session, stop and switch to wayfinder; carry over what was already decided.
