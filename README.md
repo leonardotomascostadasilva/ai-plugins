@@ -39,7 +39,7 @@ For GitHub, say so instead: "GitHub Issues on this repository, through `gh`; blo
 | Bugs | `/maestro:diagnosing-bugs` | A feedback loop first, then the cause. |
 | Learn | `/maestro:teach` | Lessons, missions and learning records in your workspace. |
 
-The skills you type are the eight above. Six more are loaded by them and hidden from the `/` menu with `user-invocable: false`, the only line we add to Matt's text:
+The skills you type are the seven above: `refine`, `wayfinder`, `to-spec`, `to-tickets`, `tdd`, `diagnosing-bugs` and `teach`. Six more are loaded by them and hidden from the `/` menu with `user-invocable: false`, the only line we add to Matt's text:
 - `refine` and `wayfinder` call `grilling`, `domain-modeling`, `research` and `prototype`;
 - `tdd` calls `codebase-design`;
 - Claude loads `csharp-tests` with `tdd` in C#.
