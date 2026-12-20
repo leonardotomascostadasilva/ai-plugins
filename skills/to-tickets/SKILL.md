@@ -8,7 +8,7 @@ description: Break a plan, spec, or the current conversation into a set of trace
 
 Break a plan, spec, or conversation into a set of **tickets**: tracer-bullet vertical slices, each declaring the tickets that **block** it.
 
-The issue tracker is the `### Issue tracker` section of the project's `CLAUDE.md`: follow it for where things go, how they are marked and how blocking is expressed. If there is none, tell the user to run `/maestro:setup`.
+The issue tracker is the `### Issue tracker` section of the project's `CLAUDE.md`: follow it for where things go, how they are marked and how blocking is expressed. If there is none, tell the user to add one from the Maestro README's templates.
 
 ## Process
 

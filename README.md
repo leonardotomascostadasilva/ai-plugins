@@ -1,6 +1,6 @@
 # Maestro
 
-Refine a request, implement it test-first, review it and open a pull request, one stage per conversation. Most skills are copied from [mattpocock/skills](https://github.com/mattpocock/skills) at `6634aff`; `setup`, `refine`, `implement`, `review`, `pr`, `csharp-tests` and `prototype` are ours.
+Refine a request, implement it test-first, review it and open a pull request, one stage per conversation. Most skills are copied from [mattpocock/skills](https://github.com/mattpocock/skills) at `6634aff`; `refine`, `implement`, `review`, `pr`, `csharp-tests`, `prototype` and the `maestro` agent are ours.
 
 ## Install
 
@@ -11,13 +11,47 @@ In Claude Code:
 /plugin install maestro@maestro
 ```
 
-Then, in each repository, run `/maestro:setup`. It writes the `## Agent skills` section of the project's `CLAUDE.md`, which every skill reads:
+Then give each repository an `## Agent skills` section in its `CLAUDE.md`, which every skill reads. The skills hold no tracker details: paths, statuses, blocking and where the review notes go all come from the `### Issue tracker` part, so switching from local files to Jira is replacing that part. Without it, the skills stop and ask for it. Add `.scratch/` to `.gitignore` either way: it holds the review notes, and the local tracker.
 
-- **Issue tracker**: local markdown under `.scratch/` by default, which git ignores and nobody commits (setup adds it to `.gitignore`), or Jira. The skills hold no tracker details: paths, statuses, blocking and where the review notes go all come from this section. To switch to Jira later, run `/maestro:setup` again; only the tracker part changes. Without the section, the skills ask you to run setup.
-- **Domain docs**: `GLOSSARY.md` and `docs/adr/`.
-- **Git**: work on `feature/<feature-slug>`, pull requests to the default branch, never merged by an agent.
+Local tracker (the usual choice):
 
-It also offers to copy the [settings template](templates/settings.json) (see Settings). The plugin ships no project's rules: each project keeps them in its own `CLAUDE.md` and `.claude/settings.json`.
+```markdown
+### Issue tracker
+
+Local markdown under `.scratch/`, which git ignores: never stage or commit it, and never publish to another tracker.
+
+- **Spec**: `.scratch/<feature-slug>/spec.md`, with `Status: ready-for-agent` under its title.
+- **Tickets**: one file per ticket at `.scratch/<feature-slug>/issues/<NN>-<slug>.md`, numbered from `01` in dependency order, the number its id. `Status:` is `ready-for-agent` or `done`; `Blocked by:` lists the numbers it waits on; decisions and blockers for the next session go under `Notes:`.
+- **Review notes**: `.scratch/<feature-slug>/review.md`.
+- **Wayfinding**: the map is `.scratch/<effort>/map.md` and its tickets are files in `.scratch/<effort>/issues/` with `Type:` (the `wayfinder:<type>` label), `Status:` (`open`, `claimed` or `closed`) and `Blocked by:` lines. A resolution comment is a `## Resolution` section; closing is `Status: closed`; the frontier is the open tickets whose blockers are all closed.
+```
+
+Or Jira, filling in the placeholders:
+
+```markdown
+### Issue tracker
+
+Jira project `<KEY>`, reached through <the Atlassian connector | the `<cli>` CLI>.
+
+- **Spec**: an `<Epic>` labelled `ready-for-agent`.
+- **Tickets**: one `<Story>` per ticket under the epic, created in dependency order, its key its id. Ready is the `ready-for-agent` label; done is the Done status; blocking is the "is blocked by" link; decisions and blockers for the next session are comments.
+- **Review notes**: `.scratch/<feature-slug>/review.md`, local and never committed.
+- **Wayfinding**: the map is an `<Epic>` labelled `wayfinder:map`, its tickets labelled `wayfinder:<type>`, blocking by "is blocked by" links. A resolution is a comment; closing is the Done status; the frontier is the open tickets whose blockers are all Done.
+```
+
+Then, for both:
+
+```markdown
+### Domain docs
+
+Single context: `GLOSSARY.md` at the root and ADRs in `docs/adr/`.
+
+### Git
+
+Work on a `feature/<feature-slug>` branch, never on the default branch: create it before the first commit of a feature. Pull requests go to the default branch and are never merged by an agent.
+```
+
+Each project keeps its own rules in its `CLAUDE.md` and its permissions in `.claude/settings.json` (see Settings); the plugin ships neither.
 
 ## Use
 
@@ -32,7 +66,9 @@ Type one stage per conversation and `/clear` between them. The spec, the tickets
 
 Each stage ends with three lines, `Done:`, `Next:` and `Open:`, that say what it left and which stage comes next.
 
-Also typed: `/maestro:setup`, `/maestro:wayfinder` to map a large effort directly, and `/maestro:teach` for lessons, missions and learning records. The rest is loaded by these and hidden from the `/` menu with `user-invocable: false`:
+To be led instead of typing each stage, start the session with the agent: `claude --agent maestro:maestro`, or `"agent": "maestro:maestro"` in the project's `.claude/settings.json`. It reads the tracker, calls the skill for the stage the feature is at, and after it asks you to `/clear` and say *continue*. Its prompt is the session's system prompt, so it survives `/clear`.
+
+Also typed: `/maestro:wayfinder` to map a large effort directly, and `/maestro:teach` for lessons, missions and learning records. The rest is loaded by these and hidden from the `/` menu with `user-invocable: false`:
 
 - `refine` calls `grilling`, `domain-modeling`, `to-spec` and `to-tickets`; `wayfinder` calls `research`, `prototype` and `grilling`;
 - `implement` calls `tdd`, which calls `codebase-design`;
@@ -44,7 +80,7 @@ A fresh context per stage is what keeps the tokens down: in the .NET cron test, 
 
 - `user-invocable: false` on the hidden ones, `to-spec`, `to-tickets` and `tdd` included.
 - `to-spec` and `to-tickets` lose `disable-model-invocation: true`, so `refine` can call them; they still ask before publishing.
-- `to-spec`, `to-tickets` and `wayfinder` read the tracker only from the project's `CLAUDE.md` and point to `/maestro:setup` instead of `/setup-matt-pocock-skills`.
+- `to-spec`, `to-tickets` and `wayfinder` read the tracker only from the project's `CLAUDE.md` and ask for that section instead of sending you to `/setup-matt-pocock-skills`.
 - The code examples in `tdd` (`tests.md`, `mocking.md`) and `codebase-design` are in C# (xUnit, NSubstitute, following `csharp-tests`) instead of TypeScript; the text around them is unchanged.
 - `prototype` is ours: a throwaway C# console app, where the upstream one builds HTML and UI prototypes.
 
@@ -58,4 +94,4 @@ Copy each upstream skill folder again from [mattpocock/skills](https://github.co
 
 ## License
 
-MIT. Every skill except `setup`, `refine`, `implement`, `review`, `pr`, `csharp-tests` and `prototype` is Matt Pocock's (MIT, see [`LICENSE-mattpocock`](LICENSE-mattpocock)).
+MIT. Every skill except `refine`, `implement`, `review`, `pr`, `csharp-tests` and `prototype` is Matt Pocock's (MIT, see [`LICENSE-mattpocock`](LICENSE-mattpocock)).

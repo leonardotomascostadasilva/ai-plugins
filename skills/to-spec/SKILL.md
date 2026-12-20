@@ -6,7 +6,7 @@ description: "Turn the current conversation into a spec and publish it to the pr
 
 This skill takes the current conversation context and codebase understanding and produces a spec. Do NOT interview the user; just synthesize what you already know.
 
-The issue tracker is the `### Issue tracker` section of the project's `CLAUDE.md`: follow it for where things go, how they are marked and how blocking is expressed. If there is none, tell the user to run `/maestro:setup`.
+The issue tracker is the `### Issue tracker` section of the project's `CLAUDE.md`: follow it for where things go, how they are marked and how blocking is expressed. If there is none, tell the user to add one from the Maestro README's templates.
 
 ## Process
 

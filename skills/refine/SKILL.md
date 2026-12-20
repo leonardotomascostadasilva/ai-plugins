@@ -3,7 +3,7 @@ name: refine
 description: Turn a request into an approved spec and tickets on the project's tracker, choosing by its size between a grilling interview and wayfinder. Use when the user brings an idea, a feature or a vague request; the first stage, before implement.
 ---
 
-Read the `### Issue tracker` section of the project's `CLAUDE.md`; without it, tell the user to run `/maestro:setup` and stop.
+Read the `### Issue tracker` section of the project's `CLAUDE.md`; without it, tell the user to add one from the Maestro README's templates and stop.
 
 Choose one path by the size of the work, say in one line which and why, then follow it. Ask the user only when the request leaves the size open.
 
