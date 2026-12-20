@@ -1,7 +1,7 @@
 {
   "name": "maestro",
-  "version": "5.0.0",
-  "description": "Matt Pocock's engineering skills (grilling, wayfinder, to-spec, to-tickets, tdd, diagnosing-bugs, teach) plus C# test conventions.",
+  "version": "6.0.0",
+  "description": "Refine, implement test-first, review and open a PR, one stage per conversation, with specs and tickets on your issue tracker and C# test conventions.",
   "author": {
     "name": "Maestro maintainers"
   }

@@ -4,14 +4,21 @@
 
 **Integration-style**: Test through real interfaces, not mocks of internal parts.
 
-```typescript
+```csharp
 // GOOD: Tests observable behavior
-test("user can checkout with valid cart", async () => {
-  const cart = createCart();
-  cart.add(product);
-  const result = await checkout(cart, paymentMethod);
-  expect(result.status).toBe("confirmed");
-});
+[Fact]
+public async Task CheckoutAsync_ValidCart_IsConfirmed() {
+    //Arrange
+    var cart = new Cart();
+    cart.Add(new Product("book", 10m));
+    var checkout = new Checkout(new FakePaymentGateway());
+
+    //Act
+    var result = await checkout.CheckoutAsync(cart);
+
+    //Assert
+    Assert.Equal(CheckoutStatus.Confirmed, result.Status);
+}
 ```
 
 Characteristics:
@@ -26,13 +33,21 @@ Characteristics:
 
 **Implementation-detail tests**: Coupled to internal structure.
 
-```typescript
+```csharp
 // BAD: Tests implementation details
-test("checkout calls paymentService.process", async () => {
-  const mockPayment = jest.mock(paymentService);
-  await checkout(cart, payment);
-  expect(mockPayment.process).toHaveBeenCalledWith(cart.total);
-});
+[Fact]
+public async Task CheckoutAsync_ValidCart_CallsProcessOnPaymentService() {
+    //Arrange
+    var cart = new Cart();
+    var paymentService = Substitute.For<IPaymentService>();
+    var checkout = new Checkout(paymentService);
+
+    //Act
+    await checkout.CheckoutAsync(cart);
+
+    //Assert
+    await paymentService.Received(1).ProcessAsync(cart.Total);
+}
 ```
 
 Red flags:
@@ -44,34 +59,63 @@ Red flags:
 - Test name describes HOW not WHAT
 - Verifying through external means instead of interface
 
-```typescript
+```csharp
 // BAD: Bypasses interface to verify
-test("createUser saves to database", async () => {
-  await createUser({ name: "Alice" });
-  const row = await db.query("SELECT * FROM users WHERE name = ?", ["Alice"]);
-  expect(row).toBeDefined();
-});
+[Fact]
+public async Task CreateUserAsync_NewName_SavesRow() {
+    //Arrange
+    var users = new UserService(db);
+
+    //Act
+    await users.CreateUserAsync("Alice");
+
+    //Assert
+    var row = await db.QuerySingleOrDefaultAsync<UserRow>("SELECT * FROM users WHERE name = @name", new { name = "Alice" });
+    Assert.NotNull(row);
+}
 
 // GOOD: Verifies through interface
-test("createUser makes user retrievable", async () => {
-  const user = await createUser({ name: "Alice" });
-  const retrieved = await getUser(user.id);
-  expect(retrieved.name).toBe("Alice");
-});
+[Fact]
+public async Task CreateUserAsync_NewName_UserIsRetrievable() {
+    //Arrange
+    var users = new UserService(db);
+
+    //Act
+    var user = await users.CreateUserAsync("Alice");
+
+    //Assert
+    var retrieved = await users.GetUserAsync(user.Id);
+    Assert.Equal("Alice", retrieved.Name);
+}
 ```
 
 **Tautological tests**: Expected value restates the implementation, so the test passes by construction.
 
-```typescript
+```csharp
 // BAD: Expected value is recomputed the way the code computes it
-test("calculateTotal sums line items", () => {
-  const items = [{ price: 10 }, { price: 5 }];
-  const expected = items.reduce((sum, i) => sum + i.price, 0);
-  expect(calculateTotal(items)).toBe(expected);
-});
+[Fact]
+public void CalculateTotal_TwoItems_SumsPrices() {
+    //Arrange
+    LineItem[] items = [new(10m), new(5m)];
+    var expected = items.Sum(item => item.Price);
+
+    //Act
+    var total = Order.CalculateTotal(items);
+
+    //Assert
+    Assert.Equal(expected, total);
+}
 
 // GOOD: Expected value is an independent, known literal
-test("calculateTotal sums line items", () => {
-  expect(calculateTotal([{ price: 10 }, { price: 5 }])).toBe(15);
-});
+[Fact]
+public void CalculateTotal_TwoItems_SumsPrices() {
+    //Arrange
+    LineItem[] items = [new(10m), new(5m)];
+
+    //Act
+    var total = Order.CalculateTotal(items);
+
+    //Assert
+    Assert.Equal(15m, total);
+}
 ```

@@ -1,60 +1,169 @@
 # Maestro
 
-Matt Pocock's engineering skills for Claude Code, packaged as one plugin, plus C# test conventions. The skills are copied unchanged from [mattpocock/skills](https://github.com/mattpocock/skills) at `6634aff`; only `refine` and `csharp-tests` are ours, and the hidden skills gain one frontmatter line.
+A Claude Code plugin that takes a feature from a vague request to a pull request in four stages: **refine**, **implement**, **review** and **pr**. Each stage runs in its own conversation, with `/clear` in between, so no conversation carries more context than one stage needs. The spec, the tickets and the review notes live on your issue tracker, so clearing loses nothing.
 
-## Install
+Tests are written test-first, and C# tests follow fixed house conventions.
 
-In Claude Code:
+## Quick start
 
+1. Install the plugin in Claude Code:
+
+   ```
+   /plugin marketplace add leonardotomascostadasilva/ai-plugins
+   /plugin install maestro@maestro
+   ```
+
+2. In each project, add an `## Agent skills` section to `CLAUDE.md` (see [Project configuration](#project-configuration)) and add `.scratch/` to `.gitignore`.
+3. Optionally copy this repository's [`.claude/settings.json`](.claude/settings.json) into the project (see [Permissions](#permissions)).
+4. Start with `/maestro:refine <what you want>`.
+
+## The flow
+
+| Stage | Type | What happens |
+| --- | --- | --- |
+| Refine | `/maestro:refine` | A relentless interview that also keeps the glossary and ADRs, then a spec and tracer-bullet tickets with their blocking edges, each approved by you before it is saved. Work too big for one session is mapped as decision tickets first. |
+| Implement | `/maestro:implement` | One ticket per conversation, the next ready one unless you name it. Red → green, one test at a time; failing tests or builds are fixed until the suite passes; then a commit and the ticket marked done. |
+| Review | `/maestro:review` | Once every ticket is done, in a fresh conversation: Claude Code's `/code-review --fix` on the whole branch, the fixes committed and the findings written to the review notes. |
+| PR | `/maestro:pr` | The branch pushed and a pull request opened to the default branch, with the spec's summary and the review notes. Never merged. |
+
+Every stage ends with three lines, `Done:`, `Next:` and `Open:`: what it left, the next stage to type, and anything waiting on you.
+
+### The agent
+
+To be led instead of typing each stage, start the session with the agent:
+
+```bash
+claude --agent maestro:flow
 ```
-/plugin marketplace add leonardotomascostadasilva/ai-plugins
-/plugin install maestro@maestro
-```
 
-`to-spec`, `to-tickets` and `wayfinder` publish to an issue tracker. Here the tracker is always local markdown files under `.scratch/`, which git ignores and nobody commits. Put this in each repository's `CLAUDE.md`; without it they ask you to run Matt's `/setup-matt-pocock-skills`, which this plugin leaves out:
+or set `"agent": "maestro:flow"` in the project's `.claude/settings.json`. It reads the tracker, calls the skill for the stage the feature is at, and then asks you to `/clear` and say *continue*. Its prompt is the session's system prompt, so it survives `/clear`.
+
+### Why one stage per conversation
+
+A fresh context per stage keeps the tokens down. In a .NET test project (an abstract cron worker library), the whole flow used 5.5M tokens and $3.35, where an earlier design that ran tickets in one long-lived session used 8.2M tokens and $4.07.
+
+## What is inside
+
+You type `refine`, `implement`, `review` and `pr`, and `wayfinder` to map a large effort directly. The rest is loaded by them and hidden from the `/` menu:
+
+| Skill | Used by | Purpose |
+| --- | --- | --- |
+| `grilling` | refine, wayfinder | The interview: one question at a time, each with a recommended answer. |
+| `domain-modeling` | refine | Keeps `GLOSSARY.md` and the ADRs as decisions settle. |
+| `to-spec` | refine | Turns the conversation into a spec. |
+| `to-tickets` | refine | Splits the spec into tracer-bullet tickets with blocking edges. |
+| `wayfinder` | refine | Maps work too big for one session as decision tickets. |
+| `research` | wayfinder | Investigates a question against primary sources and saves the findings as a Markdown file. |
+| `prototype` | wayfinder | A throwaway C# console app that answers one design question. |
+| `tdd` | implement | Red → green, one vertical slice at a time. |
+| `codebase-design` | tdd | Vocabulary for deep modules, interfaces and seams. |
+| `csharp-tests` | tdd, in C# | One test class per production class, setup inside each test, `//Arrange` `//Act` `//Assert`, `Method_Scenario_Result` names, xUnit, NSubstitute and `FakeTimeProvider`. |
+
+## Project configuration
+
+Every skill reads the project's `CLAUDE.md`. The skills hold no tracker details of their own: paths, statuses, blocking and where the review notes go all come from its `### Issue tracker` section, so moving from local files to Jira means replacing only that section. Without it, the skills stop and ask for it.
+
+Start the section with `## Agent skills`, then pick one tracker.
+
+**Local tracker** (the usual choice; nothing is committed):
 
 ```markdown
-## Agent skills
-
 ### Issue tracker
 
-Local markdown files, never committed: one folder per feature at `.scratch/<feature-slug>/`, the spec at `spec.md`, one ticket per file at `issues/<NN>-<slug>.md` with a `Status:` line and a `Blocked by:` line. A wayfinder map is `.scratch/<effort>/map.md`. `.scratch/` is in `.gitignore`: never stage or commit it, and never publish to GitHub Issues or another tracker.
+Local markdown under `.scratch/`, which git ignores: never stage or commit it, and never publish to another tracker.
 
+- **Spec**: `.scratch/<feature-slug>/spec.md`, with `Status: ready-for-agent` under its title.
+- **Tickets**: one file per ticket at `.scratch/<feature-slug>/issues/<NN>-<slug>.md`, numbered from `01` in dependency order, the number its id. `Status:` is `ready-for-agent` or `done`; `Blocked by:` lists the numbers it waits on; decisions and blockers for the next session go under `Notes:`.
+- **Review notes**: `.scratch/<feature-slug>/review.md`.
+- **Wayfinding**: the map is `.scratch/<effort>/map.md` and its tickets are files in `.scratch/<effort>/issues/` with `Type:` (the `wayfinder:<type>` label), `Status:` (`open`, `claimed` or `closed`) and `Blocked by:` lines. A resolution comment is a `## Resolution` section; closing is `Status: closed`; the frontier is the open tickets whose blockers are all closed.
+```
+
+**Jira** (fill in the placeholders):
+
+```markdown
+### Issue tracker
+
+Jira project `<KEY>`, reached through <the Atlassian connector | the `<cli>` CLI>.
+
+- **Spec**: an `<Epic>` labelled `ready-for-agent`.
+- **Tickets**: one `<Story>` per ticket under the epic, created in dependency order, its key its id. Ready is the `ready-for-agent` label; done is the Done status; blocking is the "is blocked by" link; decisions and blockers for the next session are comments.
+- **Review notes**: `.scratch/<feature-slug>/review.md`, local and never committed.
+- **Wayfinding**: the map is an `<Epic>` labelled `wayfinder:map`, its tickets labelled `wayfinder:<type>`, blocking by "is blocked by" links. A resolution is a comment; closing is the Done status; the frontier is the open tickets whose blockers are all Done.
+```
+
+Then, for either tracker:
+
+```markdown
 ### Domain docs
 
 Single context: `GLOSSARY.md` at the root and ADRs in `docs/adr/`.
+
+### Git
+
+Work on a `feature/<feature-slug>` branch, never on the default branch: create it before the first commit of a feature. Pull requests go to the default branch and are never merged by an agent.
 ```
 
-Then add `.scratch/` to the repository's `.gitignore`. The pre-commit hook in [`templates/githooks/`](templates/githooks/) also refuses a commit that stages anything under `.scratch/`, even with `git add -f`.
+Add `.scratch/` to `.gitignore` with either tracker: it holds the review notes, and the local tracker.
 
-## Use
+## Permissions
 
-| Stage | Skills | What you get |
-| --- | --- | --- |
-| Refine | `/maestro:refine` | Picks the path by size: for work one session can hold, a relentless interview (`grilling` with `domain-modeling`) that also writes the glossary and ADRs; for bigger work, `wayfinder`, which maps it as decision tickets. You can still call `/maestro:wayfinder` directly. `wayfinder` maps work too big for one session as decision tickets. |
-| Spec | `/maestro:to-spec` | The conversation turned into `.scratch/<feature>/spec.md`. |
-| Tasks | `/maestro:to-tickets` | Tracer-bullet tickets in `.scratch/<feature>/issues/`, each with its blocking edges. |
-| Implement | `/maestro:tdd` | Red → green, one test at a time. In C#, Claude loads `csharp-tests` and the tests follow it. |
-| Review | Claude Code's `/code-review` | Configure what it checks in your `CLAUDE.md`. |
-| Bugs | `/maestro:diagnosing-bugs` | A feedback loop first, then the cause. |
-| Learn | `/maestro:teach` | Lessons, missions and learning records in your workspace. |
+A plugin cannot ship permission rules, so each project keeps its own `.claude/settings.json`. This repository's [`.claude/settings.json`](.claude/settings.json) is a starting point to copy and adjust:
 
-The skills you type are the seven above: `refine`, `wayfinder`, `to-spec`, `to-tickets`, `tdd`, `diagnosing-bugs` and `teach`. Six more are loaded by them and hidden from the `/` menu with `user-invocable: false`, the only line we add to Matt's text:
-- `refine` and `wayfinder` call `grilling`, `domain-modeling`, `research` and `prototype`;
-- `tdd` calls `codebase-design`;
-- Claude loads `csharp-tests` with `tdd` in C#.
+- It allows read-only git commands.
+- It denies pushes to `main` or `master`, force pushes, `--no-verify`, `commit -n` and changing `core.hooksPath`.
+- It blocks reading `.env`, keys and `secrets/`.
 
-## Settings
+To also confine Bash to the project and let the network reach only listed domains, add a `sandbox` block; sandboxed commands then run without a prompt. Adjust the domains to the project's registries (for .NET, `api.nuget.org`). On Linux the sandbox needs `bubblewrap` and `socat`; without them Claude Code warns and runs unsandboxed.
 
-A plugin cannot ship permission rules, so put them in each project:
+```json
+"sandbox": {
+  "enabled": true,
+  "autoAllowBashIfSandboxed": true,
+  "filesystem": {
+    "denyRead": ["./.env", "./.env.*", "~/.ssh", "~/.aws"]
+  },
+  "network": {
+    "allowedDomains": ["github.com", "api.github.com", "api.nuget.org"]
+  }
+}
+```
 
-- Copy [`templates/settings.json`](templates/settings.json) to `.claude/settings.json` and adjust it. It allows read-only git commands, denies pushes to `main` or `master`, force pushes, `--no-verify`, `commit -n` and changing `core.hooksPath`, and blocks reading `.env`, keys and `secrets/`. Its `sandbox` block confines Bash to the project and lets network traffic reach only the listed domains; sandboxed commands run without a prompt (`autoAllowBashIfSandboxed`). On Linux the sandbox needs `bubblewrap` and `socat`; without them Claude Code warns and runs unsandboxed. This repository uses the same permissions in its own [`.claude/settings.json`](.claude/settings.json).
-- A permission rule cannot tell which branch is checked out, so a git hook refuses commits on the default branch, and commits that stage anything under `.scratch/`: copy [`templates/githooks/`](templates/githooks/) to `.githooks/` and run `git config core.hooksPath .githooks` once per clone. The settings deny `--no-verify`, so Claude cannot skip it. This repository ships it in [`.githooks/`](.githooks/).
+A permission rule cannot tell which branch is checked out, so keeping commits off the default branch is the `### Git` rule in the project's `CLAUDE.md`.
 
-## Updating the skills
+## Where the skills come from
 
-Copy each skill folder again from [mattpocock/skills](https://github.com/mattpocock/skills), leaving out `agents/` (Codex metadata), add `user-invocable: false` back to the hidden ones, and update the commit above.
+`refine`, `implement`, `review`, `pr`, `csharp-tests`, `prototype` and the `flow` agent are ours. The other skills are derived from [mattpocock/skills](https://github.com/mattpocock/skills) at `6634aff`, with these changes:
+
+- The hidden ones carry `user-invocable: false`.
+- `to-spec` and `to-tickets` can be called by the model, so `refine` can call them; they still ask before saving.
+- `to-spec`, `to-tickets` and `wayfinder` take the tracker only from the project's `CLAUDE.md`, instead of a setup skill.
+- The code examples in `tdd` and `codebase-design` are in C#, following `csharp-tests`; the text around them is unchanged.
+
+To update them, copy each derived skill folder again from upstream (leaving out its `agents/` folder), reapply these changes, and update the commit above. Upstream's `diagnosing-bugs`, `teach` and `prototype` are not used.
 
 ## License
 
-MIT. Every skill except `refine` and `csharp-tests` is Matt Pocock's (MIT, see [`LICENSE-mattpocock`](LICENSE-mattpocock)).
+MIT. The notice below covers this repository and the skills derived from mattpocock/skills.
+
+```
+Copyright (c) 2026 leonardotomascostadasilva
+Copyright (c) 2026 Matt Pocock
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+```

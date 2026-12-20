@@ -1,12 +1,12 @@
 ---
 name: to-spec
-description: "Turn the current conversation into a spec and publish it to the project issue tracker: no interview, just synthesis of what you've already discussed."
-disable-model-invocation: true
+user-invocable: false
+description: "Turn the current conversation into a spec and publish it to the project's issue tracker: no interview, just synthesis of what you've already discussed."
 ---
 
 This skill takes the current conversation context and codebase understanding and produces a spec. Do NOT interview the user; just synthesize what you already know.
 
-The issue tracker and triage label vocabulary should have been provided to you. If not, tell the user to run `/setup-matt-pocock-skills`.
+The issue tracker is the `### Issue tracker` section of the project's `CLAUDE.md`: follow it for where things go, how they are marked and how blocking is expressed. If there is none, tell the user to add one from the Maestro README's templates.
 
 ## Process
 
@@ -16,7 +16,7 @@ The issue tracker and triage label vocabulary should have been provided to you. 
 
 Check with the user that these seams match their expectations.
 
-3. Write the spec using the template below, then publish it to the project issue tracker. Apply the `ready-for-agent` triage label - no need for additional triage.
+3. Write the spec using the template below and publish it to the tracker, marked ready for an agent - no need for additional triage.
 
 <spec-template>
 
