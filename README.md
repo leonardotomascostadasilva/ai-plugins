@@ -1,6 +1,6 @@
 # Maestro
 
-Matt Pocock's engineering skills for Claude Code, packaged as one plugin, plus C# test conventions. The skills are copied unchanged from [mattpocock/skills](https://github.com/mattpocock/skills) at `6634aff`; only `csharp-tests` is ours.
+Matt Pocock's engineering skills for Claude Code, packaged as one plugin, plus C# test conventions. The skills are copied unchanged from [mattpocock/skills](https://github.com/mattpocock/skills) at `6634aff`; only `csharp-tests` is ours. One is renamed: `refine` is Matt's `grill-with-docs`, with only its `name` changed.
 
 ## Install
 
@@ -17,7 +17,7 @@ Then run `/maestro:setup-matt-pocock-skills` once per repository. It records whe
 
 | Stage | Skills | What you get |
 | --- | --- | --- |
-| Refine | `/maestro:grill-me`, `/maestro:grill-with-docs`, `/maestro:wayfinder` | A relentless interview that sharpens the plan. `grill-with-docs` also writes the glossary and ADRs. `wayfinder` maps work too big for one session as decision tickets. |
+| Refine | `/maestro:refine`, `/maestro:grill-me`, `/maestro:wayfinder` | A relentless interview that sharpens the plan. `refine` also writes the glossary and ADRs. `wayfinder` maps work too big for one session as decision tickets. |
 | Spec | `/maestro:to-spec` | The conversation turned into a spec on your tracker. |
 | Tasks | `/maestro:to-tickets` | Tracer-bullet tickets, each with its blocking edges. |
 | Implement | `/maestro:tdd`, `/maestro:csharp-tests` | Red → green, one test at a time. In C#, the tests follow `csharp-tests`. |
@@ -36,7 +36,7 @@ A plugin cannot ship permission rules, so put them in each project:
 
 ## Updating the skills
 
-Copy each skill folder again from [mattpocock/skills](https://github.com/mattpocock/skills), leaving out `agents/` (Codex metadata), and update the commit above.
+Copy each skill folder again from [mattpocock/skills](https://github.com/mattpocock/skills), leaving out `agents/` (Codex metadata), and update the commit above. Copy `grill-with-docs` into `skills/refine/` and set its `name:` to `refine`.
 
 ## License
 
