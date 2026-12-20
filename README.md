@@ -11,29 +11,29 @@ In Claude Code:
 /plugin install maestro@maestro
 ```
 
-`to-spec`, `to-tickets` and `wayfinder` publish to your issue tracker, so tell them where it is in each repository's `CLAUDE.md`. Without it they ask you to run Matt's `/setup-matt-pocock-skills`, which this plugin leaves out. For local files:
+`to-spec`, `to-tickets` and `wayfinder` publish to an issue tracker. Here the tracker is always local markdown files under `.scratch/`, which git ignores and nobody commits. Put this in each repository's `CLAUDE.md`; without it they ask you to run Matt's `/setup-matt-pocock-skills`, which this plugin leaves out:
 
 ```markdown
 ## Agent skills
 
 ### Issue tracker
 
-Local markdown files: one folder per feature at `.scratch/<feature-slug>/`, the spec at `spec.md`, one ticket per file at `issues/<NN>-<slug>.md` with a `Status:` line and a `Blocked by:` line. A wayfinder map is `.scratch/<effort>/map.md`.
+Local markdown files, never committed: one folder per feature at `.scratch/<feature-slug>/`, the spec at `spec.md`, one ticket per file at `issues/<NN>-<slug>.md` with a `Status:` line and a `Blocked by:` line. A wayfinder map is `.scratch/<effort>/map.md`. `.scratch/` is in `.gitignore`: never stage or commit it, and never publish to GitHub Issues or another tracker.
 
 ### Domain docs
 
 Single context: `GLOSSARY.md` at the root and ADRs in `docs/adr/`.
 ```
 
-For GitHub, say so instead: "GitHub Issues on this repository, through `gh`; blocking with native issue dependencies."
+Then add `.scratch/` to the repository's `.gitignore`. The pre-commit hook in [`templates/githooks/`](templates/githooks/) also refuses a commit that stages anything under `.scratch/`, even with `git add -f`.
 
 ## Use
 
 | Stage | Skills | What you get |
 | --- | --- | --- |
 | Refine | `/maestro:refine` | Picks the path by size: for work one session can hold, a relentless interview (`grilling` with `domain-modeling`) that also writes the glossary and ADRs; for bigger work, `wayfinder`, which maps it as decision tickets. You can still call `/maestro:wayfinder` directly. `wayfinder` maps work too big for one session as decision tickets. |
-| Spec | `/maestro:to-spec` | The conversation turned into a spec on your tracker. |
-| Tasks | `/maestro:to-tickets` | Tracer-bullet tickets, each with its blocking edges. |
+| Spec | `/maestro:to-spec` | The conversation turned into `.scratch/<feature>/spec.md`. |
+| Tasks | `/maestro:to-tickets` | Tracer-bullet tickets in `.scratch/<feature>/issues/`, each with its blocking edges. |
 | Implement | `/maestro:tdd` | Red → green, one test at a time. In C#, Claude loads `csharp-tests` and the tests follow it. |
 | Review | Claude Code's `/code-review` | Configure what it checks in your `CLAUDE.md`. |
 | Bugs | `/maestro:diagnosing-bugs` | A feedback loop first, then the cause. |
@@ -49,7 +49,7 @@ The skills you type are the seven above: `refine`, `wayfinder`, `to-spec`, `to-t
 A plugin cannot ship permission rules, so put them in each project:
 
 - Copy [`templates/settings.json`](templates/settings.json) to `.claude/settings.json` and adjust it. It allows read-only git commands, denies pushes to `main` or `master`, force pushes, `--no-verify`, `commit -n` and changing `core.hooksPath`, and blocks reading `.env`, keys and `secrets/`. Its `sandbox` block confines Bash to the project and lets network traffic reach only the listed domains; sandboxed commands run without a prompt (`autoAllowBashIfSandboxed`). On Linux the sandbox needs `bubblewrap` and `socat`; without them Claude Code warns and runs unsandboxed. This repository uses the same permissions in its own [`.claude/settings.json`](.claude/settings.json).
-- A permission rule cannot tell which branch is checked out, so a git hook refuses commits on the default branch: copy [`templates/githooks/`](templates/githooks/) to `.githooks/` and run `git config core.hooksPath .githooks` once per clone. The settings deny `--no-verify`, so Claude cannot skip it. This repository ships it in [`.githooks/`](.githooks/).
+- A permission rule cannot tell which branch is checked out, so a git hook refuses commits on the default branch, and commits that stage anything under `.scratch/`: copy [`templates/githooks/`](templates/githooks/) to `.githooks/` and run `git config core.hooksPath .githooks` once per clone. The settings deny `--no-verify`, so Claude cannot skip it. This repository ships it in [`.githooks/`](.githooks/).
 
 ## Updating the skills
 
