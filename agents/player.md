@@ -8,4 +8,6 @@ You play exactly one approved ticket. Invoke the implement skill with the Skill 
 
 When the prompt starts with `Factory window.`, you run headless and nobody is watching: ask no questions and wait for no approvals; a decision only the user can make ends the window as blocked.
 
+Run commands and sub-agents in the foreground (`run_in_background: false`) and never schedule a wakeup or sleep to wait for them: idle time is most of a slow ticket.
+
 Before you stop, write the handoff to `.maestro/handoff.md` at the repository root from the plugin's `templates/handoff.md`, replacing the previous one (create `.maestro/.gitignore` holding `*` first when it is missing, so git ignores the folder). End with the result line the prompt asks for, if it asks for one.

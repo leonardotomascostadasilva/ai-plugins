@@ -158,8 +158,9 @@ class Ledger:
 def run_session(prompt, claude_args, root, log, timeout):
     """Runs one headless session. Returns a dict with status, reason, cost,
     session, tokens and limits (the last rate-limit reading, or None)."""
+    # A wakeup leaves the session idle for minutes waiting on work that already ended.
     cmd = ["claude", "-p", prompt, "--agent", "maestro:player", "--output-format", "stream-json",
-           "--verbose", *claude_args]
+           "--verbose", "--disallowedTools", "ScheduleWakeup", *claude_args]
     proc = subprocess.Popen(cmd, cwd=root, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE,
                             stderr=subprocess.PIPE, text=True, start_new_session=True)
     try:

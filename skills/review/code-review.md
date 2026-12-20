@@ -65,7 +65,7 @@ When the checks ran (exit 0 or 1), list the settled rule IDs it printed in the S
 
 ### 4. Spawn both sub-agents in parallel
 
-Issue both sub-agent calls together, in the foreground, and aggregate the reports they return.
+Issue both sub-agent calls together in one message, each with `run_in_background: false`, so their reports come back as the calls' results; then aggregate them. Never wait for a sub-agent with a wakeup, a sleep or a poll: a background start leaves the session idle long after the reports are ready.
 
 **Standards sub-agent prompt** should include:
 
