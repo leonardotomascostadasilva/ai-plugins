@@ -57,13 +57,12 @@ WEEK = 7 * 24 * 3600
 RESULT = re.compile(r"^[\s*`>]*MAESTRO-RESULT:\s*(done|blocked|failed)\b[\s:—-]*(.*?)[\s*`]*$", re.M)
 CHECKS_FENCE = re.compile(r"^ {0,3}(`{3,}|~{3,})[ \t]*checks\b", re.M)
 ISSUE = re.compile(r"^#?(\d+)$")
-HANDOFF = re.compile(r"^[\s*`>]*MAESTRO-HANDOFF[\s*`]*\n(.*?)\n[\s*`>]*MAESTRO-HANDOFF-END[\s*`]*$", re.M | re.S)
 
 PROMPT = """Factory window. Ticket: {ticket}
 
 The ticket is approved and you are authorized to implement it on the current branch ({branch}). Run implement, verify and review for this ticket only, following your skills; fix what verify or review finds and commit the fixes. Do not open a pull request. Criteria marked (manual) are for a person: list them under Open in the handoff; they do not block.
 
-Do not write the handoff file: Claude Code refuses writes under .git in this window. Put the handoff in your reply instead, from the plugin's templates/handoff.md, between a line MAESTRO-HANDOFF and a line MAESTRO-HANDOFF-END; the factory saves it. Then end your reply with exactly one last line:
+Write the handoff to .maestro/handoff.md, then end your reply with exactly one last line:
 MAESTRO-RESULT: done
 or MAESTRO-RESULT: blocked <what the user must decide>
 or MAESTRO-RESULT: failed <what went wrong>
@@ -205,12 +204,11 @@ def run_session(prompt, claude_args, root, log, timeout):
     tokens = (new_tokens + sum(u.get(read_key) or 0 for u in by_model)) or None
     text = result.get("result") or ""
     # A session that woke up again for a background task ends on a later reply, so the
-    # result line and the handoff are looked for in everything the player said.
+    # result line is looked for in everything the player said.
     everything = "\n".join([*said, text])
     log.write_text(text + ("\n--- stderr\n" + err if err else "") + "\n--- stream\n" + out)
-    handoff = HANDOFF.findall(everything)
     info = {"cost": result.get("total_cost_usd"), "session": result.get("session_id"), "tokens": tokens,
-            "new_tokens": new_tokens or None, "limits": limits, "handoff": handoff[-1].strip() if handoff else None}
+            "new_tokens": new_tokens or None, "limits": limits}
 
     if timed_out:
         return {**info, "status": "failed", "reason": f"timed out after {timeout}s"}
@@ -225,15 +223,29 @@ def run_session(prompt, claude_args, root, log, timeout):
     return {**info, "status": status, "reason": reason.strip()}
 
 
-def save_handoff(root, ticket, status, reason, text):
-    """Writes the session's handoff to the git directory, or a short one of the
-    factory's own when the session gave none."""
-    path = Path(git("rev-parse", "--path-format=absolute", "--git-path", "maestro-handoff.md", cwd=root))
-    if not text:
-        text = (f"# Handoff: {ticket}\n\n**Result:** {status}" + (f": {reason}" if reason else "")
-                + "\n\nThe session left no handoff; read its log in the factory ledger.\n\n"
-                + f"**Next:** {'the next ticket, or pr' if status == 'done' else 'unblock ' + ticket}\n")
-    path.write_text(text.rstrip() + "\n")
+def handoff_path(root):
+    """The handoff every window writes: .maestro/handoff.md in the worktree, a folder
+    git ignores through its own .gitignore. It lives outside .git because Claude Code
+    refuses the Write tool there."""
+    folder = Path(root) / ".maestro"
+    folder.mkdir(exist_ok=True)
+    ignore = folder / ".gitignore"
+    if not ignore.exists():
+        ignore.write_text("*\n")
+    return folder / "handoff.md"
+
+
+def handoff_mtime(root):
+    path = handoff_path(root)
+    return path.stat().st_mtime_ns if path.exists() else None
+
+
+def fill_handoff(root, ticket, status, reason):
+    """Writes a short handoff when the session did not write one."""
+    text = (f"# Handoff: {ticket}\n\n**Result:** {status}" + (f": {reason}" if reason else "")
+            + "\n\nThe session left no handoff; read its log in the factory ledger.\n\n## Next\n\n"
+            + ("the next ticket, or pr" if status == "done" else f"unblock {ticket}") + "\n")
+    handoff_path(root).write_text(text)
 
 
 def budget_stop(limits, max_five_hour, week_margin, now=None):
@@ -357,6 +369,7 @@ def main(argv):
         log = state / "logs" / f"{datetime.now():%Y%m%d-%H%M%S}-{os.getpid()}-{n}.log"
         print(f"{label}: running (log: {log})", flush=True)
         start = time.monotonic()
+        before = handoff_mtime(root)
         run = run_session(PROMPT.format(ticket=ticket, branch=branch), claude_args, root, log,
                           round(args.timeout * 60))
         status, reason = run["status"], run["reason"]
@@ -370,7 +383,8 @@ def main(argv):
         if run["limits"]:
             limits = run["limits"]
             limits_file.write_text(json.dumps(limits))
-        save_handoff(root, ticket, status, reason, run["handoff"])
+        if handoff_mtime(root) == before:
+            fill_handoff(root, ticket, status, reason)
         total_tokens += run["tokens"] or 0
         total_new += run["new_tokens"] or 0
         ledger.add(ticket=ticket, status=status, time=datetime.now().isoformat(timespec="seconds"),
@@ -383,8 +397,8 @@ def main(argv):
         print(f"{label}: {status} in {elapsed}s, {tokens_text(run['tokens'], run['new_tokens'])}, {windows}"
               + (f": {reason}" if reason else ""))
         if status != "done":
-            handoff = git("rev-parse", "--path-format=absolute", "--git-path", "maestro-handoff.md", cwd=root)
-            print(f"factory: stopped at {ticket}, {tokens_text(total_tokens, total_new)} used. Handoff: {handoff}")
+            print(f"factory: stopped at {ticket}, {tokens_text(total_tokens, total_new)} used. "
+                  f"Handoff: {handoff_path(root)}")
             return 1
     print(f"factory: all {len(queue)} tickets done on {branch}, {tokens_text(total_tokens, total_new)} used. Next window: pr.")
     return 0

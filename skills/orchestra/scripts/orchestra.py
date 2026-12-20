@@ -95,8 +95,13 @@ def describe(limits):
 
 
 def handoff_next():
-    path = git_path("maestro-handoff.md")
-    if not path or not path.exists():
+    try:
+        root = subprocess.run(["git", "rev-parse", "--show-toplevel"], capture_output=True, text=True,
+                              check=True).stdout.strip()
+    except (OSError, subprocess.CalledProcessError):
+        return None
+    path = Path(root) / ".maestro" / "handoff.md"
+    if not path.exists():
         return None
     lines, take = [], False
     for line in path.read_text().splitlines():
