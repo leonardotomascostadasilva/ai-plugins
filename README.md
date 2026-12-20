@@ -28,6 +28,15 @@ Tests are written test-first, and C# tests follow fixed house conventions.
 
 Every stage ends with three lines, `Done:`, `Next:` and `Open:`: what it left, the next stage to type, and anything waiting on you.
 
+### Models
+
+Each skill names its model in its frontmatter, so a stage runs on it whatever the session's model is:
+
+- **Opus** for the thinking: `refine` and everything it loads (`grilling`, `domain-modeling`, `to-spec`, `to-tickets`, `wayfinder`, `research`, `prototype`), and `review`, the safety net for code written on Sonnet.
+- **Sonnet** for the doing: `implement` and what it loads (`tdd`, `codebase-design`, `csharp-tests`), and `pr`. The approved spec and ticket already settle what to build.
+
+To change one, edit the `model:` line of its `SKILL.md`; delete it to use the session's model.
+
 ### The agent
 
 To be led instead of typing each stage, start the session with the agent:
@@ -40,7 +49,7 @@ or set `"agent": "maestro:flow"` in the project's `.claude/settings.json`. It re
 
 ### Why one stage per conversation
 
-A fresh context per stage keeps the tokens down. In a .NET test project (an abstract cron worker library), the whole flow used 5.5M tokens and $3.35, where an earlier design that ran tickets in one long-lived session used 8.2M tokens and $4.07.
+A fresh context per stage keeps the tokens down, and the model split keeps the cost down. In a .NET test project (an abstract cron worker library, four tickets), implementing the tickets cost $3.36 on Opus and $0.85 on Sonnet, and the whole flow used 6.1M tokens and $4.84 all on Opus, against 3.5M tokens and $2.51 with implement on Sonnet. The review on Opus found and fixed three bugs in the Sonnet code.
 
 ## What is inside
 
@@ -138,6 +147,7 @@ A permission rule cannot tell which branch is checked out, so keeping commits of
 - `to-spec` and `to-tickets` can be called by the model, so `refine` can call them; they still ask before saving.
 - `to-spec`, `to-tickets` and `wayfinder` take the tracker only from the project's `CLAUDE.md`, instead of a setup skill.
 - The code examples in `tdd` and `codebase-design` are in C#, following `csharp-tests`; the text around them is unchanged.
+- Each carries a `model:` line (see [Models](#models)).
 
 To update them, copy each derived skill folder again from upstream (leaving out its `agents/` folder), reapply these changes, and update the commit above. Upstream's `diagnosing-bugs`, `teach` and `prototype` are not used.
 

@@ -1,5 +1,6 @@
 ---
 name: review
+model: opus
 description: Review a feature's whole branch once its tickets are done, fix the findings worth fixing and record the rest. Use after the last implement, in a fresh conversation.
 ---
 

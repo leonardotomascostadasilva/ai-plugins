@@ -1,5 +1,6 @@
 ---
 name: prototype
+model: opus
 user-invocable: false
 description: Build a throwaway C# console app that answers one backend design question, such as whether a state model, a data shape or an API feels right. Use when a decision needs code run before it is made.
 ---
