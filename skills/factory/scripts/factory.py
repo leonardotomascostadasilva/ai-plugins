@@ -189,11 +189,17 @@ def run_session(prompt, claude_args, root, log, timeout):
                 limits = {"observed": time.time(), **windows}
         elif event.get("type") == "result":
             result = event
-    usage = result.get("usage") or {}
+    # modelUsage covers the whole session, subagents included; usage only part of it.
+    by_model = list((result.get("modelUsage") or {}).values())
+    if by_model:
+        new_keys, read_key = ("inputTokens", "cacheCreationInputTokens", "outputTokens"), "cacheReadInputTokens"
+    else:
+        by_model = [result.get("usage") or {}]
+        new_keys, read_key = ("input_tokens", "cache_creation_input_tokens", "output_tokens"), "cache_read_input_tokens"
     # Cache reads are the whole context re-read on every turn: they are most of the total
     # and cost far less, so new_tokens (the rest) is what grows with the work done.
-    new_tokens = sum(usage.get(k) or 0 for k in ("input_tokens", "cache_creation_input_tokens", "output_tokens"))
-    tokens = (new_tokens + (usage.get("cache_read_input_tokens") or 0)) or None
+    new_tokens = sum(u.get(k) or 0 for u in by_model for k in new_keys)
+    tokens = (new_tokens + sum(u.get(read_key) or 0 for u in by_model)) or None
     text = result.get("result") or ""
     log.write_text(text + ("\n--- stderr\n" + err if err else "") + "\n--- stream\n" + out)
     handoff = HANDOFF.findall(text)
