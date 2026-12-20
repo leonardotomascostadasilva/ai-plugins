@@ -68,7 +68,7 @@ Each stage ends with three lines, `Done:`, `Next:` and `Open:`, that say what it
 
 To be led instead of typing each stage, start the session with the agent: `claude --agent maestro:maestro`, or `"agent": "maestro:maestro"` in the project's `.claude/settings.json`. It reads the tracker, calls the skill for the stage the feature is at, and after it asks you to `/clear` and say *continue*. Its prompt is the session's system prompt, so it survives `/clear`.
 
-Also typed: `/maestro:wayfinder` to map a large effort directly, and `/maestro:teach` for lessons, missions and learning records. The rest is loaded by these and hidden from the `/` menu with `user-invocable: false`:
+Also typed: `/maestro:wayfinder`, to map a large effort directly. The rest is loaded by these and hidden from the `/` menu with `user-invocable: false`:
 
 - `refine` calls `grilling`, `domain-modeling`, `to-spec` and `to-tickets`; `wayfinder` calls `research`, `prototype` and `grilling`;
 - `implement` calls `tdd`, which calls `codebase-design`;
@@ -90,7 +90,7 @@ A plugin cannot ship permission rules, so put them in each project: copy [`templ
 
 ## Updating the skills
 
-Copy each upstream skill folder again from [mattpocock/skills](https://github.com/mattpocock/skills), leaving out `agents/` (Codex metadata) and the skills this plugin drops or replaces (`diagnosing-bugs`, `prototype`), reapply the changes above, and update the commit at the top.
+Copy each upstream skill folder again from [mattpocock/skills](https://github.com/mattpocock/skills), leaving out `agents/` (Codex metadata) and the skills this plugin drops or replaces (`diagnosing-bugs`, `teach`, `prototype`), reapply the changes above, and update the commit at the top.
 
 ## License
 
