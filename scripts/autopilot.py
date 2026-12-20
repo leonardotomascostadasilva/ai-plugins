@@ -32,7 +32,7 @@ def state(folder):
     status = [line for t in tickets for line in t.read_text().splitlines() if line.lstrip("*").startswith("Status")]
     review = folder / "review.md"
     text = review.read_text() if review.exists() else ""
-    return git("rev-parse", "HEAD"), tuple(status), text, any(l.startswith("PR:") for l in text.splitlines())
+    return git("rev-parse", "HEAD"), tuple(status), text, any(l.startswith("PR:") and "://" in l for l in text.splitlines())
 
 
 def run_stage(feature, model, extra, retry_note=""):
