@@ -1,7 +1,7 @@
 {
   "name": "maestro",
-  "version": "4.1.0",
-  "description": "A maestro agent that coordinates skills for refinement, tasks, diagnosis, test-first implementation, verification, two-axis review, PRs and an unattended ticket factory, with a hook that sends build and test output through a digest.",
+  "version": "5.0.0",
+  "description": "Matt Pocock's engineering skills (grilling, wayfinder, to-spec, to-tickets, tdd, diagnosing-bugs, teach) plus C# test conventions.",
   "author": {
     "name": "Maestro maintainers"
   }
