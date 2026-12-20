@@ -11,7 +11,21 @@ In Claude Code:
 /plugin install maestro@maestro
 ```
 
-Then run `/maestro:setup-matt-pocock-skills` once per repository. It records where your issues live (GitHub, GitLab or local files) and your domain docs, which the other skills read.
+`to-spec`, `to-tickets` and `wayfinder` publish to your issue tracker, so tell them where it is in each repository's `CLAUDE.md`. Without it they ask you to run Matt's `/setup-matt-pocock-skills`, which this plugin leaves out. For local files:
+
+```markdown
+## Agent skills
+
+### Issue tracker
+
+Local markdown files: one folder per feature at `.scratch/<feature-slug>/`, the spec at `spec.md`, one ticket per file at `issues/<NN>-<slug>.md` with a `Status:` line and a `Blocked by:` line. A wayfinder map is `.scratch/<effort>/map.md`.
+
+### Domain docs
+
+Single context: `GLOSSARY.md` at the root and ADRs in `docs/adr/`.
+```
+
+For GitHub, say so instead: "GitHub Issues on this repository, through `gh`; blocking with native issue dependencies."
 
 ## Use
 
