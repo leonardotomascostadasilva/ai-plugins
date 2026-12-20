@@ -1,5 +1,6 @@
 ---
 name: implement
+model: sonnet
 description: Implement one ready ticket test-first, fixing failures until the suite passes, then commit it and mark it done. Use after refine, one ticket per conversation.
 ---
 

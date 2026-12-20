@@ -1,5 +1,6 @@
 ---
 name: refine
+model: opus
 description: Turn a request into an approved spec and tickets on the project's tracker, choosing by its size between a grilling interview and wayfinder. Use when the user brings an idea, a feature or a vague request; the first stage, before implement.
 ---
 

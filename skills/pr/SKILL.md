@@ -1,5 +1,6 @@
 ---
 name: pr
+model: sonnet
 description: Push a reviewed feature branch and open its pull request to the default branch, never merging it. Use after review.
 ---
 
