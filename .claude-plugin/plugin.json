@@ -1,7 +1,7 @@
 {
   "name": "maestro",
-  "version": "5.0.0",
-  "description": "Matt Pocock's engineering skills (grilling, wayfinder, to-spec, to-tickets, tdd, diagnosing-bugs, teach) plus C# test conventions.",
+  "version": "5.1.0",
+  "description": "Matt Pocock's engineering skills (grilling, wayfinder, to-spec, to-tickets, tdd, diagnosing-bugs, teach) plus C# test conventions and a maestro agent that runs them stage by stage.",
   "author": {
     "name": "Maestro maintainers"
   }

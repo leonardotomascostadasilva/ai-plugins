@@ -1,6 +1,6 @@
 # Maestro
 
-Matt Pocock's engineering skills for Claude Code, packaged as one plugin, plus C# test conventions. The skills are copied unchanged from [mattpocock/skills](https://github.com/mattpocock/skills) at `6634aff`; only `refine` and `csharp-tests` are ours, and the hidden skills gain one frontmatter line.
+Matt Pocock's engineering skills for Claude Code, packaged as one plugin, plus C# test conventions. The skills are copied unchanged from [mattpocock/skills](https://github.com/mattpocock/skills) at `6634aff`; only `refine`, `csharp-tests` and the `maestro` agent are ours, and a few skills differ by one frontmatter line.
 
 ## Install
 
@@ -39,10 +39,22 @@ Then add `.scratch/` to the repository's `.gitignore`. The pre-commit hook in [`
 | Bugs | `/maestro:diagnosing-bugs` | A feedback loop first, then the cause. |
 | Learn | `/maestro:teach` | Lessons, missions and learning records in your workspace. |
 
-The skills you type are the seven above: `refine`, `wayfinder`, `to-spec`, `to-tickets`, `tdd`, `diagnosing-bugs` and `teach`. Six more are loaded by them and hidden from the `/` menu with `user-invocable: false`, the only line we add to Matt's text:
+The skills you type are the seven above: `refine`, `wayfinder`, `to-spec`, `to-tickets`, `tdd`, `diagnosing-bugs` and `teach`. Six more are loaded by them and hidden from the `/` menu with `user-invocable: false`, a line we add to Matt's text:
 - `refine` and `wayfinder` call `grilling`, `domain-modeling`, `research` and `prototype`;
 - `tdd` calls `codebase-design`;
 - Claude loads `csharp-tests` with `tdd` in C#.
+
+The other change to Matt's text: `to-spec` and `to-tickets` lose `disable-model-invocation: true`, so the `maestro` agent can run them. They still ask before publishing.
+
+## The maestro agent
+
+To be led through the stages instead of typing each skill, start the session with the agent:
+
+```
+claude --agent maestro:maestro
+```
+
+or set `"agent": "maestro:maestro"` in the project's `.claude/settings.json`. The agent reads `.scratch/<feature>/` to find the stage, runs one stage, and asks you to `/clear` and say *continue*: refine and to-spec, then to-tickets, then `tdd` on one ticket per conversation, then `/code-review` with its findings in `review.md`. It keeps no handoff file: the spec, the tickets' `Status:` lines and `review.md` are the state. Its prompt is the session's system prompt, so it survives `/clear`. Each stage starting with a clean context is what keeps the tokens down: in the .NET cron test, nine tickets in fresh sessions used 4.2M tokens where four tickets in a long-running factory used 6.9M.
 
 ## Settings
 
@@ -53,7 +65,7 @@ A plugin cannot ship permission rules, so put them in each project:
 
 ## Updating the skills
 
-Copy each skill folder again from [mattpocock/skills](https://github.com/mattpocock/skills), leaving out `agents/` (Codex metadata), add `user-invocable: false` back to the hidden ones, and update the commit above.
+Copy each skill folder again from [mattpocock/skills](https://github.com/mattpocock/skills), leaving out `agents/` (Codex metadata), add `user-invocable: false` back to the hidden ones, remove `disable-model-invocation: true` from `to-spec` and `to-tickets`, and update the commit above.
 
 ## License
 
