@@ -17,7 +17,7 @@ Then run `/maestro:setup-matt-pocock-skills` once per repository. It records whe
 
 | Stage | Skills | What you get |
 | --- | --- | --- |
-| Refine | `/maestro:refine` | Picks the path by size: for work one session can hold, the `grill-with-docs` interview, which also writes the glossary and ADRs; for bigger work, `wayfinder`, which maps it as decision tickets. You can still call `/maestro:grill-with-docs`, `/maestro:grill-me` or `/maestro:wayfinder` directly. `wayfinder` maps work too big for one session as decision tickets. |
+| Refine | `/maestro:refine` | Picks the path by size: for work one session can hold, a relentless interview (`grilling` with `domain-modeling`) that also writes the glossary and ADRs; for bigger work, `wayfinder`, which maps it as decision tickets. You can still call `/maestro:wayfinder` directly. `wayfinder` maps work too big for one session as decision tickets. |
 | Spec | `/maestro:to-spec` | The conversation turned into a spec on your tracker. |
 | Tasks | `/maestro:to-tickets` | Tracer-bullet tickets, each with its blocking edges. |
 | Implement | `/maestro:tdd`, `/maestro:csharp-tests` | Red → green, one test at a time. In C#, the tests follow `csharp-tests`. |
