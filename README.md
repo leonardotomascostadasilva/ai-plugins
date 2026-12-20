@@ -54,7 +54,24 @@ To be led through the stages instead of typing each skill, start the session wit
 claude --agent maestro:maestro
 ```
 
-or set `"agent": "maestro:maestro"` in the project's `.claude/settings.json`. The agent reads `.scratch/<feature>/` to find the stage, runs one stage, and asks you to `/clear` and say *continue*: refine and to-spec, then to-tickets, then `tdd` on one ticket per conversation, then `/code-review` with its findings in `review.md`. It keeps no handoff file: the spec, the tickets' `Status:` lines and `review.md` are the state. Its prompt is the session's system prompt, so it survives `/clear`. Each stage starting with a clean context is what keeps the tokens down: in the .NET cron test, nine tickets in fresh sessions used 4.2M tokens where four tickets in a long-running factory used 6.9M.
+or set `"agent": "maestro:maestro"` in the project's `.claude/settings.json`. It reads `.scratch/<feature>/` to find the stage and runs one stage per conversation:
+
+1. **Refine**: `refine`, `to-spec` and `to-tickets` in one conversation, with you answering and approving.
+2. **Implement**: `tdd` on one ticket; a failing test or build is fixed and run again until the suite passes; then a commit and `Status: done`.
+3. **Review**: `/code-review --fix` on the branch, the fixes committed, the findings in `review.md`.
+4. **PR**: the branch pushed and a pull request opened to the default branch, never merged; its URL goes into `review.md`.
+
+Each stage ends with four lines (`Done:`, `Next:`, `Open:`, and "Run /clear and say continue"). Whatever the next stage needs goes into the files, not the chat: the spec, the tickets with their `Status:` and `Notes:`, and `review.md` are the state, so `/clear` loses nothing. The agent's prompt is the session's system prompt, so it survives `/clear`.
+
+From implement onwards you can leave it alone. After refine, from the project root:
+
+```bash
+python3 <plugin>/scripts/autopilot.py
+```
+
+It runs each ticket, the review and the PR in a fresh `claude -p` session, which is the `/clear`, prints one line per stage and stops when the pull request is open. A stage that changes nothing gets one more try; a second miss stops the loop with the agent's question. It also stops when the five-hour window passes 95% (`--max-window`). Arguments after `--` go to `claude`; the default is `--permission-mode acceptEdits`, so allow your build and test commands in `.claude/settings.json`. Each stage's tokens and cost go to `.scratch/<feature>/autopilot.tsv`.
+
+A fresh context per stage is what keeps the tokens down: in the .NET cron test, nine tickets in fresh sessions used 4.2M tokens where four tickets in a long-running factory used 6.9M.
 
 ## Settings
 
