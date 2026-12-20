@@ -51,18 +51,19 @@ from pathlib import Path
 
 CHECK_PY = Path(__file__).resolve().parents[2] / "verify" / "scripts" / "check.py"
 DEFAULT_CLAUDE_ARGS = ["--permission-mode", "acceptEdits"]
-LEDGER_FIELDS = ["ticket", "status", "time", "tokens", "five_hour", "seven_day", "cost_usd", "session", "log", "reason"]
+LEDGER_FIELDS = ["ticket", "status", "time", "tokens", "new_tokens", "five_hour", "seven_day", "cost_usd", "session", "log", "reason"]
 WEEK = 7 * 24 * 3600
 
 RESULT = re.compile(r"^[\s*`>]*MAESTRO-RESULT:\s*(done|blocked|failed)\b[\s:—-]*(.*?)[\s*`]*$", re.M)
 CHECKS_FENCE = re.compile(r"^ {0,3}(`{3,}|~{3,})[ \t]*checks\b", re.M)
 ISSUE = re.compile(r"^#?(\d+)$")
+HANDOFF = re.compile(r"^[\s*`>]*MAESTRO-HANDOFF[\s*`]*\n(.*?)\n[\s*`>]*MAESTRO-HANDOFF-END[\s*`]*$", re.M | re.S)
 
 PROMPT = """Factory window. Ticket: {ticket}
 
 The ticket is approved and you are authorized to implement it on the current branch ({branch}). Run implement, verify and review for this ticket only, following your skills; fix what verify or review finds and commit the fixes. Do not open a pull request. Criteria marked (manual) are for a person: list them under Open in the handoff; they do not block.
 
-Write the handoff, then end your reply with exactly one last line:
+Do not write the handoff file: Claude Code refuses writes under .git in this window. Put the handoff in your reply instead, from the plugin's templates/handoff.md, between a line MAESTRO-HANDOFF and a line MAESTRO-HANDOFF-END; the factory saves it. Then end your reply with exactly one last line:
 MAESTRO-RESULT: done
 or MAESTRO-RESULT: blocked <what the user must decide>
 or MAESTRO-RESULT: failed <what went wrong>
@@ -189,12 +190,15 @@ def run_session(prompt, claude_args, root, log, timeout):
         elif event.get("type") == "result":
             result = event
     usage = result.get("usage") or {}
-    tokens = sum(usage.get(k) or 0 for k in
-                 ("input_tokens", "cache_creation_input_tokens", "cache_read_input_tokens", "output_tokens")) or None
+    # Cache reads are the whole context re-read on every turn: they are most of the total
+    # and cost far less, so new_tokens (the rest) is what grows with the work done.
+    new_tokens = sum(usage.get(k) or 0 for k in ("input_tokens", "cache_creation_input_tokens", "output_tokens"))
+    tokens = (new_tokens + (usage.get("cache_read_input_tokens") or 0)) or None
     text = result.get("result") or ""
     log.write_text(text + ("\n--- stderr\n" + err if err else "") + "\n--- stream\n" + out)
+    handoff = HANDOFF.findall(text)
     info = {"cost": result.get("total_cost_usd"), "session": result.get("session_id"), "tokens": tokens,
-            "limits": limits}
+            "new_tokens": new_tokens or None, "limits": limits, "handoff": handoff[-1].strip() if handoff else None}
 
     if timed_out:
         return {**info, "status": "failed", "reason": f"timed out after {timeout}s"}
@@ -207,6 +211,17 @@ def run_session(prompt, claude_args, root, log, timeout):
         return {**info, "status": "failed", "reason": f"no MAESTRO-RESULT line (claude exit {proc.returncode})"}
     status, reason = matches[-1]
     return {**info, "status": status, "reason": reason.strip()}
+
+
+def save_handoff(root, ticket, status, reason, text):
+    """Writes the session's handoff to the git directory, or a short one of the
+    factory's own when the session gave none."""
+    path = Path(git("rev-parse", "--path-format=absolute", "--git-path", "maestro-handoff.md", cwd=root))
+    if not text:
+        text = (f"# Handoff: {ticket}\n\n**Result:** {status}" + (f": {reason}" if reason else "")
+                + "\n\nThe session left no handoff; read its log in the factory ledger.\n\n"
+                + f"**Next:** {'the next ticket, or pr' if status == 'done' else 'unblock ' + ticket}\n")
+    path.write_text(text.rstrip() + "\n")
 
 
 def budget_stop(limits, max_five_hour, week_margin, now=None):
@@ -265,10 +280,14 @@ def gate(ticket, root, state, log):
     return proc.returncode == 0, last
 
 
-def tokens_text(tokens):
-    if tokens is None:
+def count(n):
+    return f"{n / 1000:.0f}k" if n >= 1000 else str(n)
+
+
+def tokens_text(tokens, new_tokens=None):
+    if not tokens:
         return "? tokens"
-    return f"{tokens / 1000:.0f}k tokens" if tokens >= 1000 else f"{tokens} tokens"
+    return f"{count(tokens)} tokens" + (f" ({count(new_tokens)} new)" if new_tokens else "")
 
 
 def main(argv):
@@ -312,7 +331,7 @@ def main(argv):
         limits = json.loads(limits_file.read_text())
     except (OSError, ValueError):
         limits = None
-    total_tokens = 0
+    total_tokens = total_new = 0
     for n, ticket in enumerate(queue, 1):
         label = f"[{n}/{len(queue)}] {ticket}"
         if ticket in done:
@@ -321,7 +340,7 @@ def main(argv):
         stop = None if args.no_budget else budget_stop(limits, args.max_five_hour, args.week_margin)
         if stop:
             print(f"factory: paused before {ticket}: {stop}. Rerun the same command later to resume, "
-                  f"or pass --no-budget. {tokens_text(total_tokens)} used in this run.")
+                  f"or pass --no-budget. {tokens_text(total_tokens, total_new)} used in this run.")
             return 3
         log = state / "logs" / f"{datetime.now():%Y%m%d-%H%M%S}-{os.getpid()}-{n}.log"
         print(f"{label}: running (log: {log})", flush=True)
@@ -339,21 +358,23 @@ def main(argv):
         if run["limits"]:
             limits = run["limits"]
             limits_file.write_text(json.dumps(limits))
+        save_handoff(root, ticket, status, reason, run["handoff"])
         total_tokens += run["tokens"] or 0
+        total_new += run["new_tokens"] or 0
         ledger.add(ticket=ticket, status=status, time=datetime.now().isoformat(timespec="seconds"),
-                   tokens=run["tokens"] or "", five_hour=share((limits or {}).get("five_hour")),
+                   tokens=run["tokens"] or "", new_tokens=run["new_tokens"] or "", five_hour=share((limits or {}).get("five_hour")),
                    seven_day=share((limits or {}).get("seven_day")),
                    cost_usd="" if run["cost"] is None else f"{run['cost']:.4f}", session=run["session"] or "",
                    log=str(log), reason=reason)
         elapsed = round(time.monotonic() - start)
         windows = f"5h {share((limits or {}).get('five_hour'))}, 7d {share((limits or {}).get('seven_day'))}"
-        print(f"{label}: {status} in {elapsed}s, {tokens_text(run['tokens'])}, {windows}"
+        print(f"{label}: {status} in {elapsed}s, {tokens_text(run['tokens'], run['new_tokens'])}, {windows}"
               + (f": {reason}" if reason else ""))
         if status != "done":
             handoff = git("rev-parse", "--path-format=absolute", "--git-path", "maestro-handoff.md", cwd=root)
-            print(f"factory: stopped at {ticket}, {tokens_text(total_tokens)} used. Handoff: {handoff}")
+            print(f"factory: stopped at {ticket}, {tokens_text(total_tokens, total_new)} used. Handoff: {handoff}")
             return 1
-    print(f"factory: all {len(queue)} tickets done on {branch}, {tokens_text(total_tokens)} used. Next window: pr.")
+    print(f"factory: all {len(queue)} tickets done on {branch}, {tokens_text(total_tokens, total_new)} used. Next window: pr.")
     return 0
 
 if __name__ == "__main__":
