@@ -3,7 +3,9 @@
 the review and the pr get a fresh `claude -p` session, which is the /clear, and the
 loop says "continue" until review.md holds the pull request's `PR:` line.
 
-Run it from the project root once refine has published the approved tickets:
+Run it from the project root once refine has published the approved tickets. With the
+local tracker it finds the feature itself; with another tracker, such as Jira, pass
+--feature, and progress is read from the commits and .scratch/<feature>/review.md.
 
     python3 <plugin>/scripts/autopilot.py [--feature F] [--model sonnet] [--max-window 95] [-- claude args]
 
@@ -67,9 +69,10 @@ def main():
 
     features = [p.name for p in Path(".scratch").iterdir() if (p / "issues").is_dir()] if Path(".scratch").is_dir() else []
     feature = args.feature or (features[0] if len(features) == 1 else None)
-    if not feature or not (Path(".scratch") / feature / "issues").is_dir():
-        sys.exit(f"autopilot: name the feature with --feature; with tickets: {', '.join(features) or 'none'}")
+    if not feature:
+        sys.exit(f"autopilot: name the feature with --feature; local features with tickets: {', '.join(features) or 'none'}")
     folder = Path(".scratch") / feature
+    folder.mkdir(parents=True, exist_ok=True)
     ledger = folder / "autopilot.tsv"
 
     retry_note = ""

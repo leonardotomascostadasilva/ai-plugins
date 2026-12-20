@@ -1,19 +1,19 @@
 ---
 name: to-tickets
-description: Break a plan, spec, or the current conversation into a set of tracer-bullet tickets, each declaring its blocking edges, saved as one local markdown file per ticket in .scratch/.
+description: Break a plan, spec, or the current conversation into a set of tracer-bullet tickets, each declaring its blocking edges, saved to the project's tracker (one local markdown file per ticket in .scratch/ by default).
 ---
 
 # To Tickets
 
 Break a plan, spec, or conversation into a set of **tickets**: tracer-bullet vertical slices, each declaring the tickets that **block** it.
 
-Specs and tickets are local markdown under `.scratch/<feature-slug>/`, which git ignores: never stage or commit them, and never publish to GitHub Issues or any other tracker.
+Use the tracker in the `### Issue tracker` section of the project's `CLAUDE.md`. Without one, it is local markdown under `.scratch/<feature-slug>/`, which git ignores: never stage or commit it, and suggest `/maestro:setup` once.
 
 ## Process
 
 ### 1. Gather context
 
-Work from whatever is already in the conversation context. If the user passes a spec path as an argument, read it in full.
+Work from whatever is already in the conversation context. If the user passes a spec (a path or a tracker key) as an argument, read it in full.
 
 ### 2. Explore the codebase (optional)
 
@@ -56,7 +56,10 @@ Iterate until the user approves the breakdown.
 
 ### 5. Write the tickets
 
-Write one file per approved ticket under `.scratch/<feature-slug>/issues/<NN>-<slug>.md`, numbered from `01` in dependency order (blockers first). Each file's "Blocked by" lists the numbers/titles it depends on. Use the ticket template below: one ticket per file, never a single combined file.
+Save the approved tickets to the tracker, in dependency order (blockers first):
+
+- **Local** (the default): one file per ticket under `.scratch/<feature-slug>/issues/<NN>-<slug>.md`, numbered from `01`. Each file's "Blocked by" lists the numbers/titles it depends on. Use the ticket template below: one ticket per file, never a single combined file.
+- **Another tracker**: one issue per ticket under the spec, as its section in `CLAUDE.md` says, with the template's fields and its native blocking links.
 
 Work the **frontier**: any ticket whose blockers are all done. For a purely linear chain that means top to bottom.
 

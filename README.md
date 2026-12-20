@@ -1,6 +1,6 @@
 # Maestro
 
-Refine a request, implement it test-first, review it and open a pull request, one stage per conversation, with specs and tickets kept as local markdown. Most skills are copied unchanged from [mattpocock/skills](https://github.com/mattpocock/skills) at `6634aff`; `refine`, `csharp-tests`, `prototype` and the `maestro` agent are ours, and a few skills differ by one frontmatter line.
+Refine a request, implement it test-first, review it and open a pull request, one stage per conversation, with specs and tickets kept as local markdown. Most skills are copied unchanged from [mattpocock/skills](https://github.com/mattpocock/skills) at `6634aff`; `setup`, `refine`, `csharp-tests`, `prototype` and the `maestro` agent are ours, and a few skills differ by one frontmatter line.
 
 ## Install
 
@@ -11,26 +11,19 @@ In Claude Code:
 /plugin install maestro@maestro
 ```
 
-Specs, tickets and wayfinder maps are local markdown under `.scratch/`, which git ignores and nobody commits; nothing is published to GitHub Issues or another tracker. Add `.scratch/` to each repository's `.gitignore`, and put the project's own rules in its `CLAUDE.md`, for example:
+Then, in each repository, run `/maestro:setup`. It writes the `## Agent skills` section of the project's `CLAUDE.md`, which `to-spec`, `to-tickets`, `wayfinder` and the `maestro` agent read:
 
-```markdown
-## Agent skills
+- **Issue tracker**: local markdown under `.scratch/` by default, which git ignores and nobody commits (setup adds it to `.gitignore`), or Jira. Without the section, the skills use the local tracker. To switch to Jira later, run `/maestro:setup` again: only the tracker part changes.
+- **Domain docs**: `GLOSSARY.md` and `docs/adr/`.
+- **Git**: work on `feature/<feature-slug>`, pull requests to the default branch, never merged by an agent.
 
-### Domain docs
-
-Single context: `GLOSSARY.md` at the root and ADRs in `docs/adr/`.
-
-### Git
-
-Work on a `feature/<feature-slug>` branch, never on the default branch: create it before the first commit of a feature. Pull requests go to the default branch and are never merged by an agent.
-```
-
-Each project's rules live in its own `CLAUDE.md`, and its permissions in its own `.claude/settings.json` (below); the plugin ships neither.
+It also offers to copy the [settings template](templates/settings.json) (below). The plugin ships no project's rules: each project keeps them in its own `CLAUDE.md` and `.claude/settings.json`.
 
 ## Use
 
 | Stage | Skills | What you get |
 | --- | --- | --- |
+| Setup | `/maestro:setup` | The tracker, domain docs and git rules in the project's `CLAUDE.md`, once per repository. |
 | Refine | `/maestro:refine` | Picks the path by size: for work one session can hold, a relentless interview (`grilling` with `domain-modeling`) that also writes the glossary and ADRs; for bigger work, `wayfinder`, which maps it as decision tickets. You can still call `/maestro:wayfinder` directly. `wayfinder` maps work too big for one session as decision tickets. |
 | Spec | `/maestro:to-spec` | The conversation turned into `.scratch/<feature>/spec.md`. |
 | Tasks | `/maestro:to-tickets` | Tracer-bullet tickets in `.scratch/<feature>/issues/`, each with its blocking edges. |
@@ -39,12 +32,12 @@ Each project's rules live in its own `CLAUDE.md`, and its permissions in its own
 | Bugs | `/maestro:diagnosing-bugs` | A feedback loop first, then the cause. |
 | Learn | `/maestro:teach` | Lessons, missions and learning records in your workspace. |
 
-The skills you type are the seven above: `refine`, `wayfinder`, `to-spec`, `to-tickets`, `tdd`, `diagnosing-bugs` and `teach`. Six more are loaded by them and hidden from the `/` menu with `user-invocable: false`, a line we add to the upstream text:
+The skills you type are the eight above: `setup`, `refine`, `wayfinder`, `to-spec`, `to-tickets`, `tdd`, `diagnosing-bugs` and `teach`. Six more are loaded by them and hidden from the `/` menu with `user-invocable: false`, a line we add to the upstream text:
 - `refine` and `wayfinder` call `grilling`, `domain-modeling`, `research` and `prototype`;
 - `tdd` calls `codebase-design`;
 - Claude loads `csharp-tests` with `tdd` in C#.
 
-The other changes to the upstream text: `to-spec`, `to-tickets` and `wayfinder` write only to local `.scratch/` files, never commit them and never ask for `/setup-matt-pocock-skills`; `to-spec` and `to-tickets` lose `disable-model-invocation: true`, so the `maestro` agent can run them, and they still ask before saving. The code examples in `tdd` (`tests.md`, `mocking.md`) and `codebase-design` are in C# (xUnit, NSubstitute, following `csharp-tests`) instead of TypeScript; the text around them is unchanged.
+The other changes to the upstream text: `to-spec`, `to-tickets` and `wayfinder` read the tracker from the project's `CLAUDE.md`, local `.scratch/` files by default, and point to `/maestro:setup` instead of `/setup-matt-pocock-skills`; `to-spec` and `to-tickets` lose `disable-model-invocation: true`, so the `maestro` agent can run them, and they still ask before saving. The code examples in `tdd` (`tests.md`, `mocking.md`) and `codebase-design` are in C# (xUnit, NSubstitute, following `csharp-tests`) instead of TypeScript; the text around them is unchanged.
 
 ## The maestro agent
 
@@ -79,8 +72,8 @@ A plugin cannot ship permission rules, so put them in each project: copy [`templ
 
 ## Updating the skills
 
-Copy each skill folder again from [mattpocock/skills](https://github.com/mattpocock/skills), leaving out `agents/` (Codex metadata), add `user-invocable: false` back to the hidden ones, keep the local-tracker wording in `to-spec`, `to-tickets` and `wayfinder`, remove `disable-model-invocation: true` from `to-spec` and `to-tickets`, keep the C# examples in `tdd` and `codebase-design`, skip `prototype` (ours: a throwaway C# console app, where the upstream one builds HTML and UI prototypes), and update the commit above.
+Copy each skill folder again from [mattpocock/skills](https://github.com/mattpocock/skills), leaving out `agents/` (Codex metadata), add `user-invocable: false` back to the hidden ones, keep the tracker wording in `to-spec`, `to-tickets` and `wayfinder`, remove `disable-model-invocation: true` from `to-spec` and `to-tickets`, keep the C# examples in `tdd` and `codebase-design`, skip `prototype` (ours: a throwaway C# console app, where the upstream one builds HTML and UI prototypes), and update the commit above.
 
 ## License
 
-MIT. Every skill except `refine`, `csharp-tests` and `prototype` is Matt Pocock's (MIT, see [`LICENSE-mattpocock`](LICENSE-mattpocock)).
+MIT. Every skill except `setup`, `refine`, `csharp-tests` and `prototype` is Matt Pocock's (MIT, see [`LICENSE-mattpocock`](LICENSE-mattpocock)).

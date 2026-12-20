@@ -1,11 +1,11 @@
 ---
 name: to-spec
-description: "Turn the current conversation into a spec saved as local markdown in .scratch/: no interview, just synthesis of what you've already discussed."
+description: "Turn the current conversation into a spec on the project's tracker (local .scratch/ markdown by default): no interview, just synthesis of what you've already discussed."
 ---
 
 This skill takes the current conversation context and codebase understanding and produces a spec. Do NOT interview the user; just synthesize what you already know.
 
-Specs and tickets are local markdown under `.scratch/<feature-slug>/`, which git ignores: never stage or commit them, and never publish to GitHub Issues or any other tracker.
+Use the tracker in the `### Issue tracker` section of the project's `CLAUDE.md`. Without one, it is local markdown under `.scratch/<feature-slug>/`, which git ignores: never stage or commit it, and suggest `/maestro:setup` once.
 
 ## Process
 
@@ -15,7 +15,7 @@ Specs and tickets are local markdown under `.scratch/<feature-slug>/`, which git
 
 Check with the user that these seams match their expectations.
 
-3. Write the spec using the template below and save it to `.scratch/<feature-slug>/spec.md`, with a `Status: ready-for-agent` line under its title - no need for additional triage.
+3. Write the spec using the template below and save it to the tracker, marked ready for an agent - no need for additional triage. Locally that is `.scratch/<feature-slug>/spec.md` with a `Status: ready-for-agent` line under its title; on another tracker, follow its section in `CLAUDE.md`.
 
 <spec-template>
 
