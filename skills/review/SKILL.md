@@ -9,4 +9,4 @@ For C# tests in a repository without test rules of its own, add [the C# conventi
 
 `<review.py>` is `"${CLAUDE_SKILL_DIR}/scripts/review.py"`: it builds the packet, runs the enforced standards and records the review.
 
-Never edit tracked or working-tree files; the packet and review record live in the git directory.
+Never edit tracked files; the packet and review record live in the git directory, the report in `.maestro/review.md`, which git ignores.

@@ -3,7 +3,7 @@ name: factory
 description: Run approved tickets one at a time, each in a fresh headless session, so the user never has to /clear between them. Maestro stage; only on request.
 ---
 
-The factory runs each ticket's implement, verify and review in its own `claude -p --agent maestro:player` session and stops at the first ticket that does not end done. A ticket counts as done only when its session says so, it leaves nothing uncommitted, and the factory's own run of `check.py` on its `checks` block passes. Use it only for tickets the user approved, with their `checks`.
+The factory runs each ticket's implement and verify in its own `claude -p --agent maestro:player` session and stops at the first ticket that does not end done. Once every ticket is done, one more session reviews the whole branch, fixes what it can and the factory reruns every ticket's checks; `--no-review` skips it, and a rerun skips a review already done at the current commit. A ticket counts as done only when its session says so, it leaves nothing uncommitted, and the factory's own run of `check.py` on its `checks` block passes. Use it only for tickets the user approved, with their `checks`.
 
 It also guards the user's subscription: before each ticket it reads the 5-hour and 7-day windows the last session reported and pauses (exit 3) while the 5-hour window is at or above `--max-five-hour` (0.8) or the week is used more than `--week-margin` (0.1) ahead of its elapsed time. Rerunning the same command later resumes; `--no-budget` turns the guard off.
 
@@ -16,7 +16,7 @@ Before starting, confirm:
 Show the plan with `python3 "${CLAUDE_SKILL_DIR}/scripts/factory.py" --dry-run <tickets>`, then give the user the command without `--dry-run`, with absolute paths, to run in their terminal:
 
 ```sh
-python3 <absolute path of scripts/factory.py> <ticket files, a ticket directory or issue numbers> [--timeout MIN] [--max-five-hour F] [--week-margin F] [--no-budget] [-- <claude args>]
+python3 <absolute path of scripts/factory.py> <ticket files, a ticket directory or issue numbers> [--timeout MIN] [--max-five-hour F] [--week-margin F] [--no-budget] [--no-review] [-- <claude args>]
 ```
 
 Run it yourself only when the user asks, in the background, and wait for it to end. Either way, end this window then: write the handoff with "factory running" under Next, and tell the user to run `/clear` and say continue once it finishes.

@@ -6,7 +6,7 @@ another's context and nobody has to /clear between them.
 Needs Python 3.9 or later on macOS or Linux.
 
 Usage: factory.py [--dry-run] [--timeout MIN] [--max-five-hour F] [--week-margin F]
-                  [--no-budget] <ticket>... [-- <claude args>]
+                  [--no-budget] [--no-review] <ticket>... [-- <claude args>]
 
   <ticket>   a ticket file, a directory of ticket files (taken in name order,
              which tasks numbers in dependency order), or an issue number
@@ -18,8 +18,12 @@ Usage: factory.py [--dry-run] [--timeout MIN] [--max-five-hour F] [--week-margin
   --week-margin  do not start a ticket while the 7-day window is used more
              than this share ahead of the week's elapsed time (default 0.1).
   --no-budget  start tickets whatever the windows read.
+  --no-review  skip the review of the whole branch after the last ticket.
   -- ...     arguments for claude in place of the default
              --permission-mode acceptEdits.
+
+Tickets are not reviewed one by one: once all are done, one more session reviews
+the whole branch, fixes what it can and reruns every ticket's checks.
 
 A ticket counts as done only when its session ends with
 "MAESTRO-RESULT: done", it leaves no uncommitted changes, and the factory's
@@ -60,9 +64,23 @@ ISSUE = re.compile(r"^#?(\d+)$")
 
 PROMPT = """Factory window. Ticket: {ticket}
 
-The ticket is approved and you are authorized to implement it on the current branch ({branch}). Run implement, verify and review for this ticket only, following your skills; fix what verify or review finds and commit the fixes. Do not open a pull request. Criteria marked (manual) are for a person: list them under Open in the handoff; they do not block.
+The ticket is approved and you are authorized to implement it on the current branch ({branch}). Run implement and verify for this ticket only, following your skills; fix what verify finds and commit the fixes. Do not run review: the factory reviews the whole branch once, after the last ticket. Do not open a pull request. Criteria marked (manual) are for a person: list them under Open in the handoff; they do not block.
 
 Write the handoff to .maestro/handoff.md, then end your reply with exactly one last line:
+MAESTRO-RESULT: done
+or MAESTRO-RESULT: blocked <what the user must decide>
+or MAESTRO-RESULT: failed <what went wrong>
+"""
+
+
+REVIEW_PROMPT = """Factory window. Review: branch {branch}.
+
+These approved tickets are implemented on the branch and pass their checks, but none was reviewed:
+{tickets}
+
+Invoke the review skill once, on the whole branch since the default branch. Fix each finding that stays within these tickets' approved scope and commit the fixes; then rerun verify on each ticket's checks and run a follow-up review. A finding only the user can decide ends the window as blocked. Do not open a pull request.
+
+Write the handoff to .maestro/handoff.md, with pr under Next when the review passes, then end your reply with exactly one last line:
 MAESTRO-RESULT: done
 or MAESTRO-RESULT: blocked <what the user must decide>
 or MAESTRO-RESULT: failed <what went wrong>
@@ -310,7 +328,7 @@ def count(n):
 
 
 def tokens_text(tokens, new_tokens=None):
-    if not tokens:
+    if tokens is None:
         return "? tokens"
     return f"{count(tokens)} tokens" + (f" ({count(new_tokens)} new)" if new_tokens else "")
 
@@ -327,6 +345,7 @@ def main(argv):
     parser.add_argument("--max-five-hour", type=float, default=0.8, metavar="F")
     parser.add_argument("--week-margin", type=float, default=0.1, metavar="F")
     parser.add_argument("--no-budget", action="store_true")
+    parser.add_argument("--no-review", action="store_true")
     args = parser.parse_args(argv)
 
     try:
@@ -341,6 +360,8 @@ def main(argv):
     if args.dry_run:
         for ticket in queue:
             print(f"skip   {ticket} (done in the ledger)" if ticket in done else f"run    {ticket}")
+        if not args.no_review:
+            print("review the whole branch once the tickets are done")
         print("claude -p <prompt> --agent maestro:player --output-format stream-json --verbose", *claude_args)
         print(f"--- prompt for {queue[0]}:")
         print(PROMPT.format(ticket=queue[0], branch=branch))
@@ -356,41 +377,45 @@ def main(argv):
         limits = json.loads(limits_file.read_text())
     except (OSError, ValueError):
         limits = None
-    total_tokens = total_new = 0
-    for n, ticket in enumerate(queue, 1):
-        label = f"[{n}/{len(queue)}] {ticket}"
-        if ticket in done:
-            print(f"{label}: done earlier, skipped")
-            continue
+    totals = {"tokens": 0, "new": 0}
+
+    def step(label, key, prompt, gated, log_name):
+        """Runs one session. Returns its status, after the budget, the tree and the checks agree."""
+        nonlocal limits
         stop = None if args.no_budget else budget_stop(limits, args.max_five_hour, args.week_margin)
         if stop:
-            print(f"factory: paused before {ticket}: {stop}. Rerun the same command later to resume, "
-                  f"or pass --no-budget. {tokens_text(total_tokens, total_new)} used in this run.")
-            return 3
-        log = state / "logs" / f"{datetime.now():%Y%m%d-%H%M%S}-{os.getpid()}-{n}.log"
+            print(f"factory: paused before {key}: {stop}. Rerun the same command later to resume, "
+                  f"or pass --no-budget. {tokens_text(totals['tokens'], totals['new'])} used in this run.")
+            return "paused"
+        log = state / "logs" / f"{datetime.now():%Y%m%d-%H%M%S}-{os.getpid()}-{log_name}.log"
         print(f"{label}: running (log: {log})", flush=True)
         start = time.monotonic()
         before = handoff_mtime(root)
-        run = run_session(PROMPT.format(ticket=ticket, branch=branch), claude_args, root, log,
-                          round(args.timeout * 60))
+        run = run_session(prompt, claude_args, root, log, round(args.timeout * 60))
         status, reason = run["status"], run["reason"]
         if status == "done" and dirty(root):
             status, reason = "failed", "reported done but left uncommitted changes"
         if status == "done":
-            passed, note = gate(ticket, root, state, log)
-            if not passed:
-                status = "failed"
-            reason = note
+            for ticket in gated:
+                passed, reason = gate(ticket, root, state, log)
+                if not passed:
+                    status, reason = "failed", (f"{ticket}: {reason}" if len(gated) > 1 else reason)
+                    break
+            else:
+                if len(gated) > 1:
+                    reason = f"the checks of all {len(gated)} tickets pass"
         if run["limits"]:
             limits = run["limits"]
             limits_file.write_text(json.dumps(limits))
         if handoff_mtime(root) == before:
-            fill_handoff(root, ticket, status, reason)
-        total_tokens += run["tokens"] or 0
-        total_new += run["new_tokens"] or 0
-        ledger.add(ticket=ticket, status=status, time=datetime.now().isoformat(timespec="seconds"),
-                   tokens=run["tokens"] or "", new_tokens=run["new_tokens"] or "", five_hour=share((limits or {}).get("five_hour")),
-                   seven_day=share((limits or {}).get("seven_day")),
+            fill_handoff(root, key, status, reason)
+        totals["tokens"] += run["tokens"] or 0
+        totals["new"] += run["new_tokens"] or 0
+        if key.startswith("review") and status == "done":
+            key = f"review@{git('rev-parse', 'HEAD', cwd=root)}"
+        ledger.add(ticket=key, status=status, time=datetime.now().isoformat(timespec="seconds"),
+                   tokens=run["tokens"] or "", new_tokens=run["new_tokens"] or "",
+                   five_hour=share((limits or {}).get("five_hour")), seven_day=share((limits or {}).get("seven_day")),
                    cost_usd="" if run["cost"] is None else f"{run['cost']:.4f}", session=run["session"] or "",
                    log=str(log), reason=reason)
         elapsed = round(time.monotonic() - start)
@@ -398,11 +423,34 @@ def main(argv):
         print(f"{label}: {status} in {elapsed}s, {tokens_text(run['tokens'], run['new_tokens'])}, {windows}"
               + (f": {reason}" if reason else ""))
         if status != "done":
-            print(f"factory: stopped at {ticket}, {tokens_text(total_tokens, total_new)} used. "
+            print(f"factory: stopped at {key}, {tokens_text(totals['tokens'], totals['new'])} used. "
                   f"Handoff: {handoff_path(root)}")
-            return 1
-    print(f"factory: all {len(queue)} tickets done on {branch}, {tokens_text(total_tokens, total_new)} used. Next window: pr.")
+        return status
+
+    for n, ticket in enumerate(queue, 1):
+        label = f"[{n}/{len(queue)}] {ticket}"
+        if ticket in done:
+            print(f"{label}: done earlier, skipped")
+            continue
+        status = step(label, ticket, PROMPT.format(ticket=ticket, branch=branch), [ticket], str(n))
+        if status != "done":
+            return 3 if status == "paused" else 1
+
+    if not args.no_review:
+        # One review of the whole branch costs less than one per ticket; a review is
+        # recorded under the commit it ended on, so a rerun with nothing new skips it.
+        if f"review@{git('rev-parse', 'HEAD', cwd=root)}" in ledger.done():
+            print("[review] branch reviewed earlier at this commit, skipped")
+        else:
+            tickets = "\n".join(f"- {ticket}" for ticket in queue)
+            status = step("[review] whole branch", "review", REVIEW_PROMPT.format(branch=branch, tickets=tickets),
+                          queue, "review")
+            if status != "done":
+                return 3 if status == "paused" else 1
+    print(f"factory: all {len(queue)} tickets done" + ("" if args.no_review else " and reviewed")
+          + f" on {branch}, {tokens_text(totals['tokens'], totals['new'])} used. Next window: pr.")
     return 0
+
 
 if __name__ == "__main__":
     sys.exit(main(sys.argv[1:]))

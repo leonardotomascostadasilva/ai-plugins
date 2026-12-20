@@ -83,7 +83,7 @@ def packet(fixed, follow_up):
     out.write_text(commits + diff)
     print(f"review.py: {mode} review since {base[:12]}, {len(commits.splitlines())} commits; packet: {out}")
     if mode == "follow-up":
-        print(f"review.py: previous report: {git_path('maestro-review.md')}")
+        print(f"review.py: previous report: {Path(root) / '.maestro' / 'review.md'}")
     return 0
 
 

@@ -27,7 +27,7 @@ The sub-agents are read-only and cannot run git, so they get this path, not the 
 
 When a full review already ran in this conversation and further commits followed (fixes after a failed verify), review only what is new: add `--follow-up` to the packet command, but only when you wrote the review record in this conversation and the user named no new fixed point. The script then uses the reviewed `HEAD` as the packet's start if the record matches this fixed point, and says when it falls back to a full review. Uncommitted changes are always included.
 
-In a follow-up, reuse the spec source named in the previous report instead of searching commit messages again. Give both sub-agents the previous report, `$(git rev-parse --path-format=absolute --git-path maestro-review.md)`, and add to each brief: "Also report which earlier findings this change resolves and which remain." The Spec sub-agent treats requirements the earlier report found implemented as settled unless the new diff touches them.
+In a follow-up, reuse the spec source named in the previous report instead of searching commit messages again. Give both sub-agents the previous report, `.maestro/review.md` at the repository root, and add to each brief: "Also report which earlier findings this change resolves and which remain." The Spec sub-agent treats requirements the earlier report found implemented as settled unless the new diff touches them.
 
 ### 2. Identify the spec source
 
@@ -88,7 +88,7 @@ Present the two reports under `## Standards` and `## Spec` headings, verbatim or
 
 End with a one-line summary: total findings per axis, and the worst issue _within each axis_ (if any). Don't pick a single winner across axes: that's the reranking the separation exists to prevent.
 
-Write the aggregated report, naming the spec source it used, to `$(git rev-parse --git-path maestro-review.md)`, then record the review with `python3 <review.py> record <full-fixed-point>`. Both live in the git directory, never in the working tree.
+Write the aggregated report, naming the spec source it used, to `.maestro/review.md` at the repository root (create `.maestro/.gitignore` holding `*` first when it is missing, so git ignores the folder; Claude Code refuses writes under `.git`), then record the review with `python3 <review.py> record <full-fixed-point>`, which keeps the record in the git directory.
 
 ## Why two axes
 

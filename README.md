@@ -25,7 +25,7 @@ The maestro agent picks one skill per stage and stops for your approvals. Each s
 
 It works in windows, so no conversation grows past one stage: refine, tasks, one ticket, one diagnosis or the PR. At the end of each window it writes a handoff to `.maestro/handoff.md`, a folder git ignores, and asks you to run `/clear` and say *continue*; the next window starts from the handoff, not from the old conversation.
 
-Once the tickets are approved, `/maestro:factory` runs them with no `/clear` at all: each ticket gets its own headless `claude -p` session for implement, verify and review, and the factory stops at the first one that is blocked or fails. Rerun the same command to resume. Headless sessions cannot answer permission prompts, so allow the project's build and test commands in your settings, or pass a permission mode after `--`.
+Once the tickets are approved, `/maestro:factory` runs them with no `/clear` at all: each ticket gets its own headless `claude -p` session for implement and verify, one more session reviews the whole branch once at the end, and the factory stops at the first one that is blocked or fails. Rerun the same command to resume. Headless sessions cannot answer permission prompts, so allow the project's build and test commands in your settings, or pass a permission mode after `--`.
 
 ## Orchestra
 
@@ -34,8 +34,8 @@ The orchestra runs the composer and the players in separate terminal tabs and wa
 | Role | Agent | Runs | Does |
 | --- | --- | --- | --- |
 | Composer | `maestro:composer` (sonnet) | interactive, its own tab | refine: interview, the specification (the score) |
-| Player | `maestro:player` (sonnet) | headless, one fresh session per ticket | implement, verify and review in one context |
-| Reviewers | `maestro:reviewer` (sonnet) | subagents of the player | the Standards and Spec axes |
+| Player | `maestro:player` (sonnet) | headless, one fresh session per ticket, then one for the branch review | implement and verify per ticket; review once per branch |
+| Reviewers | `maestro:reviewer` (sonnet) | subagents of the player, in the branch review | the Standards and Spec axes |
 | Maestro | `maestro:maestro` | interactive | conducts when you want to talk it through |
 
 `/maestro:orchestra` gives you the alias. Then, from any tab:
