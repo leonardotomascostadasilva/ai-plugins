@@ -1,6 +1,6 @@
 # Maestro
 
-Refine a request, implement it test-first, review it and open a pull request, one stage per conversation, with specs and tickets kept as local markdown. Most skills are copied unchanged from [mattpocock/skills](https://github.com/mattpocock/skills) at `6634aff`; `refine`, `csharp-tests` and the `maestro` agent are ours, and a few skills differ by one frontmatter line.
+Refine a request, implement it test-first, review it and open a pull request, one stage per conversation, with specs and tickets kept as local markdown. Most skills are copied unchanged from [mattpocock/skills](https://github.com/mattpocock/skills) at `6634aff`; `refine`, `csharp-tests`, `prototype` and the `maestro` agent are ours, and a few skills differ by one frontmatter line.
 
 ## Install
 
@@ -83,8 +83,8 @@ A plugin cannot ship permission rules, so put them in each project: copy [`templ
 
 ## Updating the skills
 
-Copy each skill folder again from [mattpocock/skills](https://github.com/mattpocock/skills), leaving out `agents/` (Codex metadata), add `user-invocable: false` back to the hidden ones, remove `disable-model-invocation: true` from `to-spec` and `to-tickets`, keep the C# examples in `tdd` and `codebase-design`, and update the commit above.
+Copy each skill folder again from [mattpocock/skills](https://github.com/mattpocock/skills), leaving out `agents/` (Codex metadata), add `user-invocable: false` back to the hidden ones, remove `disable-model-invocation: true` from `to-spec` and `to-tickets`, keep the C# examples in `tdd` and `codebase-design`, skip `prototype` (ours: a throwaway C# console app, where the upstream one builds HTML and UI prototypes), and update the commit above.
 
 ## License
 
-MIT. Every skill except `refine` and `csharp-tests` is Matt Pocock's (MIT, see [`LICENSE-mattpocock`](LICENSE-mattpocock)).
+MIT. Every skill except `refine`, `csharp-tests` and `prototype` is Matt Pocock's (MIT, see [`LICENSE-mattpocock`](LICENSE-mattpocock)).
