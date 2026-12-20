@@ -175,7 +175,7 @@ def run_session(prompt, claude_args, root, log, timeout):
             out, err = proc.communicate()
         timed_out = True
 
-    result, limits = {}, None
+    result, limits, said = {}, None, []
     for line in out.splitlines():
         try:
             event = json.loads(line)
@@ -189,6 +189,9 @@ def run_session(prompt, claude_args, root, log, timeout):
                 limits = {"observed": time.time(), **windows}
         elif event.get("type") == "result":
             result = event
+        elif event.get("type") == "assistant" and not event.get("parent_tool_use_id"):
+            said += [block.get("text") or "" for block in (event.get("message") or {}).get("content") or []
+                     if isinstance(block, dict) and block.get("type") == "text"]
     # modelUsage covers the whole session, subagents included; usage only part of it.
     by_model = list((result.get("modelUsage") or {}).values())
     if by_model:
@@ -201,8 +204,11 @@ def run_session(prompt, claude_args, root, log, timeout):
     new_tokens = sum(u.get(k) or 0 for u in by_model for k in new_keys)
     tokens = (new_tokens + sum(u.get(read_key) or 0 for u in by_model)) or None
     text = result.get("result") or ""
+    # A session that woke up again for a background task ends on a later reply, so the
+    # result line and the handoff are looked for in everything the player said.
+    everything = "\n".join([*said, text])
     log.write_text(text + ("\n--- stderr\n" + err if err else "") + "\n--- stream\n" + out)
-    handoff = HANDOFF.findall(text)
+    handoff = HANDOFF.findall(everything)
     info = {"cost": result.get("total_cost_usd"), "session": result.get("session_id"), "tokens": tokens,
             "new_tokens": new_tokens or None, "limits": limits, "handoff": handoff[-1].strip() if handoff else None}
 
@@ -212,7 +218,7 @@ def run_session(prompt, claude_args, root, log, timeout):
         return {**info, "status": "failed", "reason": f"no result from the session (claude exit {proc.returncode})"}
     if result.get("is_error"):
         return {**info, "status": "failed", "reason": f"session error: {result.get('subtype', 'unknown')}"}
-    matches = RESULT.findall(text)
+    matches = RESULT.findall(everything)
     if not matches:
         return {**info, "status": "failed", "reason": f"no MAESTRO-RESULT line (claude exit {proc.returncode})"}
     status, reason = matches[-1]
