@@ -1,6 +1,6 @@
 # Maestro
 
-Matt Pocock's engineering skills for Claude Code, packaged as one plugin, plus C# test conventions. The skills are copied unchanged from [mattpocock/skills](https://github.com/mattpocock/skills) at `6634aff`; only `refine` and `csharp-tests` are ours.
+Matt Pocock's engineering skills for Claude Code, packaged as one plugin, plus C# test conventions. The skills are copied unchanged from [mattpocock/skills](https://github.com/mattpocock/skills) at `6634aff`; only `refine` and `csharp-tests` are ours, and the hidden skills gain one frontmatter line.
 
 ## Install
 
@@ -25,7 +25,10 @@ Then run `/maestro:setup-matt-pocock-skills` once per repository. It records whe
 | Bugs | `/maestro:diagnosing-bugs` | A feedback loop first, then the cause. |
 | Learn | `/maestro:teach` | Lessons, missions and learning records in your workspace. |
 
-The refine skills call `grilling`, `domain-modeling`, `research` and `prototype`, and `tdd` calls `codebase-design`; those come with the plugin too.
+The skills you type are the eight above. Six more are loaded by them and hidden from the `/` menu with `user-invocable: false`, the only line we add to Matt's text:
+- `refine` and `wayfinder` call `grilling`, `domain-modeling`, `research` and `prototype`;
+- `tdd` calls `codebase-design`;
+- Claude loads `csharp-tests` with `tdd` in C#.
 
 ## Settings
 
@@ -36,7 +39,7 @@ A plugin cannot ship permission rules, so put them in each project:
 
 ## Updating the skills
 
-Copy each skill folder again from [mattpocock/skills](https://github.com/mattpocock/skills), leaving out `agents/` (Codex metadata), and update the commit above.
+Copy each skill folder again from [mattpocock/skills](https://github.com/mattpocock/skills), leaving out `agents/` (Codex metadata), add `user-invocable: false` back to the hidden ones, and update the commit above.
 
 ## License
 

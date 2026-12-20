@@ -1,5 +1,6 @@
 ---
 name: csharp-tests
+user-invocable: false
 description: C# test conventions with examples. Use with tdd whenever you write or change tests in C#.
 ---
 
