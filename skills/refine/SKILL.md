@@ -17,6 +17,6 @@ End with exactly these lines:
 
 ```
 Done: <the spec and tickets published, one line>
-Next: /clear, then /maestro:implement
+Next: start a Claude Code project with this spec and these tickets (README: "Running the tickets in parallel"), or /clear then /maestro:implement for one ticket at a time
 Open: <a question or blocker for the user, or none>
 ```

@@ -1,6 +1,8 @@
 # Maestro
 
-A Claude Code plugin that takes a feature from a vague request to a pull request in four stages: **refine**, **implement**, **review** and **pr**. Each stage runs in its own conversation, with `/clear` in between, so no conversation carries more context than one stage needs. The spec, the tickets and the review notes live on your issue tracker, so clearing loses nothing.
+A Claude Code plugin whose core is **planning**: a relentless interview that keeps the glossary and ADRs (`grilling` + `domain-modeling`), `wayfinder` for work too big for one session, and `refine`, which turns it all into an approved spec and tracer-bullet tickets with their blocking edges. Those tickets are what you hand to Claude to execute in parallel, for example as a [Claude Code project](#running-the-tickets-in-parallel).
+
+It also ships a sequential path for the execution, in four stages: **refine**, **implement**, **review** and **pr**. Each stage runs in its own conversation, with `/clear` in between, so no conversation carries more context than one stage needs. The spec, the tickets and the review notes live on your issue tracker, so clearing loses nothing.
 
 Tests are written test-first, and C# tests follow fixed house conventions.
 
@@ -19,6 +21,8 @@ Tests are written test-first, and C# tests follow fixed house conventions.
 
 ## The flow
 
+Refine is the stage to rely on. Implement, review and pr are the sequential alternative to a parallel project, one ticket per conversation.
+
 | Stage | Type | What happens |
 | --- | --- | --- |
 | Refine | `/maestro:refine` | A relentless interview that also keeps the glossary and ADRs, then a spec and tracer-bullet tickets with their blocking edges, each approved by you before it is saved. Work too big for one session is mapped as decision tickets first. |
@@ -27,6 +31,35 @@ Tests are written test-first, and C# tests follow fixed house conventions.
 | PR | `/maestro:pr` | The branch pushed and a pull request opened to the default branch, with the spec's summary and the review notes. Never merged. |
 
 Every stage ends with three lines, `Done:`, `Next:` and `Open:`: what it left, the next stage to type, and anything waiting on you.
+
+### Running the tickets in parallel
+
+`refine` ends with a spec and tickets that already say what blocks what, which is the list of tasks a Claude Code project wants: its coordinator starts one thread per task, each on its own branch, and the thread opens and watches its pull request. Planning stays with Maestro; the execution is delegated.
+
+1. Run `/maestro:refine` until the spec and the tickets are approved and published.
+2. Create a project on the Code tab. Set its goal to the spec and point it at the repository.
+3. Give the coordinator the instructions below.
+4. Optionally run `/maestro:review` on the finished branch (see below).
+
+Things to settle first:
+
+- **The tracker must be reachable by the threads.** The local tracker lives in `.scratch/`, which git ignores, so a thread working on its own branch in the cloud does not see it. For cloud threads use Jira or another tracker with a connector, or put the tickets in the project's library. With the local tracker, run the threads on your computer instead.
+- **Only independent tickets run side by side.** A ticket's code builds on its blockers, so it waits until they are merged.
+- **The review is not part of a project.** Threads fix CI failures and review comments, but nobody reviews the whole branch. `/maestro:review` on Opus found and fixed three bugs in Sonnet code (see [Why one stage per conversation](#why-one-stage-per-conversation)), so it stays worth running once everything is merged.
+- **Conventions travel with the plugin.** Keep `tdd` and `csharp-tests` installed so threads follow them, or name them in the instructions.
+- **Projects are in beta** and being released gradually to the Pro and Max plans, and several threads at once use the plan's limits faster than one session.
+
+Instructions to give the coordinator (adjust the numbers):
+
+```text
+The spec and the tickets are on the issue tracker described in CLAUDE.md. Work the tickets labelled ready-for-agent, one thread per ticket, one branch and one pull request each.
+- Start a ticket only when every ticket that blocks it is done and merged. Run at most 3 threads at once.
+- In each thread, follow the tdd skill (and csharp-tests for C#): one failing test, then the code, until the suite passes. Use the glossary's words and respect the ADRs.
+- Show me the plan before the first thread starts, and update me when a ticket's pull request is ready to merge. Never merge on your own.
+- If a thread finds the ticket is wrong or a decision is missing, stop that thread and tell me; do not guess.
+```
+
+To keep the usage down, leave the coordinator on low effort, since it mostly routes work, and default the threads to a smaller model, switching in the thread for the harder tickets.
 
 ### Models
 
