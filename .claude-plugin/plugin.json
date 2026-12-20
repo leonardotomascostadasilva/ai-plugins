@@ -1,7 +1,7 @@
 {
   "name": "maestro",
-  "version": "6.0.0",
-  "description": "Refine, implement test-first, review and open a PR, one stage per conversation, with specs and tickets on your issue tracker and C# test conventions.",
+  "version": "7.0.0",
+  "description": "Plan a feature or a large effort: a relentless interview that keeps the glossary and ADRs, wayfinder for work too big for one session, and a spec with tracer-bullet tickets on your issue tracker, ready to hand to Claude Code projects.",
   "author": {
     "name": "Maestro maintainers"
   }

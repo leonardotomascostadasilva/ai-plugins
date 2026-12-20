@@ -1,7 +1,7 @@
 ---
 name: refine
 model: opus
-description: Turn a request into an approved spec and tickets on the project's tracker, choosing by its size between a grilling interview and wayfinder. Use when the user brings an idea, a feature or a vague request; the first stage, before implement.
+description: Turn a request into an approved spec and tickets on the project's tracker, choosing by its size between a grilling interview and wayfinder. Use when the user brings an idea, a feature or a vague request. Use it before any build work starts.
 ---
 
 Read the `### Issue tracker` section of the project's `CLAUDE.md`; without it, tell the user to add one from the Maestro README's templates and stop.
@@ -17,6 +17,6 @@ End with exactly these lines:
 
 ```
 Done: <the spec and tickets published, one line>
-Next: start a Claude Code project with this spec and these tickets (README: "Running the tickets in parallel"), or /clear then /maestro:implement for one ticket at a time
+Next: create a Claude Code project with this spec and these tickets (README: "Running the tickets in parallel")
 Open: <a question or blocker for the user, or none>
 ```
