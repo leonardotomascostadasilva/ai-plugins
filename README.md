@@ -63,7 +63,7 @@ Only three skills exist: `refine`, `implement` and `pr`, plus Claude Code's own 
 | `refine/research.md` | refine, wayfinder | Investigates a question against primary sources and saves the findings as a Markdown file. |
 | `refine/prototype.md` | wayfinder | A throwaway C# console app that answers one design question. |
 | `implement/tdd.md` | implement | Red → green, one vertical slice at a time (with `tests.md` and `mocking.md`). |
-| `implement/codebase-design.md` | tdd | Vocabulary for deep modules, interfaces and seams (with `DEEPENING.md` and `DESIGN-IT-TWICE.md`). |
+| `implement/codebase-design.md` | tdd | Vocabulary for deep modules, interfaces and seams. |
 | `implement/csharp-tests.md` | implement, in C# | One test class per production class, setup inside each test, `//Arrange` `//Act` `//Assert`, `Method_Scenario_Result` names, xUnit, NSubstitute and `FakeTimeProvider`. |
 
 ## Project configuration
@@ -151,6 +151,7 @@ A permission rule cannot tell which branch is checked out, so keeping commits of
 - `to-spec` and `to-tickets` still ask before saving.
 - `to-spec`, `to-tickets` and `wayfinder` take the tracker only from the project's `CLAUDE.md`, instead of a setup skill.
 - The code examples in `tdd` and `codebase-design` are in C#, following `csharp-tests`; the text around them is unchanged.
+- `codebase-design`'s `DEEPENING.md` and `DESIGN-IT-TWICE.md`, and its section linking them, are left out: the flow never deepens modules or designs alternative interfaces.
 
 To update them, copy each derived skill's files again from upstream (leaving out its `agents/` folder), reapply these changes, and update the commit above. Upstream's `diagnosing-bugs`, `teach` and `prototype` are not used.
 
