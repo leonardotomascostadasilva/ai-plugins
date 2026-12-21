@@ -1,6 +1,6 @@
 {
   "name": "maestro",
-  "version": "7.1.0",
+  "version": "8.0.0",
   "description": "Refine with parallel exploration, validation and ticket drafting, implement test-first with independent tickets in parallel on its own, review with Claude Code's /code-review and open a PR from your template, one stage per conversation, with specs and tickets on your issue tracker and C# test conventions.",
   "author": {
     "name": "Maestro maintainers"
