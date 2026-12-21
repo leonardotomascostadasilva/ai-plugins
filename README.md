@@ -1,6 +1,6 @@
 # Maestro
 
-A Claude Code plugin that takes a feature from a vague request to a pull request in four stages: **refine**, **implement**, **code review** and **pr**. Each stage runs in its own conversation, with `/clear` in between, so no conversation carries more context than one stage needs. The spec and the tickets live on your issue tracker, so clearing loses nothing. Refine explores the codebase and the docs with parallel subagents, and implement can run independent tickets in parallel.
+A Claude Code plugin that takes a feature from a vague request to a pull request in four stages: **refine**, **implement**, **code review** and **pr**. Each stage runs in its own conversation, with `/clear` in between, so no conversation carries more context than one stage needs. The spec and the tickets live on your issue tracker, so clearing loses nothing. Refine explores, validates and drafts tickets with parallel subagents, and implement runs independent tickets in parallel, both on their own. Requests work in English or Portuguese.
 
 Tests are written test-first, and C# tests follow fixed house conventions.
 
@@ -14,15 +14,14 @@ Tests are written test-first, and C# tests follow fixed house conventions.
    ```
 
 2. In each project, add an `## Agent skills` section to `CLAUDE.md` (see [Project configuration](#project-configuration)) and, with the local tracker, add `.scratch/` to `.gitignore`.
-3. Optionally copy this repository's [`.claude/settings.json`](.claude/settings.json) into the project (see [Permissions](#permissions)).
-4. Pick the model with `/model` (see [Models](#models)) and start with `/maestro:refine <what you want>`.
+3. Pick the model with `/model` (see [Models](#models)) and start with `/maestro:refine <what you want>`.
 
 ## The flow
 
 | Stage | Type | What happens |
 | --- | --- | --- |
-| Refine | `/maestro:refine` | First, parallel subagents find the facts the request needs: `Explore` for the codebase, `research` for docs and APIs. Then, by size, either a relentless interview that also keeps the glossary and ADRs (grilling with docs), or a wayfinder map of decision tickets for work too big for one session. It ends with a spec and tracer-bullet tickets with their blocking edges, each approved by you before it is saved, and names the tickets that can run in parallel. |
-| Implement | `/maestro:implement` | One ticket per conversation, the next ready one unless you name it. Red → green, one test at a time, with the C# test conventions; failing tests or builds are fixed until the suite passes; then a commit and the ticket marked done. Say *in parallel* to run up to three independent tickets at once, each in a subagent on its own git worktree, merged back and tested together. |
+| Refine | `/maestro:refine` | First, parallel subagents find the facts the request needs: `Explore` for the codebase, `research` for docs and APIs. Then, by size, either a relentless interview that also keeps the glossary and ADRs (grilling with docs), or a wayfinder map of decision tickets for work too big for one session. A validator re-checks the facts while the interview runs, a subagent reviews the spec against the code, and one subagent per ticket drafts the tickets. It ends with a spec and tracer-bullet tickets with their blocking edges, each approved by you before it is saved, and names the tickets that can run in parallel. |
+| Implement | `/maestro:implement` | Red → green, one test at a time, with the C# test conventions; failing tests or builds are fixed until the suite passes; then a commit and the ticket marked done. When two or more ready tickets do not block one another, it runs up to three at once on its own, each in a subagent on its own git worktree, merged back and tested together, and starts another wave if that unblocks two or more. Otherwise it works one ticket, the next ready one unless you name it. Say *one at a time* (or *um de cada vez*) to turn parallel off. |
 | Code review | `/code-review --fix` | Claude Code's own review, on the whole branch once every ticket is done. Its fixes are left in the working tree for `pr` to commit. |
 | PR | `/maestro:pr` | The code-review fixes committed, the branch pushed and a pull request opened to the default branch, its body filled from your template. Never merged. |
 
@@ -37,20 +36,12 @@ No skill fixes its model: each stage runs on the model you chose for the session
 
 `refine` ends by suggesting the switch to Sonnet; ignore it to stay on your model.
 
-### The agent
-
-To be led instead of typing each stage, start the session with the agent:
-
-```bash
-claude --agent maestro:flow
-```
-
-or set `"agent": "maestro:flow"` in the project's `.claude/settings.json`. It reads the tracker, calls the skill for the stage the feature is at (code review and pr together), and then asks you to `/clear` and say *continue*. Its prompt is the session's system prompt, so it survives `/clear`.
-
 ### Parallel work
 
-- **Refine** sends every fact question (code, docs, APIs) to its own background subagent with a fresh context, at most five at a time, so the interview only asks you for decisions. Wayfinder's research tickets run in parallel the same way.
-- **Implement** runs in parallel only when you ask, and only tickets that do not block one another. Each subagent works in its own git worktree; the lead reads the tracker for them, merges their branches one at a time and marks the tickets done.
+Parallel work is automatic: no trigger word is needed, in English or Portuguese. It uses Claude Code subagents, which a skill can start by itself.
+
+- **Refine** sends every fact question (code, docs, APIs) to its own background subagent with a fresh context, at most five at a time, so the interview only asks you for decisions. A validator subagent then re-checks the brief against its sources while the interview starts. Once the spec is drafted, a subagent reviews it against the codebase; once you approve the breakdown, one subagent per ticket drafts its text and the areas it will change, and tickets that would edit the same files get a blocking edge so implement never runs them together. The lead publishes the tickets in dependency order. Wayfinder's research tickets run in parallel the same way.
+- **Implement** runs the ready tickets that do not block one another in parallel, up to three per wave. Each subagent works in its own git worktree (created by the lead with `git worktree add` when the environment cannot isolate subagents; when a permission rule refuses worktrees, it works one ticket at a time); the lead reads the tracker for them, merges their branches one at a time and marks the tickets done. If the wave unblocks two or more tickets, the next wave starts in the same conversation; a single ready ticket waits for a fresh one.
 - **Inside a Claude Code project**, you can instead ask the project to start one thread per independent ticket, each running `/maestro:implement <ticket>`. A thread starts from a fresh clone, so a local `.scratch/` tracker is not there: use a tracker the threads can reach, such as Jira.
 
 ### Why one stage per conversation
@@ -71,7 +62,7 @@ Only three skills exist: `refine`, `implement` and `pr`, plus Claude Code's own 
 | `refine/research.md` | refine, wayfinder | Investigates a question against primary sources and saves the findings as a Markdown file. |
 | `refine/prototype.md` | wayfinder | A throwaway C# console app that answers one design question. |
 | `implement/tdd.md` | implement | Red → green, one vertical slice at a time (with `tests.md` and `mocking.md`). |
-| `implement/codebase-design.md` | tdd | Vocabulary for deep modules, interfaces and seams (with `DEEPENING.md` and `DESIGN-IT-TWICE.md`). |
+| `implement/codebase-design.md` | tdd | Vocabulary for deep modules, interfaces and seams. |
 | `implement/csharp-tests.md` | implement, in C# | One test class per production class, setup inside each test, `//Arrange` `//Act` `//Assert`, `Method_Scenario_Result` names, xUnit, NSubstitute and `FakeTimeProvider`. |
 
 ## Project configuration
@@ -126,39 +117,15 @@ The `### Pull requests` section is optional. Without it, `pr` uses the repositor
 
 With the local tracker, add `.scratch/` to `.gitignore`.
 
-## Permissions
-
-A plugin cannot ship permission rules, so each project keeps its own `.claude/settings.json`. This repository's [`.claude/settings.json`](.claude/settings.json) is a starting point to copy and adjust:
-
-- It allows read-only git commands.
-- It denies pushes to `main` or `master`, force pushes, `--no-verify`, `commit -n` and changing `core.hooksPath`.
-- It blocks reading `.env`, keys and `secrets/`.
-
-To also confine Bash to the project and let the network reach only listed domains, add a `sandbox` block; sandboxed commands then run without a prompt. Adjust the domains to the project's registries (for .NET, `api.nuget.org`). On Linux the sandbox needs `bubblewrap` and `socat`; without them Claude Code warns and runs unsandboxed.
-
-```json
-"sandbox": {
-  "enabled": true,
-  "autoAllowBashIfSandboxed": true,
-  "filesystem": {
-    "denyRead": ["./.env", "./.env.*", "~/.ssh", "~/.aws"]
-  },
-  "network": {
-    "allowedDomains": ["github.com", "api.github.com", "api.nuget.org"]
-  }
-}
-```
-
-A permission rule cannot tell which branch is checked out, so keeping commits off the default branch is the `### Git` rule in the project's `CLAUDE.md`.
-
 ## Where the skills come from
 
-`refine`, `implement`, `pr`, `csharp-tests.md`, `prototype.md` and the `flow` agent are ours. The other files are derived from [mattpocock/skills](https://github.com/mattpocock/skills) at `6634aff`, with these changes:
+`refine`, `implement`, `pr`, `csharp-tests.md` and `prototype.md` are ours. The other files are derived from [mattpocock/skills](https://github.com/mattpocock/skills) at `6634aff`, with these changes:
 
 - Each is a plain file inside `refine/` or `implement/`, its frontmatter removed, and links to another skill point to that file instead.
 - `to-spec` and `to-tickets` still ask before saving.
 - `to-spec`, `to-tickets` and `wayfinder` take the tracker only from the project's `CLAUDE.md`, instead of a setup skill.
 - The code examples in `tdd` and `codebase-design` are in C#, following `csharp-tests`; the text around them is unchanged.
+- `codebase-design`'s `DEEPENING.md` and `DESIGN-IT-TWICE.md`, and its section linking them, are left out: the flow never deepens modules or designs alternative interfaces.
 
 To update them, copy each derived skill's files again from upstream (leaving out its `agents/` folder), reapply these changes, and update the commit above. Upstream's `diagnosing-bugs`, `teach` and `prototype` are not used.
 
