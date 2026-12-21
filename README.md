@@ -1,6 +1,6 @@
 # Maestro
 
-A Claude Code plugin that takes a feature from a vague request to a pull request in four stages: **refine**, **implement**, **code review** and **pr**. Each stage runs in its own conversation, with `/clear` in between, so no conversation carries more context than one stage needs. The spec and the tickets live on your issue tracker, so clearing loses nothing. Refine explores the codebase and the docs with parallel subagents, and implement can run independent tickets in parallel.
+A Claude Code plugin that takes a feature from a vague request to a pull request in four stages: **refine**, **implement**, **code review** and **pr**. Each stage runs in its own conversation, with `/clear` in between, so no conversation carries more context than one stage needs. The spec and the tickets live on your issue tracker, so clearing loses nothing. Refine explores, validates and drafts tickets with parallel subagents, and implement runs independent tickets in parallel, both on their own. Requests work in English or Portuguese.
 
 Tests are written test-first, and C# tests follow fixed house conventions.
 
@@ -21,8 +21,8 @@ Tests are written test-first, and C# tests follow fixed house conventions.
 
 | Stage | Type | What happens |
 | --- | --- | --- |
-| Refine | `/maestro:refine` | First, parallel subagents find the facts the request needs: `Explore` for the codebase, `research` for docs and APIs. Then, by size, either a relentless interview that also keeps the glossary and ADRs (grilling with docs), or a wayfinder map of decision tickets for work too big for one session. It ends with a spec and tracer-bullet tickets with their blocking edges, each approved by you before it is saved, and names the tickets that can run in parallel. |
-| Implement | `/maestro:implement` | One ticket per conversation, the next ready one unless you name it. Red → green, one test at a time, with the C# test conventions; failing tests or builds are fixed until the suite passes; then a commit and the ticket marked done. Say *in parallel* to run up to three independent tickets at once, each in a subagent on its own git worktree, merged back and tested together. |
+| Refine | `/maestro:refine` | First, parallel subagents find the facts the request needs: `Explore` for the codebase, `research` for docs and APIs. Then, by size, either a relentless interview that also keeps the glossary and ADRs (grilling with docs), or a wayfinder map of decision tickets for work too big for one session. A validator re-checks the facts while the interview runs, a subagent reviews the spec against the code, and one subagent per ticket drafts the tickets. It ends with a spec and tracer-bullet tickets with their blocking edges, each approved by you before it is saved, and names the tickets that can run in parallel. |
+| Implement | `/maestro:implement` | Red → green, one test at a time, with the C# test conventions; failing tests or builds are fixed until the suite passes; then a commit and the ticket marked done. When two or more ready tickets do not block one another, it runs up to three at once on its own, each in a subagent on its own git worktree, merged back and tested together, and starts another wave if that unblocks two or more. Otherwise it works one ticket, the next ready one unless you name it. Say *one at a time* (or *um de cada vez*) to turn parallel off. |
 | Code review | `/code-review --fix` | Claude Code's own review, on the whole branch once every ticket is done. Its fixes are left in the working tree for `pr` to commit. |
 | PR | `/maestro:pr` | The code-review fixes committed, the branch pushed and a pull request opened to the default branch, its body filled from your template. Never merged. |
 
@@ -49,8 +49,10 @@ or set `"agent": "maestro:flow"` in the project's `.claude/settings.json`. It re
 
 ### Parallel work
 
-- **Refine** sends every fact question (code, docs, APIs) to its own background subagent with a fresh context, at most five at a time, so the interview only asks you for decisions. Wayfinder's research tickets run in parallel the same way.
-- **Implement** runs in parallel only when you ask, and only tickets that do not block one another. Each subagent works in its own git worktree; the lead reads the tracker for them, merges their branches one at a time and marks the tickets done.
+Parallel work is automatic: no trigger word is needed, in English or Portuguese. It uses Claude Code subagents, which a skill can start by itself.
+
+- **Refine** sends every fact question (code, docs, APIs) to its own background subagent with a fresh context, at most five at a time, so the interview only asks you for decisions. A validator subagent then re-checks the brief against its sources while the interview starts. Once the spec is drafted, a subagent reviews it against the codebase; once you approve the breakdown, one subagent per ticket drafts its text and the areas it will change, and tickets that would edit the same files get a blocking edge so implement never runs them together. The lead publishes the tickets in dependency order. Wayfinder's research tickets run in parallel the same way.
+- **Implement** runs the ready tickets that do not block one another in parallel, up to three per wave. Each subagent works in its own git worktree; the lead reads the tracker for them, merges their branches one at a time and marks the tickets done. If the wave unblocks two or more tickets, the next wave starts in the same conversation; a single ready ticket waits for a fresh one.
 - **Inside a Claude Code project**, you can instead ask the project to start one thread per independent ticket, each running `/maestro:implement <ticket>`. A thread starts from a fresh clone, so a local `.scratch/` tracker is not there: use a tracker the threads can reach, such as Jira.
 
 ### Why one stage per conversation
