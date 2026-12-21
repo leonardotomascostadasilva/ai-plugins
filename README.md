@@ -14,8 +14,7 @@ Tests are written test-first, and C# tests follow fixed house conventions.
    ```
 
 2. In each project, add an `## Agent skills` section to `CLAUDE.md` (see [Project configuration](#project-configuration)) and, with the local tracker, add `.scratch/` to `.gitignore`.
-3. Optionally copy this repository's [`.claude/settings.json`](.claude/settings.json) into the project (see [Permissions](#permissions)).
-4. Pick the model with `/model` (see [Models](#models)) and start with `/maestro:refine <what you want>`.
+3. Pick the model with `/model` (see [Models](#models)) and start with `/maestro:refine <what you want>`.
 
 ## The flow
 
@@ -117,31 +116,6 @@ Template: `.github/pull_request_template.md`. Title: `<ticket key or feature>: <
 The `### Pull requests` section is optional. Without it, `pr` uses the repository's pull request template, and without one, a Summary, Tickets and Testing body.
 
 With the local tracker, add `.scratch/` to `.gitignore`.
-
-## Permissions
-
-A plugin cannot ship permission rules, so each project keeps its own `.claude/settings.json`. This repository's [`.claude/settings.json`](.claude/settings.json) is a starting point to copy and adjust:
-
-- It allows read-only git commands.
-- It denies pushes to `main` or `master`, force pushes, `--no-verify`, `commit -n` and changing `core.hooksPath`.
-- It blocks reading `.env`, keys and `secrets/`.
-
-To also confine Bash to the project and let the network reach only listed domains, add a `sandbox` block; sandboxed commands then run without a prompt. Adjust the domains to the project's registries (for .NET, `api.nuget.org`). On Linux the sandbox needs `bubblewrap` and `socat`; without them Claude Code warns and runs unsandboxed.
-
-```json
-"sandbox": {
-  "enabled": true,
-  "autoAllowBashIfSandboxed": true,
-  "filesystem": {
-    "denyRead": ["./.env", "./.env.*", "~/.ssh", "~/.aws"]
-  },
-  "network": {
-    "allowedDomains": ["github.com", "api.github.com", "api.nuget.org"]
-  }
-}
-```
-
-A permission rule cannot tell which branch is checked out, so keeping commits off the default branch is the `### Git` rule in the project's `CLAUDE.md`.
 
 ## Where the skills come from
 
