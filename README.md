@@ -37,22 +37,12 @@ No skill fixes its model: each stage runs on the model you chose for the session
 
 `refine` ends by suggesting the switch to Sonnet; ignore it to stay on your model.
 
-### The agent
-
-To be led instead of typing each stage, start the session with the agent:
-
-```bash
-claude --agent maestro:flow
-```
-
-or set `"agent": "maestro:flow"` in the project's `.claude/settings.json`. It reads the tracker, calls the skill for the stage the feature is at (code review and pr together), and then asks you to `/clear` and say *continue*. Its prompt is the session's system prompt, so it survives `/clear`.
-
 ### Parallel work
 
 Parallel work is automatic: no trigger word is needed, in English or Portuguese. It uses Claude Code subagents, which a skill can start by itself.
 
 - **Refine** sends every fact question (code, docs, APIs) to its own background subagent with a fresh context, at most five at a time, so the interview only asks you for decisions. A validator subagent then re-checks the brief against its sources while the interview starts. Once the spec is drafted, a subagent reviews it against the codebase; once you approve the breakdown, one subagent per ticket drafts its text and the areas it will change, and tickets that would edit the same files get a blocking edge so implement never runs them together. The lead publishes the tickets in dependency order. Wayfinder's research tickets run in parallel the same way.
-- **Implement** runs the ready tickets that do not block one another in parallel, up to three per wave. Each subagent works in its own git worktree; the lead reads the tracker for them, merges their branches one at a time and marks the tickets done. If the wave unblocks two or more tickets, the next wave starts in the same conversation; a single ready ticket waits for a fresh one.
+- **Implement** runs the ready tickets that do not block one another in parallel, up to three per wave. Each subagent works in its own git worktree (created by the lead with `git worktree add` when the subagent isolation is refused, or one ticket at a time if that fails too); the lead reads the tracker for them, merges their branches one at a time and marks the tickets done. If the wave unblocks two or more tickets, the next wave starts in the same conversation; a single ready ticket waits for a fresh one.
 - **Inside a Claude Code project**, you can instead ask the project to start one thread per independent ticket, each running `/maestro:implement <ticket>`. A thread starts from a fresh clone, so a local `.scratch/` tracker is not there: use a tracker the threads can reach, such as Jira.
 
 ### Why one stage per conversation
@@ -155,7 +145,7 @@ A permission rule cannot tell which branch is checked out, so keeping commits of
 
 ## Where the skills come from
 
-`refine`, `implement`, `pr`, `csharp-tests.md`, `prototype.md` and the `flow` agent are ours. The other files are derived from [mattpocock/skills](https://github.com/mattpocock/skills) at `6634aff`, with these changes:
+`refine`, `implement`, `pr`, `csharp-tests.md` and `prototype.md` are ours. The other files are derived from [mattpocock/skills](https://github.com/mattpocock/skills) at `6634aff`, with these changes:
 
 - Each is a plain file inside `refine/` or `implement/`, its frontmatter removed, and links to another skill point to that file instead.
 - `to-spec` and `to-tickets` still ask before saving.
