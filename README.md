@@ -1,6 +1,6 @@
 # Maestro
 
-A Claude Code plugin that takes a feature from a vague request to a pull request in four stages: **refine**, **implement**, **review** and **pr**. Each stage runs in its own conversation, with `/clear` in between, so no conversation carries more context than one stage needs. The spec, the tickets and the review notes live on your issue tracker, so clearing loses nothing.
+A Claude Code plugin that takes a feature from a vague request to a pull request in four stages: **refine**, **implement**, **code review** and **pr**. Each stage runs in its own conversation, with `/clear` in between, so no conversation carries more context than one stage needs. The spec and the tickets live on your issue tracker, so clearing loses nothing. Refine explores the codebase and the docs with parallel subagents, and implement can run independent tickets in parallel.
 
 Tests are written test-first, and C# tests follow fixed house conventions.
 
@@ -13,7 +13,7 @@ Tests are written test-first, and C# tests follow fixed house conventions.
    /plugin install maestro@maestro
    ```
 
-2. In each project, add an `## Agent skills` section to `CLAUDE.md` (see [Project configuration](#project-configuration)) and add `.scratch/` to `.gitignore`.
+2. In each project, add an `## Agent skills` section to `CLAUDE.md` (see [Project configuration](#project-configuration)) and, with the local tracker, add `.scratch/` to `.gitignore`.
 3. Optionally copy this repository's [`.claude/settings.json`](.claude/settings.json) into the project (see [Permissions](#permissions)).
 4. Start with `/maestro:refine <what you want>`.
 
@@ -21,21 +21,21 @@ Tests are written test-first, and C# tests follow fixed house conventions.
 
 | Stage | Type | What happens |
 | --- | --- | --- |
-| Refine | `/maestro:refine` | A relentless interview that also keeps the glossary and ADRs, then a spec and tracer-bullet tickets with their blocking edges, each approved by you before it is saved. Work too big for one session is mapped as decision tickets first. |
-| Implement | `/maestro:implement` | One ticket per conversation, the next ready one unless you name it. Red → green, one test at a time; failing tests or builds are fixed until the suite passes; then a commit and the ticket marked done. |
-| Review | `/maestro:review` | Once every ticket is done, in a fresh conversation: Claude Code's `/code-review --fix` on the whole branch, the fixes committed and the findings written to the review notes. |
-| PR | `/maestro:pr` | The branch pushed and a pull request opened to the default branch, with the spec's summary and the review notes. Never merged. |
+| Refine | `/maestro:refine` | First, parallel subagents find the facts the request needs: `Explore` for the codebase, `research` for docs and APIs. Then, by size, either a relentless interview that also keeps the glossary and ADRs (grilling with docs), or a wayfinder map of decision tickets for work too big for one session. It ends with a spec and tracer-bullet tickets with their blocking edges, each approved by you before it is saved, and names the tickets that can run in parallel. |
+| Implement | `/maestro:implement` | One ticket per conversation, the next ready one unless you name it. Red → green, one test at a time, with the C# test conventions; failing tests or builds are fixed until the suite passes; then a commit and the ticket marked done. Say *in parallel* to run up to three independent tickets at once, each in a subagent on its own git worktree, merged back and tested together. |
+| Code review | `/code-review --fix` | Claude Code's own review, on the whole branch once every ticket is done. Its fixes are left in the working tree for `pr` to commit. |
+| PR | `/maestro:pr` | The code-review fixes committed, the branch pushed and a pull request opened to the default branch, its body filled from your template. Never merged. |
 
-Every stage ends with three lines, `Done:`, `Next:` and `Open:`: what it left, the next stage to type, and anything waiting on you.
+Every Maestro skill ends with three lines, `Done:`, `Next:` and `Open:`: what it left, the next stage to type, and anything waiting on you.
 
 ### Models
 
 Each skill names its model in its frontmatter, so a stage runs on it whatever the session's model is:
 
-- **Opus** for the thinking: `refine` and everything it loads (`grilling`, `domain-modeling`, `to-spec`, `to-tickets`, `wayfinder`, `research`, `prototype`), and `review`, the safety net for code written on Sonnet.
+- **Opus** for the thinking: `refine` and everything it loads (`grilling`, `domain-modeling`, `to-spec`, `to-tickets`, `wayfinder`, `research`, `prototype`).
 - **Sonnet** for the doing: `implement` and what it loads (`tdd`, `codebase-design`, `csharp-tests`), and `pr`. The approved spec and ticket already settle what to build.
 
-To change one, edit the `model:` line of its `SKILL.md`; delete it to use the session's model.
+To change one, edit the `model:` line of its `SKILL.md`; delete it to use the session's model. `/code-review` is Claude Code's, so it runs on the session's model: run it on Opus as the safety net for code written on Sonnet.
 
 ### The agent
 
@@ -45,15 +45,21 @@ To be led instead of typing each stage, start the session with the agent:
 claude --agent maestro:flow
 ```
 
-or set `"agent": "maestro:flow"` in the project's `.claude/settings.json`. It reads the tracker, calls the skill for the stage the feature is at, and then asks you to `/clear` and say *continue*. Its prompt is the session's system prompt, so it survives `/clear`.
+or set `"agent": "maestro:flow"` in the project's `.claude/settings.json`. It reads the tracker, calls the skill for the stage the feature is at (code review and pr together), and then asks you to `/clear` and say *continue*. Its prompt is the session's system prompt, so it survives `/clear`.
+
+### Parallel work
+
+- **Refine** sends every fact question (code, docs, APIs) to its own background subagent with a fresh context, at most five at a time, so the interview only asks you for decisions. Wayfinder's research tickets run in parallel the same way.
+- **Implement** runs in parallel only when you ask, and only tickets that do not block one another. Each subagent works in its own git worktree; the lead reads the tracker for them, merges their branches one at a time and marks the tickets done.
+- **Inside a Claude Code project**, you can instead ask the project to start one thread per independent ticket, each running `/maestro:implement <ticket>`. A thread starts from a fresh clone, so a local `.scratch/` tracker is not there: use a tracker the threads can reach, such as Jira.
 
 ### Why one stage per conversation
 
-A fresh context per stage keeps the tokens down, and the model split keeps the cost down. In a .NET test project (an abstract cron worker library, four tickets), implementing the tickets cost $3.36 on Opus and $0.85 on Sonnet, and the whole flow used 6.1M tokens and $4.84 all on Opus, against 3.5M tokens and $2.51 with implement on Sonnet. The review on Opus found and fixed three bugs in the Sonnet code.
+A fresh context per stage keeps the tokens down, and the model split keeps the cost down. In a .NET test project (an abstract cron worker library, four tickets), implementing the tickets cost $3.36 on Opus and $0.85 on Sonnet, and the whole flow used 6.1M tokens and $4.84 all on Opus, against 3.5M tokens and $2.51 with implement on Sonnet. A review on Opus found and fixed three bugs in the Sonnet code.
 
 ## What is inside
 
-You type `refine`, `implement`, `review` and `pr`, and `wayfinder` to map a large effort directly. The rest is loaded by them and hidden from the `/` menu:
+You type `refine`, `implement` and `pr`, plus Claude Code's own `/code-review`. The rest is loaded by them and hidden from the `/` menu; to continue a wayfinder map, give its name or link to `refine`:
 
 | Skill | Used by | Purpose |
 | --- | --- | --- |
@@ -62,15 +68,15 @@ You type `refine`, `implement`, `review` and `pr`, and `wayfinder` to map a larg
 | `to-spec` | refine | Turns the conversation into a spec. |
 | `to-tickets` | refine | Splits the spec into tracer-bullet tickets with blocking edges. |
 | `wayfinder` | refine | Maps work too big for one session as decision tickets. |
-| `research` | wayfinder | Investigates a question against primary sources and saves the findings as a Markdown file. |
+| `research` | refine, wayfinder | Investigates a question against primary sources and saves the findings as a Markdown file. |
 | `prototype` | wayfinder | A throwaway C# console app that answers one design question. |
 | `tdd` | implement | Red → green, one vertical slice at a time. |
 | `codebase-design` | tdd | Vocabulary for deep modules, interfaces and seams. |
-| `csharp-tests` | tdd, in C# | One test class per production class, setup inside each test, `//Arrange` `//Act` `//Assert`, `Method_Scenario_Result` names, xUnit, NSubstitute and `FakeTimeProvider`. |
+| `csharp-tests` | implement, in C# | One test class per production class, setup inside each test, `//Arrange` `//Act` `//Assert`, `Method_Scenario_Result` names, xUnit, NSubstitute and `FakeTimeProvider`. |
 
 ## Project configuration
 
-Every skill reads the project's `CLAUDE.md`. The skills hold no tracker details of their own: paths, statuses, blocking and where the review notes go all come from its `### Issue tracker` section, so moving from local files to Jira means replacing only that section. Without it, the skills stop and ask for it.
+Every skill reads the project's `CLAUDE.md`. The skills hold no tracker details of their own: paths, statuses, blocking and where the PR link goes all come from its `### Issue tracker` section, so moving from local files to Jira means replacing only that section. Without it, the skills stop and ask for it.
 
 Start the section with `## Agent skills`, then pick one tracker.
 
@@ -83,7 +89,7 @@ Local markdown under `.scratch/`, which git ignores: never stage or commit it, a
 
 - **Spec**: `.scratch/<feature-slug>/spec.md`, with `Status: ready-for-agent` under its title.
 - **Tickets**: one file per ticket at `.scratch/<feature-slug>/issues/<NN>-<slug>.md`, numbered from `01` in dependency order, the number its id. `Status:` is `ready-for-agent` or `done`; `Blocked by:` lists the numbers it waits on; decisions and blockers for the next session go under `Notes:`.
-- **Review notes**: `.scratch/<feature-slug>/review.md`.
+- **PR link**: a `PR: <url>` line under the spec's `Status:`.
 - **Wayfinding**: the map is `.scratch/<effort>/map.md` and its tickets are files in `.scratch/<effort>/issues/` with `Type:` (the `wayfinder:<type>` label), `Status:` (`open`, `claimed` or `closed`) and `Blocked by:` lines. A resolution comment is a `## Resolution` section; closing is `Status: closed`; the frontier is the open tickets whose blockers are all closed.
 ```
 
@@ -96,7 +102,7 @@ Jira project `<KEY>`, reached through <the Atlassian connector | the `<cli>` CLI
 
 - **Spec**: an `<Epic>` labelled `ready-for-agent`.
 - **Tickets**: one `<Story>` per ticket under the epic, created in dependency order, its key its id. Ready is the `ready-for-agent` label; done is the Done status; blocking is the "is blocked by" link; decisions and blockers for the next session are comments.
-- **Review notes**: `.scratch/<feature-slug>/review.md`, local and never committed.
+- **PR link**: a comment `PR: <url>` on the epic.
 - **Wayfinding**: the map is an `<Epic>` labelled `wayfinder:map`, its tickets labelled `wayfinder:<type>`, blocking by "is blocked by" links. A resolution is a comment; closing is the Done status; the frontier is the open tickets whose blockers are all Done.
 ```
 
@@ -110,9 +116,15 @@ Single context: `GLOSSARY.md` at the root and ADRs in `docs/adr/`.
 ### Git
 
 Work on a `feature/<feature-slug>` branch, never on the default branch: create it before the first commit of a feature. Pull requests go to the default branch and are never merged by an agent.
+
+### Pull requests
+
+Template: `.github/pull_request_template.md`. Title: `<ticket key or feature>: <summary>`. Open as draft.
 ```
 
-Add `.scratch/` to `.gitignore` with either tracker: it holds the review notes, and the local tracker.
+The `### Pull requests` section is optional. Without it, `pr` uses the repository's pull request template, and without one, a Summary, Tickets and Testing body.
+
+With the local tracker, add `.scratch/` to `.gitignore`.
 
 ## Permissions
 
@@ -141,9 +153,9 @@ A permission rule cannot tell which branch is checked out, so keeping commits of
 
 ## Where the skills come from
 
-`refine`, `implement`, `review`, `pr`, `csharp-tests`, `prototype` and the `flow` agent are ours. The other skills are derived from [mattpocock/skills](https://github.com/mattpocock/skills) at `6634aff`, with these changes:
+`refine`, `implement`, `pr`, `csharp-tests`, `prototype` and the `flow` agent are ours. The other skills are derived from [mattpocock/skills](https://github.com/mattpocock/skills) at `6634aff`, with these changes:
 
-- The hidden ones carry `user-invocable: false`.
+- The hidden ones carry `user-invocable: false`; `wayfinder` too, since `refine` calls it.
 - `to-spec` and `to-tickets` can be called by the model, so `refine` can call them; they still ask before saving.
 - `to-spec`, `to-tickets` and `wayfinder` take the tracker only from the project's `CLAUDE.md`, instead of a setup skill.
 - The code examples in `tdd` and `codebase-design` are in C#, following `csharp-tests`; the text around them is unchanged.

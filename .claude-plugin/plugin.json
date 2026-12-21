@@ -1,7 +1,7 @@
 {
   "name": "maestro",
-  "version": "6.0.0",
-  "description": "Refine, implement test-first, review and open a PR, one stage per conversation, with specs and tickets on your issue tracker and C# test conventions.",
+  "version": "7.0.0",
+  "description": "Refine with parallel exploration, implement test-first (in parallel when asked), review with Claude Code's /code-review and open a PR from your template, one stage per conversation, with specs and tickets on your issue tracker and C# test conventions.",
   "author": {
     "name": "Maestro maintainers"
   }
