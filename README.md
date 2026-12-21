@@ -15,7 +15,7 @@ Tests are written test-first, and C# tests follow fixed house conventions.
 
 2. In each project, add an `## Agent skills` section to `CLAUDE.md` (see [Project configuration](#project-configuration)) and, with the local tracker, add `.scratch/` to `.gitignore`.
 3. Optionally copy this repository's [`.claude/settings.json`](.claude/settings.json) into the project (see [Permissions](#permissions)).
-4. Start with `/maestro:refine <what you want>`.
+4. Pick the model with `/model` (see [Models](#models)) and start with `/maestro:refine <what you want>`.
 
 ## The flow
 
@@ -30,12 +30,12 @@ Every Maestro skill ends with three lines, `Done:`, `Next:` and `Open:`: what it
 
 ### Models
 
-Each skill names its model in its frontmatter, so a stage runs on it whatever the session's model is:
+No skill fixes its model: each stage runs on the model you chose for the session, and `/model` switches it between stages (the choice survives `/clear`). The suggestion, to spend where the thinking is:
 
-- **Opus** for the thinking: `refine` and everything it loads (`grilling`, `domain-modeling`, `to-spec`, `to-tickets`, `wayfinder`, `research`, `prototype`).
-- **Sonnet** for the doing: `implement` and what it loads (`tdd`, `codebase-design`, `csharp-tests`), and `pr`. The approved spec and ticket already settle what to build.
+- **Opus** for `refine`: the interview, the spec and the tickets are where a mistake costs most.
+- **Sonnet**, or another cheaper model, for `implement`, `/code-review` and `pr`. With a well-refined spec and tickets, what to build is already settled, and the tokens go down.
 
-To change one, edit the `model:` line of its `SKILL.md`; delete it to use the session's model. `/code-review` is Claude Code's, so it runs on the session's model: run it on Opus as the safety net for code written on Sonnet.
+`refine` ends by suggesting the switch to Sonnet; ignore it to stay on your model.
 
 ### The agent
 
@@ -59,20 +59,20 @@ A fresh context per stage keeps the tokens down, and the model split keeps the c
 
 ## What is inside
 
-You type `refine`, `implement` and `pr`, plus Claude Code's own `/code-review`. The rest is loaded by them and hidden from the `/` menu; to continue a wayfinder map, give its name or link to `refine`:
+Only three skills exist: `refine`, `implement` and `pr`, plus Claude Code's own `/code-review`. Everything else is a file inside one of them, read only by that skill: none of them is a skill, so neither you nor the model can call one on its own. To continue a wayfinder map, give its name or link to `refine`.
 
-| Skill | Used by | Purpose |
+| File | Read by | Purpose |
 | --- | --- | --- |
-| `grilling` | refine, wayfinder | The interview: one question at a time, each with a recommended answer. |
-| `domain-modeling` | refine | Keeps `GLOSSARY.md` and the ADRs as decisions settle. |
-| `to-spec` | refine | Turns the conversation into a spec. |
-| `to-tickets` | refine | Splits the spec into tracer-bullet tickets with blocking edges. |
-| `wayfinder` | refine | Maps work too big for one session as decision tickets. |
-| `research` | refine, wayfinder | Investigates a question against primary sources and saves the findings as a Markdown file. |
-| `prototype` | wayfinder | A throwaway C# console app that answers one design question. |
-| `tdd` | implement | Red → green, one vertical slice at a time. |
-| `codebase-design` | tdd | Vocabulary for deep modules, interfaces and seams. |
-| `csharp-tests` | implement, in C# | One test class per production class, setup inside each test, `//Arrange` `//Act` `//Assert`, `Method_Scenario_Result` names, xUnit, NSubstitute and `FakeTimeProvider`. |
+| `refine/grilling.md` | refine, wayfinder | The interview: one question at a time, each with a recommended answer. |
+| `refine/domain-modeling.md` | refine, wayfinder | Keeps `GLOSSARY.md` and the ADRs as decisions settle (with `ADR-FORMAT.md` and `GLOSSARY-FORMAT.md`). |
+| `refine/to-spec.md` | refine | Turns the conversation into a spec. |
+| `refine/to-tickets.md` | refine | Splits the spec into tracer-bullet tickets with blocking edges. |
+| `refine/wayfinder.md` | refine | Maps work too big for one session as decision tickets. |
+| `refine/research.md` | refine, wayfinder | Investigates a question against primary sources and saves the findings as a Markdown file. |
+| `refine/prototype.md` | wayfinder | A throwaway C# console app that answers one design question. |
+| `implement/tdd.md` | implement | Red → green, one vertical slice at a time (with `tests.md` and `mocking.md`). |
+| `implement/codebase-design.md` | tdd | Vocabulary for deep modules, interfaces and seams (with `DEEPENING.md` and `DESIGN-IT-TWICE.md`). |
+| `implement/csharp-tests.md` | implement, in C# | One test class per production class, setup inside each test, `//Arrange` `//Act` `//Assert`, `Method_Scenario_Result` names, xUnit, NSubstitute and `FakeTimeProvider`. |
 
 ## Project configuration
 
@@ -153,15 +153,14 @@ A permission rule cannot tell which branch is checked out, so keeping commits of
 
 ## Where the skills come from
 
-`refine`, `implement`, `pr`, `csharp-tests`, `prototype` and the `flow` agent are ours. The other skills are derived from [mattpocock/skills](https://github.com/mattpocock/skills) at `6634aff`, with these changes:
+`refine`, `implement`, `pr`, `csharp-tests.md`, `prototype.md` and the `flow` agent are ours. The other files are derived from [mattpocock/skills](https://github.com/mattpocock/skills) at `6634aff`, with these changes:
 
-- The hidden ones carry `user-invocable: false`; `wayfinder` too, since `refine` calls it.
-- `to-spec` and `to-tickets` can be called by the model, so `refine` can call them; they still ask before saving.
+- Each is a plain file inside `refine/` or `implement/`, its frontmatter removed, and links to another skill point to that file instead.
+- `to-spec` and `to-tickets` still ask before saving.
 - `to-spec`, `to-tickets` and `wayfinder` take the tracker only from the project's `CLAUDE.md`, instead of a setup skill.
 - The code examples in `tdd` and `codebase-design` are in C#, following `csharp-tests`; the text around them is unchanged.
-- Each carries a `model:` line (see [Models](#models)).
 
-To update them, copy each derived skill folder again from upstream (leaving out its `agents/` folder), reapply these changes, and update the commit above. Upstream's `diagnosing-bugs`, `teach` and `prototype` are not used.
+To update them, copy each derived skill's files again from upstream (leaving out its `agents/` folder), reapply these changes, and update the commit above. Upstream's `diagnosing-bugs`, `teach` and `prototype` are not used.
 
 ## License
 

@@ -1,6 +1,5 @@
 ---
 name: implement
-model: sonnet
 description: Implement ready tickets test-first with the C# test conventions, fixing failures until the suite passes, then commit each and mark it done. One ticket per conversation, or several independent tickets in parallel subagents when the user asks. Use after refine.
 ---
 
@@ -11,14 +10,14 @@ description: Implement ready tickets test-first with the C# test conventions, fi
 
 ## One ticket
 
-1. Call the Skill tool for "tdd" on that one ticket, and in C# for "csharp-tests" too. The approved spec and ticket are the approval: the spec's testing decisions confirm the seams, so do not ask again. Stop only for a decision neither settles, or a blocker you cannot clear.
+1. Read [tdd.md](tdd.md) and follow it on that one ticket; in C#, also [csharp-tests.md](csharp-tests.md). The approved spec and ticket are the approval: the spec's testing decisions confirm the seams, so do not ask again. Stop only for a decision neither settles, or a blocker you cannot clear.
 2. When a test or the build fails, fix it and run again until the whole suite passes.
 3. Commit the ticket and mark it done on the tracker. Write what the next ticket needs and this conversation would lose (a decision, a blocker) on the ticket, as the tracker section says.
 
 ## In parallel
 
 1. Read each chosen ticket and the spec yourself: a subagent may not see the tracker (a local `.scratch/` is not in its worktree).
-2. Start one subagent per ticket, all at once, each with `isolation: "worktree"` so they never share a working tree. Give each its ticket and the spec in full, the project's `### Git` section, and this task: call the Skill tool for "tdd" on that ticket, and in C# for "csharp-tests"; the spec and ticket approve the seams; fix failures until the whole suite passes; commit in its worktree; report the branch, the commit and any decision or blocker. It must not touch the tracker.
+2. Start one subagent per ticket, all at once, each with `isolation: "worktree"` so they never share a working tree. Give each its ticket and the spec in full, the project's `### Git` section, the full paths of this skill's `tdd.md` and, in C#, `csharp-tests.md`, and this task: follow those files on that ticket; the spec and ticket approve the seams; fix failures until the whole suite passes; commit in its worktree; report the branch, the commit and any decision or blocker. It must not touch the tracker.
 3. As each reports, merge its branch into the feature branch, one at a time. On a conflict, resolve it keeping both tickets' behaviour; if that needs a decision, stop and ask.
 4. Run the whole suite on the feature branch and fix it until it passes.
 5. Mark each merged ticket done on the tracker, with what its subagent reported for the next session. A ticket whose subagent failed stays ready; say why under `Open:`.

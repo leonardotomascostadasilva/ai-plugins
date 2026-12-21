@@ -1,6 +1,5 @@
 ---
 name: pr
-model: sonnet
 description: Commit the code-review fixes, push the feature branch and open its pull request to the default branch from the project's template, never merging it. Use after every ticket is done and /code-review has run.
 ---
 
