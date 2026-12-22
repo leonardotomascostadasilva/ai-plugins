@@ -11,6 +11,16 @@ Each round reshapes the tree: settled decisions push the frontier outward and un
 
 Finding _facts_ is your job, never the user's: look up the card, the code and the docs yourself, in this conversation, without subagents. Ask for a card only if you cannot reach it. The _decisions_ are the user's: put each to them and wait. A sensible default is still their decision: ask it, with the default as your recommendation.
 
+## Pressing
+
+An answer settles a decision only when it is concrete enough to write a test from. Until then the decision stays on the frontier:
+
+- **Vague** ("it depends", "whatever", "the usual"): ask again, narrower, with a concrete scenario. If they hand you the choice, name the option you would take and what it costs, and have them accept it.
+- **Contradictory**, with an earlier answer, the card or the code: show both sides and ask which one holds.
+- **Costly**: when a choice has a consequence they may not have seen, your recommendations included, put that consequence to them as the next question.
+
+Press on the premise too, in the first round: which problem this solves, and whether something smaller would solve it.
+
 ## Asking
 
 Ask every question with the `AskUserQuestion` tool, never as text in the chat:
@@ -22,11 +32,13 @@ Ask every question with the `AskUserQuestion` tool, never as text in the chat:
 
 If the tool is unavailable, ask the frontier as a numbered list in the chat, each question with your recommended answer.
 
-When the user leaves your recommendation, follow their path; do not argue for yours again.
+When the user leaves your recommendation, follow their path and press just as hard there; do not argue for yours again.
 
 ## Done
 
-The session is done when the frontier is empty: every branch of the design tree visited, every fact looked up, nothing left silently assumed. Having asked a lot, or having the main path clear, is not done. Only the user can end it earlier; then list what is still open.
+The session is done when the frontier is empty: every branch of the design tree visited, every fact looked up, nothing left silently assumed. Having asked a lot, or having the main path clear, is not done. Never announce the end in advance: the next answers may open new branches.
+
+When the frontier looks empty, attack the design before believing it: walk concrete scenarios through every decision (invalid input, a dependency failing, two things at once, the wrong person, data that already exists, undoing it) and ask whatever has no settled answer. Repeat until a pass finds nothing. Only the user can end it earlier; then list what is still open.
 
 Summarise every decision, one short line each, and the behaviours to test. Do not write code or act on it until the user confirms you have reached a shared understanding: asking you to implement or to save is that confirmation. End with this, in the user's language:
 
