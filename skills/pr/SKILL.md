@@ -1,31 +1,29 @@
 ---
 name: pr
-description: Commit the code-review fixes, push the feature branch and open its pull request to the default branch from the project's template, never merging it. Use after every ticket is done and /code-review has run.
+description: Push the feature branch and open its pull request from the project's template, or, when the pull request is already open, commit and push the code-review fixes to it. Never merges. Use after implement, and again after /code-review --fix ("abrir o PR", "criar o PR", "subir as correções").
 ---
 
-1. Read the `### Issue tracker`, `### Git` and, if there is one, `### Pull requests` sections of the project's `CLAUDE.md`; without the tracker section, tell the user to add one from the Maestro README's templates and stop. If a ticket of the feature is not done, name it and stop.
-2. If the working tree has changes (the fixes `/code-review --fix` left), run the whole suite until it passes and commit them as the code-review fixes.
-3. Pick the body's template: the file the `### Pull requests` section names; else the repository's pull request template (`.github/pull_request_template.md`, `.github/PULL_REQUEST_TEMPLATE.md`, `docs/` or the root, any case); else this:
+Follow the project's `CLAUDE.md` for git and pull requests (title format, labels, reviewers, draft). Never merge, and never push to the default branch: if you are on it, stop and say so.
 
-   ```markdown
-   ## Summary
-   <the spec's summary>
+Check whether the current branch already has an open pull request.
 
-   ## Tickets
-   <one line per ticket: its title and what it made work>
+## No pull request yet
 
-   ## Testing
-   <the seams under test and how the suite was run>
-   ```
+1. If the change has uncommitted files (`.scratch/` never counts), run the affected tests and commit them. Do not run the whole suite again if it passed in this conversation and nothing changed since.
+2. Fill the body from this conversation and the branch's commits. Use the template `CLAUDE.md` names; else the repository's (`pull_request_template.md` in `.github/`, `docs/` or the root, any case, or a file in `.github/PULL_REQUEST_TEMPLATE/`); else `## Summary` and `## Testing`. Keep the template's headings and checklists, tick only what is true, and leave a section empty with a note rather than invent. Skip any section asking for secrets.
+3. Push the branch and open the pull request to the default branch.
 
-   Fill the template's headings from the spec, the tickets and the branch's commits. Keep its headings and checklists; tick only what is true; leave a section empty, with a note why, rather than invent. Skip any section asking for secrets or credentials. Follow the `### Pull requests` section's other rules (title format, labels, reviewers, draft).
-4. Push the branch and open the pull request to the default branch. Never merge it.
-5. Record `PR: <url>` on the spec, as the tracker section says. Without a remote or `gh`, record nothing and say so under `Open:`.
+## Pull request already open
 
-End with exactly these lines:
+The working tree holds the fixes from `/code-review --fix`.
+
+1. Run the whole suite and fix it until it passes.
+2. Commit the fixes, never `.scratch/`, and push to the same branch. Change the body only if the fixes made it wrong.
+
+End with:
 
 ```
-Done: <the pull request opened, with its URL>
-Next: the feature is done
+Done: <the pull request opened or updated, with its URL>
+Next: <after opening: /clear, then /code-review --fix, then /maestro:pr if it changed anything; after updating: nothing, the feature is done>
 Open: <a question or blocker for the user, or none>
 ```
