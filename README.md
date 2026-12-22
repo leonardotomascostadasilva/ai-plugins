@@ -17,9 +17,9 @@ Then start with `/maestro:refine <the card or what you want>`. No project config
 | --- | --- | --- |
 | 1 | `/maestro:refine` | An interview about the decisions the change needs, each question with a recommended answer. Updates the glossary and ADRs only when there is something to record. Ends with a short summary in the chat. |
 | 1 | `/maestro:implement` | The code and its tests, with the C# test conventions. Runs the affected tests while working and the whole suite at the end, then commits. |
-| 1 | `/maestro:pr` | Pushes the branch and opens the pull request from your template. Never merged. |
+| 1 | *abre o PR* (or *open the PR*) | A plain request, no skill: Claude pushes the branch and opens the pull request from your template. |
 | 2 | `/clear`, then `/code-review --fix` | Claude Code's own review, in a context that did not write the code. |
-| 2 | `/maestro:pr` | Only if the review changed something: commits the fixes and pushes them to the same pull request. |
+| 2 | *commita e sobe as correções* (or *commit and push the fixes*) | Only if the review changed something: the fixes go to the same pull request. |
 
 For a change that needs no interview, start at `/maestro:implement <what you want>`.
 
@@ -53,11 +53,11 @@ Work on a `feature/<slug>` branch, never on the default branch.
 Template: `.github/pull_request_template.md`. Title: `<card>: <summary>`. Open as draft.
 ```
 
-Without them, `implement` creates a `feature/<slug>` branch and `pr` looks for the repository's pull request template. The glossary lives in `GLOSSARY.md` and the ADRs in `docs/adr/`, both created when first needed.
+Without them, `implement` creates a `feature/<slug>` branch and the pull request uses the repository's template if it has one. The glossary lives in `GLOSSARY.md` and the ADRs in `docs/adr/`, both created when first needed.
 
 ## Upgrading from 8.x
 
-Specs, tickets, wayfinder, prototypes and parallel worktrees are gone. The `### Issue tracker` section in `CLAUDE.md` is no longer read, so you can delete it. Finish any feature with open tickets on 8.x first.
+`/maestro:pr`, specs, tickets, wayfinder, prototypes and parallel worktrees are gone. The `### Issue tracker` section in `CLAUDE.md` is no longer read, so you can delete it. Finish any feature with open tickets on 8.x first.
 
 ## Where the skills come from
 

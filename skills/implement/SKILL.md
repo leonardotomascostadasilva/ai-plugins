@@ -17,10 +17,12 @@ Work in this conversation, without subagents, and do not re-read files you alrea
 3. **Whole suite**, once at the end. Fix what the change broke and run it again. If a failure was there before the change, leave it and report it.
 4. **Commit**, staging only this change's files, never `.scratch/`. If you worked from a saved refinement, delete its file after the commit.
 
+Stop there: push and open a pull request only when the user asks. Then fill the repository's pull request template if it has one, ticking only what is true, and never merge.
+
 End with:
 
 ```
 Done: <what works now, and the suite's result, one line>
-Next: /maestro:pr, in this same conversation
+Next: ask me to open the PR, in this same conversation
 Open: <a question or blocker for the user, or none>
 ```
