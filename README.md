@@ -15,7 +15,7 @@ Then start with `/maestro:refine <the card or what you want>`. No project config
 
 | Conversation | Type | What happens |
 | --- | --- | --- |
-| 1 | `/maestro:refine` | An interview with clickable questions: each has a recommended option, alternatives and room for your own answer, and what you choose decides the next question. Ends with a short summary in the chat. |
+| 1 | `/maestro:refine` | An interview with clickable questions: each has a recommended option, alternatives and room for your own answer, and what you choose decides the next question. It goes on until every branch of the decision tree is settled; say *chega* (or *enough*) to stop earlier. Ends with a short summary in the chat. |
 | 1 | *pode implementar* (or *implement it*) | A plain request, no skill: Claude writes the code and its tests from what was decided. |
 | 1 | *abre o PR* (or *open the PR*) | A plain request, no skill: Claude pushes the branch and opens the pull request. |
 | 2 | `/clear`, then `/code-review --fix` | Claude Code's own review, in a context that did not write the code. |
