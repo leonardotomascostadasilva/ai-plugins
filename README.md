@@ -23,10 +23,16 @@ Then start with `/maestro:refine <the card or what you want>`. No project config
 
 For a change that needs no interview, start at `/maestro:implement <what you want>`.
 
+### Changing windows after refine
+
+Staying in one conversation is cheaper, but you may want a new one: the context got long, you want another model for the code, or you will continue later. Say *salvar* (or *save it*) at the end of refine. It writes the decisions, the behaviours to test and the relevant files to `.scratch/refine-<slug>.md`; then `/clear` and `/maestro:implement <slug>` picks it up, and deletes the file after its commit. Nothing is saved unless you ask. Add `.scratch/` to the project's `.gitignore`.
+
+To return to the same conversation instead, use `claude --resume`.
+
 ### Keeping the cost down
 
 - **One conversation until the PR.** What refine read about the code is reused by implement instead of being read again.
-- **No subagents, specs or tickets.** The Maestro skills start no subagents and write no planning files; the agreement stays in the conversation.
+- **No subagents, specs or tickets.** The Maestro skills start no subagents and write no planning files unless you ask to save the refinement.
 - **One model per conversation.** Switching models midway loses the prompt cache. Sonnet is worth trying for simple cards; use Opus where the decisions are hard.
 - **Review effort to match.** `/code-review low --fix` or `medium` is a reasonable start for a small change.
 - **Big work is split first.** If a request does not fit one conversation, refine proposes smaller cards and handles the first.
