@@ -30,10 +30,11 @@ When they leave your recommendation, follow their path: do not argue for yours a
 
 Before finishing, walk the tree once more for a branch you skipped or an assumption you made without asking; if you find one, ask it. If the user ends the interview early, stop, and list what is still open in the summary.
 
-Summarise every decision, one short line each, and the behaviours to test. Do not write code. End with:
+Summarise every decision, one short line each, and the behaviours to test. Do not write code. End with this, in the user's language:
 
 ```
-Next: ask me to implement it, in this same conversation
+Next: ask me to implement it, in this same conversation,
+      or to save what we decided, to continue in another window
 ```
 
-Only if the user asks to save it for another window ("salvar"), write the decisions, the behaviours to test and the relevant file paths to `.scratch/refine-<slug>.md`, never committed, and point to `/clear`, then a plain request to implement from that file, naming its path.
+Only if the user asks to save it ("salvar"), write the decisions, the behaviours to test and the relevant file paths to `.scratch/refine-<slug>.md`, never committed, and point to `/clear`, then a plain request to implement from that file, naming its path.
