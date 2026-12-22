@@ -15,7 +15,7 @@ Then start with `/maestro:refine <the card or what you want>`. No project config
 
 | Conversation | Type | What happens |
 | --- | --- | --- |
-| 1 | `/maestro:refine` | An interview about the decisions the change needs, each question with a recommended answer. Updates the glossary and ADRs only when there is something to record. Ends with a short summary in the chat. |
+| 1 | `/maestro:refine` | An interview with clickable questions: each has a recommended option, alternatives and room for your own answer, and what you choose decides the next question. Ends with a short summary in the chat. |
 | 1 | `/maestro:implement` | The code and its tests, with the C# test conventions. Runs the affected tests while working and the whole suite at the end, then commits. |
 | 1 | *abre o PR* (or *open the PR*) | A plain request, no skill: Claude pushes the branch and opens the pull request from your template. |
 | 2 | `/clear`, then `/code-review --fix` | Claude Code's own review, in a context that did not write the code. |
@@ -53,15 +53,15 @@ Work on a `feature/<slug>` branch, never on the default branch.
 Template: `.github/pull_request_template.md`. Title: `<card>: <summary>`. Open as draft.
 ```
 
-Without them, `implement` creates a `feature/<slug>` branch and the pull request uses the repository's template if it has one. The glossary lives in `GLOSSARY.md` and the ADRs in `docs/adr/`, both created when first needed.
+Without them, `implement` creates a `feature/<slug>` branch and the pull request uses the repository's template if it has one.
 
 ## Upgrading from 8.x
 
-`/maestro:pr`, specs, tickets, wayfinder, prototypes and parallel worktrees are gone. The `### Issue tracker` section in `CLAUDE.md` is no longer read, so you can delete it. Finish any feature with open tickets on 8.x first.
+`/maestro:pr`, specs, tickets, wayfinder, prototypes, parallel worktrees, and the glossary and ADR upkeep are gone. The `### Issue tracker` section in `CLAUDE.md` is no longer read, so you can delete it. Finish any feature with open tickets on 8.x first.
 
 ## Where the skills come from
 
-The interview, the glossary and ADR practice, and the testing rules are condensed from [mattpocock/skills](https://github.com/mattpocock/skills) at `6634aff`. `ADR-FORMAT.md` and `GLOSSARY-FORMAT.md` come from there too. `csharp-tests.md` and the rest are ours.
+The interview and the testing rules are condensed from [mattpocock/skills](https://github.com/mattpocock/skills) at `6634aff`. `csharp-tests.md` and the rest are ours.
 
 ## License
 

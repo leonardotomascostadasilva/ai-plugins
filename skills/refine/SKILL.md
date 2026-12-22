@@ -1,52 +1,33 @@
 ---
 name: refine
-description: Grill the user about a card, feature or vague request until every decision is settled, keeping the glossary and ADRs along the way, and end with a short summary in the chat. Use before implementing, in English or Portuguese ("refinar", "refinamento", "refine isso", "quero uma feature").
+description: Grill the user about a card or feature with clickable questions, one small step at a time, until every decision is settled. Use before implementing, in English or Portuguese ("refinar", "refinamento", "refine isso", "quero uma feature").
 ---
 
-Interview the user until you share an understanding of the change. Talk in the language they wrote in.
+Interview the user about the card or request until you share an understanding of it. Talk in the language they wrote in.
 
-Keep it cheap and in proportion to the change:
+If they give a card number, read the card first; if you cannot reach it, ask them to paste it. Then read only the code it touches. Work in this conversation, without subagents.
 
-- Work in this conversation: start no subagents, and write no spec, tickets or plan file (the one exception is [Changing windows](#changing-windows)). `implement` runs next in this same conversation and reuses what you read here.
-- Read only the code the change touches, searching before opening whole files. Read `GLOSSARY.md` and the ADRs of that area if they exist.
-- A small, clear change may need one round of questions, or none. Never invent questions to fill a round.
+**Facts are yours to find; decisions are the user's.** Never ask what the card, the code or the docs can answer, and never decide for the user.
 
-## The interview
+## Asking
 
-**Facts are yours to find; decisions are the user's.** Look up anything the code or docs can answer, and ask only for decisions that change what gets built, including which behaviours the tests must cover when that is not obvious.
+Ask every question with the `AskUserQuestion` tool, never as a list in the chat (only if the tool is unavailable, ask in text, one question at a time):
 
-Ask in rounds. Each round holds every question that can be answered now; a question that depends on another open one waits for a later round. Number the questions and word each so that "yes" accepts your recommendation:
+- Give each question 2 to 4 real alternatives, each with one line on what choosing it means. Put the one you recommend first, marked "(Recommended)" in the user's language. Do not add an "Other" option: the tool already has one for the user's own answer.
+- Use `multiSelect` when several options can hold together, such as which scenarios to test; otherwise a single choice.
+- Make each question understandable on its own, with the fact you found that raises it.
+- Ask together only questions that do not depend on each other, at most 4. A question that depends on an open one waits.
 
-```
-❓ **Q1** - **<title>**: <question>
+After each answer, work out the next questions from what the user chose. When they leave your recommendation, follow their path: do not argue for yours again, only point out a consequence they may not have seen. Look up new facts as the path needs them.
 
-➡️ <your recommended answer>
-```
-
-Raise contradictions as you find them: between what the user says and what the code does, or between a term they use and `GLOSSARY.md`.
-
-If the change is clearly too big for one conversation, say so and propose how to split it into smaller cards, then refine only the first.
-
-## Glossary and ADRs
-
-Most changes need neither. Write them only when there is something to record:
-
-- **Glossary**: when a domain term is settled or corrected, update `GLOSSARY.md` following [GLOSSARY-FORMAT.md](GLOSSARY-FORMAT.md). No implementation details.
-- **ADR**: offer one only when the decision is hard to reverse, surprising without context and the result of a real trade-off. Follow [ADR-FORMAT.md](ADR-FORMAT.md).
+Stop when no decision that changes the code or its tests is open. A small card may need only one or two questions; never invent more.
 
 ## Finish
 
-When no decision is open, summarise in at most ten lines: what changes, what stays out, and the behaviours to test. Do not write code until the user confirms. End with:
+Summarise what was decided in at most ten lines, including the behaviours to test. Do not write code. End with:
 
 ```
-Next: /maestro:implement, in this same conversation (to continue in another window, say "salvar" first)
+Next: /maestro:implement, in this same conversation
 ```
 
-## Changing windows
-
-Only when the user asks to save the refinement or to continue in another window ("salvar", "salva isso", "vou trocar de janela"), write `.scratch/refine-<slug>.md`, in at most 40 lines: the summary, each decision with its reason when that is not obvious, the behaviours to test, any question still open, and the paths of the files that matter with one line on each, so that the next conversation does not have to search for them. Never commit it. Then end with this instead:
-
-```
-Saved: .scratch/refine-<slug>.md
-Next: /clear, then /maestro:implement <slug>
-```
+Only if the user asks to save it for another window ("salvar"), write the decisions, the behaviours to test and the relevant file paths to `.scratch/refine-<slug>.md`, never committed, and point to `/clear`, then `/maestro:implement <slug>`.
