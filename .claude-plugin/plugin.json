@@ -1,6 +1,6 @@
 {
   "name": "maestro",
-  "version": "10.0.0",
+  "version": "11.0.0",
   "description": "Refine a card in a short interview, implement it with tests and open the PR in one conversation, then review it in a fresh one with Claude Code's /code-review. No subagents, specs or tickets; C# test conventions included.",
   "author": {
     "name": "Maestro maintainers"
