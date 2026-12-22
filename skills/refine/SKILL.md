@@ -27,7 +27,7 @@ Stop when no decision that changes the code or its tests is open. A small card m
 Summarise what was decided in at most ten lines, including the behaviours to test. Do not write code. End with:
 
 ```
-Next: /maestro:implement, in this same conversation
+Next: ask me to implement it, in this same conversation
 ```
 
-Only if the user asks to save it for another window ("salvar"), write the decisions, the behaviours to test and the relevant file paths to `.scratch/refine-<slug>.md`, never committed, and point to `/clear`, then `/maestro:implement <slug>`.
+Only if the user asks to save it for another window ("salvar"), write the decisions, the behaviours to test and the relevant file paths to `.scratch/refine-<slug>.md`, never committed, and point to `/clear`, then a plain request to implement from that file, naming its path.

@@ -3,12 +3,12 @@
   "owner": {
     "name": "Maestro maintainers"
   },
-  "description": "Refine a card in a short interview, implement it with tests and open the PR in one conversation, then review it in a fresh one with Claude Code's /code-review. No subagents, specs or tickets; C# test conventions included.",
+  "description": "Refine a card in a short interview with clickable questions, then let Claude Code implement, open the PR and review it without extra skills. No subagents, specs or tickets.",
   "plugins": [
     {
       "name": "maestro",
       "source": "./",
-      "description": "Refine a card in a short interview, implement it with tests and open the PR in one conversation, then review it in a fresh one with Claude Code's /code-review. No subagents, specs or tickets; C# test conventions included."
+      "description": "Refine a card in a short interview with clickable questions, then let Claude Code implement, open the PR and review it without extra skills. No subagents, specs or tickets."
     }
   ]
 }

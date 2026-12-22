@@ -1,6 +1,6 @@
 # Maestro
 
-A small Claude Code plugin for taking a card to a pull request without spending more than the card is worth. You refine, implement and open the PR in **one conversation**, then review it in a **fresh one**.
+A small Claude Code plugin with one skill, `refine`: an interview that settles a card before any code is written. Implementing, opening the PR and reviewing are left to Claude Code itself.
 
 ## Quick start
 
@@ -16,56 +16,57 @@ Then start with `/maestro:refine <the card or what you want>`. No project config
 | Conversation | Type | What happens |
 | --- | --- | --- |
 | 1 | `/maestro:refine` | An interview with clickable questions: each has a recommended option, alternatives and room for your own answer, and what you choose decides the next question. Ends with a short summary in the chat. |
-| 1 | `/maestro:implement` | The code and its tests, with the C# test conventions. Runs the affected tests while working and the whole suite at the end, then commits. |
-| 1 | *abre o PR* (or *open the PR*) | A plain request, no skill: Claude pushes the branch and opens the pull request from your template. |
+| 1 | *pode implementar* (or *implement it*) | A plain request, no skill: Claude writes the code and its tests from what was decided. |
+| 1 | *abre o PR* (or *open the PR*) | A plain request, no skill: Claude pushes the branch and opens the pull request. |
 | 2 | `/clear`, then `/code-review --fix` | Claude Code's own review, in a context that did not write the code. |
 | 2 | *commita e sobe as correções* (or *commit and push the fixes*) | Only if the review changed something: the fixes go to the same pull request. |
 
-For a change that needs no interview, start at `/maestro:implement <what you want>`.
+For a change that needs no interview, just ask for it.
 
 ### Changing windows after refine
 
-Staying in one conversation is cheaper, but you may want a new one: the context got long, you want another model for the code, or you will continue later. Say *salvar* (or *save it*) at the end of refine. It writes the decisions, the behaviours to test and the relevant files to `.scratch/refine-<slug>.md`; then `/clear` and `/maestro:implement <slug>` picks it up, and deletes the file after its commit. Nothing is saved unless you ask. Add `.scratch/` to the project's `.gitignore`.
+Staying in one conversation is cheaper, but you may want a new one: the context got long, you want another model for the code, or you will continue later. Say *salvar* (or *save it*) at the end of refine. It writes the decisions, the behaviours to test and the relevant files to `.scratch/refine-<slug>.md`; then `/clear` and ask *implementa o .scratch/refine-<slug>.md* (or *implement .scratch/refine-<slug>.md*). Delete the file when you are done with it. Nothing is saved unless you ask. Add `.scratch/` to the project's `.gitignore`.
 
 To return to the same conversation instead, use `claude --resume`.
 
 ### Keeping the cost down
 
-- **One conversation until the PR.** What refine read about the code is reused by implement instead of being read again.
-- **No subagents, specs or tickets.** The Maestro skills start no subagents and write no planning files unless you ask to save the refinement.
+- **One conversation until the PR.** What refine read about the code is reused when implementing instead of being read again.
+- **No subagents, specs or tickets.** Refine starts no subagents and writes no files unless you ask to save the refinement.
 - **One model per conversation.** Switching models midway loses the prompt cache. Sonnet is worth trying for simple cards; use Opus where the decisions are hard.
 - **Review effort to match.** `/code-review low --fix` or `medium` is a reasonable start for a small change.
-- **Big work is split first.** If a request does not fit one conversation, refine proposes smaller cards and handles the first.
 
 Compare with `/cost` before each `/clear`.
 
 ## Project configuration
 
-All optional, in the project's `CLAUDE.md`:
+The plugin needs none. Rules for the code belong in the project's `CLAUDE.md`, which Claude Code follows without a skill. For example:
 
 ```markdown
 ### Git
 
 Work on a `feature/<slug>` branch, never on the default branch.
 
+### Tests
+
+Run the whole suite before committing.
+
 ### Pull requests
 
 Template: `.github/pull_request_template.md`. Title: `<card>: <summary>`. Open as draft.
 ```
 
-Without them, `implement` creates a `feature/<slug>` branch and the pull request uses the repository's template if it has one.
+## Upgrading from 11.x
 
-## Upgrading from 8.x
+`/maestro:implement` and its C# test conventions are gone: ask for the implementation in plain words. To keep any of its rules, copy them from [the last version that had them](https://github.com/leonardotomascostadasilva/ai-plugins/tree/b77158d/skills/implement) to the project's `CLAUDE.md`.
 
-`/maestro:pr`, specs, tickets, wayfinder, prototypes, parallel worktrees, and the glossary and ADR upkeep are gone. The `### Issue tracker` section in `CLAUDE.md` is no longer read, so you can delete it. Finish any feature with open tickets on 8.x first.
+## Where the skill comes from
 
-## Where the skills come from
-
-The interview and the testing rules are condensed from [mattpocock/skills](https://github.com/mattpocock/skills) at `6634aff`. `csharp-tests.md` and the rest are ours.
+The interview is condensed from [mattpocock/skills](https://github.com/mattpocock/skills) at `6634aff`.
 
 ## License
 
-MIT. The notice below covers this repository and the skills derived from mattpocock/skills.
+MIT. The notice below covers this repository and the skill derived from mattpocock/skills.
 
 ```
 Copyright (c) 2026 leonardotomascostadasilva
