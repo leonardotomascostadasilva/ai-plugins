@@ -41,6 +41,7 @@ At the end, run the whole suite once. If something breaks, fix it, rerun only th
 ## Tests
 
 - Propose testing everything that a unit test can check, in every layer. What needs the real thing, such as SQL against a database, stays out: report it at the end.
+- One test class per production class, in one file: `OrderService.cs` → `OrderServiceTests.cs`. Look for the existing file and add to it before creating one. Never create another test class for the same class, such as by method, scenario or CsCheck, nor any other file in the test project.
 - Every `[Fact]` and `[Theory]` builds its whole arrange. Share nothing: no fields, constructor setup, fixtures, builders or helpers.
 - Split every test with `//Arrange`, `//Act` and `//Assert`. No other comments.
 - Mock only the boundaries: repository, gateway, HTTP, time. Never the service: a controller test uses the real one.
