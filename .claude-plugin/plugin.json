@@ -1,7 +1,7 @@
 {
   "name": "maestro",
   "version": "12.2.0",
-  "description": "Refine a card in an interview with clickable questions, then implement it test-first in simple C#. Opening the PR and reviewing are left to Claude Code. No subagents, specs or tickets.",
+  "description": "Refine a card in an interview with clickable questions, implement it test-first in simple C#, and make repeated mistakes impossible. Opening the PR and reviewing are left to Claude Code. No subagents, specs or tickets.",
   "author": {
     "name": "Maestro maintainers"
   },

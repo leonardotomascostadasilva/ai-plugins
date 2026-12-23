@@ -1,6 +1,6 @@
 # Maestro
 
-A small Claude Code plugin with two skills: `refine`, an interview that settles a card before any code is written, and `implement`, which writes it test-first in simple C#. Opening the PR and reviewing are left to Claude Code itself.
+A small Claude Code plugin with three skills: `refine`, an interview that settles a card before any code is written, `implement`, which writes it test-first in simple C#, and `correct`, which makes repeated mistakes impossible. Opening the PR and reviewing are left to Claude Code itself.
 
 ## Quick start
 
@@ -27,9 +27,13 @@ For a change that needs no interview, start with `/maestro:implement <what you w
 
 No single-use private methods, no comments, and a design pattern only when it leaves the code simpler. Each test builds its own arrange. What you decide in refine wins over these rules; if the project has another style, settle it there, or implement asks before the first test.
 
-It also learns from your corrections. The first time, it proposes a one-line rule for the project's `CLAUDE.md`, or for this repository if it holds everywhere. If the mistake comes back, it proposes something that catches it earlier: a type, an analyzer rule or a test. Nothing is applied without your approval.
+When you correct it, it proposes a one-line rule for the project's `CLAUDE.md`, or for this repository if it holds everywhere.
 
 The rules are in [skills/implement/SKILL.md](skills/implement/SKILL.md).
+
+### When a mistake keeps coming back
+
+Run `/maestro:correct <the mistake>`, or without a mistake to look for repeated ones in the commits, reverts and reviews. It proposes the earliest protection that works in C#: structure, types, a build error or a test, and a written rule only as the last resort. It changes nothing without your approval, proves that each protection fails on the past mistake, and does not commit. It starts only when you type it.
 
 ### Changing windows after refine
 
@@ -66,15 +70,16 @@ Template: `.github/pull_request_template.md`. Title: `<card>: <summary>`. Open a
 
 ## Where the skills come from
 
-The `refine` interview is condensed from [mattpocock/skills](https://github.com/mattpocock/skills) at `6634aff`. The test loop of `implement` is condensed from its `tdd` skill at `688f28b`. How it learns from corrections follows the `correct` skill of Lauren Tan's [pstack](https://github.com/cursor/plugins/tree/main/pstack).
+The `refine` interview is condensed from [mattpocock/skills](https://github.com/mattpocock/skills) at `6634aff`. The test loop of `implement` is condensed from its `tdd` skill at `688f28b`. `correct` adapts to C# the skill of the same name in Lauren Tan's [pstack](https://github.com/cursor/plugins/tree/main/pstack).
 
 ## License
 
-MIT. The notice below covers this repository and the skills derived from mattpocock/skills.
+MIT. The notice below covers this repository and the skills derived from mattpocock/skills and pstack.
 
 ```
 Copyright (c) 2026 leonardotomascostadasilva
 Copyright (c) 2026 Matt Pocock
+Copyright (c) 2026 Lauren Tan
 
 Permission is hereby granted, free of charge, to any person obtaining a copy
 of this software and associated documentation files (the "Software"), to deal

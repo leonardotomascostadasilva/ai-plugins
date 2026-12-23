@@ -61,9 +61,4 @@ Check every test against these before moving on:
 
 Do not commit. Finish in a few lines: what works now, the suite's result, what a unit test could not check, and anything open.
 
-When the user corrected you, propose one fix so it cannot happen again, and apply it only if they accept:
-
-- **First time:** a one-line rule in the project's `CLAUDE.md`. If it holds for any project, show the line for the plugin's repository instead.
-- **The rule was already there:** words were not enough. Catch the mistake earlier, at the first level that works: a structure or type that makes it impossible, then an analyzer or `.editorconfig` rule that breaks the build, then a test. Prove that it fails on the mistake.
-
-Skip one-off exceptions.
+When the user corrected you, propose a one-line rule for the project's `CLAUDE.md`, or for the plugin's repository if it holds everywhere, and add it only if they accept. If the rule was already there, point to `/maestro:correct` instead. Skip one-off exceptions.
