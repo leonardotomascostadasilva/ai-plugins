@@ -37,17 +37,18 @@ At the end, run the whole suite once. If something breaks, fix it, rerun only th
 
 ## Tests
 
-- Unit tests for controller, service and gateway. For a repository, only when it has logic of its own (mapping, a filter built in code, nulls).
+- Unit tests for service and gateway. For a controller or repository, only when it has logic of its own (choosing a status code, mapping, a filter built in code, nulls), never when it just passes the call on.
 - Every `[Fact]` and `[Theory]` builds its whole arrange. Share nothing: no fields, constructor setup, fixtures, builders or helpers.
 - Test behaviour through public methods, so a refactor does not break the test.
 - Expected values are known literals, never recomputed the way the code does. A mock returns only what the real dependency would.
 - Split every test with `//Arrange`, `//Act` and `//Assert`. No other comments.
+- Mock only the boundaries: repository, gateway, HTTP, time. Never the service: a controller test uses the real one.
 - Mock with the library the project uses; with none, NSubstitute.
 - Add a CsCheck property test when a rule has an invariant (a discount never makes the total negative). Ask before adding the package.
 
 ## End
 
-Do not commit. Finish in a few lines: what works now, the suite's result, any repository left without tests, and anything open.
+Do not commit. Finish in a few lines: what works now, the suite's result, any controller or repository left without tests, and anything open.
 
 If an answer or correction from the user would have avoided a question or a mistake had you known it from the start, propose it as a one-line rule and ask whether to keep it:
 
