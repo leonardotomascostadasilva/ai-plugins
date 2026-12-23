@@ -1,6 +1,6 @@
 # Maestro
 
-A small Claude Code plugin with one skill, `refine`: an interview that settles a card before any code is written. Implementing, opening the PR and reviewing are left to Claude Code itself.
+A small Claude Code plugin with two skills: `refine`, an interview that settles a card before any code is written, and `implement`, which writes it test-first in simple C#. Opening the PR and reviewing are left to Claude Code itself.
 
 ## Quick start
 
@@ -16,12 +16,16 @@ Then start with `/maestro:refine <the card or what you want>`. No project config
 | Conversation | Type | What happens |
 | --- | --- | --- |
 | 1 | `/maestro:refine` | An interview with clickable questions: each has a recommended option, alternatives and room for your own answer, and what you choose decides the next question. It goes on until every branch of the decision tree is settled; say *chega* (or *enough*) to stop earlier. Ends with a short summary in the chat. |
-| 1 | *pode implementar* (or *implement it*) | A plain request, no skill: Claude writes the code and its tests from what was decided. |
-| 1 | *abre o PR* (or *open the PR*) | A plain request, no skill: Claude pushes the branch and opens the pull request. |
+| 1 | `/maestro:implement`, or *pode implementar* (or *implement it*) | One behaviour at a time, test first, from what was decided. Stops before the commit for you to review. |
+| 1 | *abre o PR* (or *open the PR*) | A plain request, no skill: once you have reviewed the code, Claude commits, pushes the branch and opens the pull request. |
 | 2 | `/clear`, then `/code-review --fix` | Claude Code's own review, in a context that did not write the code. |
 | 2 | *commita e sobe as correções* (or *commit and push the fixes*) | Only if the review changed something: the fixes go to the same pull request. |
 
-For a change that needs no interview, just ask for it.
+For a change that needs no interview, start with `/maestro:implement <what you want>`.
+
+### How implement writes code
+
+Controller, service, then repository or gateway, with plain `if`s, no single-use private methods and no comments. Each test builds its own arrange. What you decide in refine wins over these rules; if the project has another style, settle it there, or implement asks. The rules are in [skills/implement/SKILL.md](skills/implement/SKILL.md).
 
 ### Changing windows after refine
 
@@ -40,7 +44,7 @@ Compare with `/cost` before each `/clear`.
 
 ## Project configuration
 
-The plugin needs none. Rules for the code belong in the project's `CLAUDE.md`, which Claude Code follows without a skill. For example:
+The plugin needs none. Rules for the code belong in the project's `CLAUDE.md`, which Claude Code follows on its own. For example:
 
 ```markdown
 ### Git
@@ -56,13 +60,9 @@ Run the whole suite before committing.
 Template: `.github/pull_request_template.md`. Title: `<card>: <summary>`. Open as draft.
 ```
 
-## Upgrading from 11.x
+## Where the interview comes from
 
-`/maestro:implement` and its C# test conventions are gone: ask for the implementation in plain words. To keep any of its rules, copy them from [the last version that had them](https://github.com/leonardotomascostadasilva/ai-plugins/tree/b77158d/skills/implement) to the project's `CLAUDE.md`.
-
-## Where the skill comes from
-
-The interview is condensed from [mattpocock/skills](https://github.com/mattpocock/skills) at `6634aff`.
+The `refine` interview is condensed from [mattpocock/skills](https://github.com/mattpocock/skills) at `6634aff`.
 
 ## License
 
