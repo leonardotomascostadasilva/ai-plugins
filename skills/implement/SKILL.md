@@ -51,7 +51,7 @@ At the end, run the whole suite once. If something breaks, fix it, rerun only th
 
 Check every test against these before moving on:
 
-- **Implementation-coupled:** mocks the service, tests a private method, or checks through a side channel instead of the public method. The tell: a refactor breaks the test and the behaviour did not change.
+- **Implementation-coupled:** tests a private method, or checks through a side channel instead of the public method. The tell: a refactor breaks the test and the behaviour did not change.
 - **Tautological:** recomputes the expected value the way the code does, so it can never fail. Use a known literal, a worked example or the card.
 - **Mock drift:** the mock returns or throws something the real dependency never would. Take it from the dependency's docs, types or a real response.
 - **Horizontal slicing:** all the tests first, then all the code. The tests check imagined behaviour.
