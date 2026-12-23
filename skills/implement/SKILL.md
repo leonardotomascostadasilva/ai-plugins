@@ -20,12 +20,13 @@ Ask everything in one go, then work to the end without stopping. If one of the t
 
 ## Loop
 
-Work in vertical slices, never all the tests first and then all the code. For each behaviour:
+Work in **vertical slices**: one test → one implementation → repeat. Each test is a **tracer bullet** that responds to what the last cycle taught you. Never write a second test before the current one passes. In each cycle:
 
 1. **Red:** write one test and run only it. It must fail for the right reason.
 2. **Green:** write the least code that passes, anticipating nothing, and run only that test again.
+3. **Next:** choose the next test from what this cycle showed. Stop when every agreed behaviour has passed.
 
-Let each slice inform the next. No refactoring inside the loop. Keep the test output quiet.
+No refactoring inside the loop. Keep the test output quiet.
 
 At the end, run the whole suite once. If something breaks, fix it, rerun only the failing tests, then the suite one last time. Fix the code, not the test, unless the test contradicts what was decided. Leave failures that are not from this change and report them.
 
