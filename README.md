@@ -27,7 +27,7 @@ For a change that needs no interview, start with `/maestro:implement <what you w
 
 No single-use private methods, no comments, and a design pattern only when it leaves the code simpler. Each test builds its own arrange. What you decide in refine wins over these rules; if the project has another style, settle it there, or implement asks before the first test.
 
-It also learns: at the end it may propose a one-line rule from your answers. With your approval, a rule about the project goes to its `CLAUDE.md`, which every later conversation reads; for a general preference it shows the line to add to the skill in this repository.
+It also learns from your corrections. The first time, it proposes a one-line rule for the project's `CLAUDE.md`, or for this repository if it holds everywhere. If the mistake comes back, it proposes something that catches it earlier: a type, an analyzer rule or a test. Nothing is applied without your approval.
 
 The rules are in [skills/implement/SKILL.md](skills/implement/SKILL.md).
 
@@ -66,7 +66,7 @@ Template: `.github/pull_request_template.md`. Title: `<card>: <summary>`. Open a
 
 ## Where the skills come from
 
-The `refine` interview is condensed from [mattpocock/skills](https://github.com/mattpocock/skills) at `6634aff`. The test loop of `implement` is condensed from its `tdd` skill at `688f28b`.
+The `refine` interview is condensed from [mattpocock/skills](https://github.com/mattpocock/skills) at `6634aff`. The test loop of `implement` is condensed from its `tdd` skill at `688f28b`. How it learns from corrections follows the `correct` skill of Lauren Tan's [pstack](https://github.com/cursor/plugins/tree/main/pstack).
 
 ## License
 

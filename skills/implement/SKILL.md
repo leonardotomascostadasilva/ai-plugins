@@ -61,9 +61,9 @@ Check every test against these before moving on:
 
 Do not commit. Finish in a few lines: what works now, the suite's result, what a unit test could not check, and anything open.
 
-If an answer or correction from the user would have avoided a question or a mistake had you known it from the start, propose it as a one-line rule and ask whether to keep it:
+When the user corrected you, propose one fix so it cannot happen again, and apply it only if they accept:
 
-- **True of this project:** once accepted, add it to the project's `CLAUDE.md`, unless it is already there.
-- **The user's taste in any project:** show the line to add to this skill in the plugin's repository. Never edit the installed copy: updates overwrite it.
+- **First time:** a one-line rule in the project's `CLAUDE.md`. If it holds for any project, show the line for the plugin's repository instead.
+- **The rule was already there:** words were not enough. Catch the mistake earlier, at the first level that works: a structure or type that makes it impossible, then an analyzer or `.editorconfig` rule that breaks the build, then a test. Prove that it fails on the mistake.
 
-A one-off exception is not a rule: propose nothing.
+Skip one-off exceptions.
