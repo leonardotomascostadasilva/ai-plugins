@@ -16,9 +16,11 @@ Before the first test, compare the decisions and these rules with the code you w
 
 Ask everything you found at once. If one only shows up midway, stop and ask then.
 
-## Loop
+## Steps
 
-One behaviour at a time: write the test, run it and see it fail for the right reason, write the least code that passes, run it again. Run the whole suite once at the end.
+1. Write the tests for every agreed behaviour.
+2. Write the least code that satisfies them. Do not run anything yet.
+3. Run the whole suite once, with quiet output. If something breaks, fix it and rerun only the failing tests, then the suite one last time. Fix the code, not the test, unless the test itself contradicts what was decided. Leave failures that are not from this change and report them.
 
 ## Code
 
