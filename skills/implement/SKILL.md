@@ -16,11 +16,16 @@ Before the first test, compare the decisions and these rules with the code you w
 
 Ask everything you found at once. If one only shows up midway, stop and ask then.
 
-## Steps
+## Loop
 
-1. Write the tests for every agreed behaviour.
-2. Write the least code that satisfies them. Do not run anything yet.
-3. Run the whole suite once, with quiet output. If something breaks, fix it and rerun only the failing tests, then the suite one last time. Fix the code, not the test, unless the test itself contradicts what was decided. Leave failures that are not from this change and report them.
+Work in vertical slices, never all the tests first and then all the code. For each behaviour:
+
+1. **Red:** write one test and run only it. It must fail for the right reason.
+2. **Green:** write the least code that passes, anticipating nothing, and run only that test again.
+
+Let each slice inform the next. No refactoring inside the loop. Keep the test output quiet.
+
+At the end, run the whole suite once. If something breaks, fix it, rerun only the failing tests, then the suite one last time. Fix the code, not the test, unless the test contradicts what was decided. Leave failures that are not from this change and report them.
 
 ## Code
 
@@ -34,6 +39,8 @@ Ask everything you found at once. If one only shows up midway, stop and ask then
 
 - Unit tests for controller, service and gateway. For a repository, only when it has logic of its own (mapping, a filter built in code, nulls).
 - Every `[Fact]` and `[Theory]` builds its whole arrange. Share nothing: no fields, constructor setup, fixtures, builders or helpers.
+- Test behaviour through public methods, so a refactor does not break the test.
+- Expected values are known literals, never recomputed the way the code does. A mock returns only what the real dependency would.
 - Split every test with `//Arrange`, `//Act` and `//Assert`. No other comments.
 - Mock with the library the project uses; with none, NSubstitute.
 - Add a CsCheck property test when a rule has an invariant (a discount never makes the total negative). Ask before adding the package.
