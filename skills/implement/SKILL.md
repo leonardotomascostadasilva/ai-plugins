@@ -5,10 +5,16 @@ description: Implement a change test-first, in simple C#, and stop before the co
 
 Implement what was decided in this conversation or in the `.scratch/refine-<slug>.md` the user names; with neither, the request itself. Change nothing else. Do not narrate the work. Talk in the user's language.
 
-Decisions made in refine win over the rules below. Ask with `AskUserQuestion`, then go on, when:
+Decisions made in refine win, then the project's `CLAUDE.md`, then the rules below.
+
+## Ask early
+
+Before the first test, compare the decisions and these rules with the code you will touch. Always ask the user, with `AskUserQuestion`, never choose for them, when:
 
 - the project's style conflicts with these rules and nobody decided which one holds;
-- a decision turns out to be missing or not to work.
+- a decision is missing or will not work.
+
+Ask everything you found at once. If one only shows up midway, stop and ask then.
 
 ## Loop
 
@@ -33,3 +39,10 @@ One behaviour at a time: write the test, run it and see it fail for the right re
 ## End
 
 Do not commit. Finish in a few lines: what works now, the suite's result, any repository left without tests, and anything open.
+
+If an answer or correction from the user would have avoided a question or a mistake had you known it from the start, propose it as a one-line rule and ask whether to keep it:
+
+- **True of this project:** once accepted, add it to the project's `CLAUDE.md`, unless it is already there.
+- **The user's taste in any project:** show the line to add to this skill in the plugin's repository. Never edit the installed copy: updates overwrite it.
+
+A one-off exception is not a rule: propose nothing.
