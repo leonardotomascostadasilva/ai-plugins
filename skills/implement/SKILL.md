@@ -14,7 +14,9 @@ Before the first test, compare the decisions and these rules with the code you w
 - the project's style conflicts with these rules and nobody decided which one holds;
 - a decision is missing or will not work.
 
-Ask everything you found at once. If one only shows up midway, stop and ask then.
+Also confirm where to test, unless it was already agreed: list the public methods you will test, each with one line on what its tests catch and what they miss. Write no test outside the agreed list.
+
+Ask everything in one go, then work to the end without stopping. If one of the two cases above only shows up midway, stop and ask then.
 
 ## Loop
 
@@ -37,7 +39,7 @@ At the end, run the whole suite once. If something breaks, fix it, rerun only th
 
 ## Tests
 
-- Unit tests for service and gateway. For a controller or repository, only when it has logic of its own (choosing a status code, mapping, a filter built in code, nulls), never when it just passes the call on.
+- What to propose testing: service and gateway. A controller or repository, only when it has logic of its own (choosing a status code, mapping, a filter built in code, nulls), never when it just passes the call on.
 - Every `[Fact]` and `[Theory]` builds its whole arrange. Share nothing: no fields, constructor setup, fixtures, builders or helpers.
 - Test behaviour through public methods, so a refactor does not break the test.
 - Expected values are known literals, never recomputed the way the code does. A mock returns only what the real dependency would.
