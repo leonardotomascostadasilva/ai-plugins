@@ -32,8 +32,6 @@ At the end, run the whole suite once. If something breaks, fix it, rerun only th
 
 ## Code
 
-- Controller calls service; service calls repository or HTTP gateway. Nothing in between.
-- Plain `if`s and rules, read top to bottom in the service method.
 - No private method with a single caller, however long the method gets: keep it inline.
 - A design pattern only when it leaves the code simpler. Say why at the end.
 - No comments.

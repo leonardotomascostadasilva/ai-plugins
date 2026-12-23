@@ -25,7 +25,7 @@ For a change that needs no interview, start with `/maestro:implement <what you w
 
 ### How implement writes code
 
-Controller, service, then repository or gateway, with plain `if`s, no single-use private methods and no comments. Each test builds its own arrange. What you decide in refine wins over these rules; if the project has another style, settle it there, or implement asks before the first test.
+No single-use private methods, no comments, and a design pattern only when it leaves the code simpler. Each test builds its own arrange. What you decide in refine wins over these rules; if the project has another style, settle it there, or implement asks before the first test.
 
 It also learns: at the end it may propose a one-line rule from your answers. With your approval, a rule about the project goes to its `CLAUDE.md`, which every later conversation reads; for a general preference it shows the line to add to the skill in this repository.
 
