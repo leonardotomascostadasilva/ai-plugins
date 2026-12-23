@@ -42,12 +42,19 @@ At the end, run the whole suite once. If something breaks, fix it, rerun only th
 
 - What to propose testing: service and gateway. A controller or repository, only when it has logic of its own (choosing a status code, mapping, a filter built in code, nulls), never when it just passes the call on.
 - Every `[Fact]` and `[Theory]` builds its whole arrange. Share nothing: no fields, constructor setup, fixtures, builders or helpers.
-- Test behaviour through public methods, so a refactor does not break the test.
-- Expected values are known literals, never recomputed the way the code does. A mock returns only what the real dependency would.
 - Split every test with `//Arrange`, `//Act` and `//Assert`. No other comments.
 - Mock only the boundaries: repository, gateway, HTTP, time. Never the service: a controller test uses the real one.
 - Mock with the library the project uses; with none, NSubstitute.
 - Add a CsCheck property test when a rule has an invariant (a discount never makes the total negative). Ask before adding the package.
+
+## Test anti-patterns
+
+Check every test against these before moving on:
+
+- **Implementation-coupled:** mocks the service, tests a private method, or checks through a side channel instead of the public method. The tell: a refactor breaks the test and the behaviour did not change.
+- **Tautological:** recomputes the expected value the way the code does, so it can never fail. Use a known literal, a worked example or the card.
+- **Mock drift:** the mock returns or throws something the real dependency never would. Take it from the dependency's docs, types or a real response.
+- **Horizontal slicing:** all the tests first, then all the code. The tests check imagined behaviour.
 
 ## End
 
