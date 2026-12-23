@@ -18,6 +18,8 @@ Also confirm where to test, unless it was already agreed: list the public method
 
 Ask everything in one go, then work to the end without stopping. If one of the two cases above only shows up midway, stop and ask then.
 
+Then read [examples.md](examples.md), good and bad code and tests, once.
+
 ## Loop
 
 Work in **vertical slices**: one test → one implementation → repeat. Each test is a **tracer bullet** that responds to what the last cycle taught you. Never write a second test before the current one passes. In each cycle:
@@ -38,7 +40,7 @@ At the end, run the whole suite once. If something breaks, fix it, rerun only th
 
 ## Tests
 
-- What to propose testing: service and gateway. A controller or repository, only when it has logic of its own (choosing a status code, mapping, a filter built in code, nulls), never when it just passes the call on.
+- Propose testing everything that a unit test can check, in every layer. What needs the real thing, such as SQL against a database, stays out: report it at the end.
 - Every `[Fact]` and `[Theory]` builds its whole arrange. Share nothing: no fields, constructor setup, fixtures, builders or helpers.
 - Split every test with `//Arrange`, `//Act` and `//Assert`. No other comments.
 - Mock only the boundaries: repository, gateway, HTTP, time. Never the service: a controller test uses the real one.
@@ -56,7 +58,7 @@ Check every test against these before moving on:
 
 ## End
 
-Do not commit. Finish in a few lines: what works now, the suite's result, any controller or repository left without tests, and anything open.
+Do not commit. Finish in a few lines: what works now, the suite's result, what a unit test could not check, and anything open.
 
 If an answer or correction from the user would have avoided a question or a mistake had you known it from the start, propose it as a one-line rule and ask whether to keep it:
 
