@@ -27,7 +27,7 @@ For a change that needs no interview, start with `/maestro:implement <what you w
 
 No single-use private methods, no comments, and a design pattern only when it leaves the code simpler. Each test builds its own arrange. What you decide in refine wins over these rules; if the project has another style, settle it there, or implement asks before the first test.
 
-When you correct it, it proposes a one-line rule for the project's `CLAUDE.md`, or for this repository if it holds everywhere.
+When you correct it, it proposes a one-line rule for the project's `CLAUDE.md` or, if it holds everywhere, a pull request to this repository. Both need your approval.
 
 The rules are in [skills/implement/SKILL.md](skills/implement/SKILL.md).
 

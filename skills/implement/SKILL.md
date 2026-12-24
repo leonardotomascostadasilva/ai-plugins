@@ -61,4 +61,7 @@ Check every test against these before moving on:
 
 Do not commit. Finish in a few lines: what works now, the suite's result, what a unit test could not check, and anything open.
 
-When the user corrected you, propose a one-line rule for the project's `CLAUDE.md`, or for the plugin's repository if it holds everywhere, and add it only if they accept. If the rule was already there, point to `/maestro:correct` instead. Skip one-off exceptions.
+When the user corrected you, propose a one-line rule and ask where it goes. Add nothing without a yes, and skip one-off exceptions:
+
+- **Only this project:** its `CLAUDE.md`. If the rule is already there, point to `/maestro:correct` instead.
+- **Every project:** ask to open a pull request in `leonardotomascostadasilva/ai-plugins`. Work in a separate clone, never in this project: add the line to `skills/implement/SKILL.md`, bump the patch version in `.claude-plugin/plugin.json`, and put nothing about this project in the pull request. Without access, show the line. Never merge.
