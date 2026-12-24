@@ -33,7 +33,7 @@ The rules are in [skills/implement/SKILL.md](skills/implement/SKILL.md).
 
 ### When a mistake keeps coming back
 
-Run `/maestro:correct <the mistake>`, or without a mistake to look for repeated ones in the commits, reverts and reviews. It proposes the earliest protection that works in C#: structure, types, a build error or a test, and a written rule only as the last resort. It changes nothing without your approval, proves that each protection fails on the past mistake, and does not commit. It starts only when you type it.
+Run `/maestro:correct <the mistake>`, or without a mistake to look for repeated ones in the commits, reverts and reviews. It proposes the earliest protection that works in C#: structure, types, a Roslyn rule that breaks the build, or an architecture or behaviour test, and a written rule only as the last resort. It changes nothing without your approval, proves that each protection fails on the past mistake, and does not commit. It starts only when you type it.
 
 ### Changing windows after refine
 

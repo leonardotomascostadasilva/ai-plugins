@@ -14,11 +14,13 @@ If the user names a mistake, work only on that one. Otherwise read the recent co
 
 1. **Structure:** one owner for each piece of state and one way to do each task. Use `internal` and project references so the wrong call does not compile. Delete the old way an agent would copy.
 2. **Types:** nullable enabled, `required`, records, a type of its own instead of a loose `string` or `decimal`.
-3. **Build error**, when the wrong code would still compile:
+3. **Roslyn as the lint**, an error that breaks the build, when the wrong code would still compile:
    - a forbidden API: `Microsoft.CodeAnalysis.BannedApiAnalyzers`, with a message in `BannedSymbols.txt` that names what to use instead;
    - an existing rule: `dotnet_diagnostic.<id>.severity = error` in `.editorconfig`, with `EnforceCodeStyleInBuild` for the `IDE` rules;
-   - a custom analyzer only when nothing ready covers it.
-4. **Test:** of the behaviour, or of the architecture when the rule is about who may depend on whom.
+   - a custom Roslyn analyzer only when nothing ready covers it, with an error message that names the fix.
+4. **Test:**
+   - of the architecture, for who may depend on whom, naming and where a class lives: the library the project uses or, with none, ArchUnitNET. All of these go in one `ArchitectureTests.cs`, one test per rule;
+   - of the behaviour, for a business rule, in the class's own test file.
 5. **Rule in `CLAUDE.md`:** last, only for judgment calls. Nothing fails when an agent skips it.
 
 ## 3. Agree
